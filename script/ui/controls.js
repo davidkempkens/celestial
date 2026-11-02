@@ -20,6 +20,10 @@ function down(e) {
     mouseDown = true;
 
     // cancel Camera sticking to current planet
+    if (cameraBody !== null) {
+        Center.x += canvas.width / 2 - cameraBody.x;
+        Center.y += canvas.height / 2 - cameraBody.y;
+    }
     cameraBody = null;
 
     startDragOffset.x = e.clientX / scale - Center.x;

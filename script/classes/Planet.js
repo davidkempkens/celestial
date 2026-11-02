@@ -56,7 +56,7 @@ class Planet extends CelestialBody {
         this.isColliding = false;
     }
 
-    run() {
+    update() {
 
         // Recalc all parameter, in case something changes
         this.a = (this.rp + this.ra) / 2;
@@ -76,9 +76,6 @@ class Planet extends CelestialBody {
         this.phi %= Math.PI * 2;
         this.x = this.center.x + this.r * Math.cos(this.phi);
         this.y = this.center.y + this.r * Math.sin(this.phi);
-
-        // Call the draw function to draw the body as filled circle on the canvas
-        this.draw();
     }
 
     draw() {

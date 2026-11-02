@@ -23,7 +23,7 @@ class FlyingBody extends CelestialBody {
         this.vy = this.v * Math.sin(phi);
     }
 
-    run() {
+    update() {
 
         // Physics for Bodies flying in a straight line
         this.rx += this.vx * dt / fps;
@@ -33,7 +33,6 @@ class FlyingBody extends CelestialBody {
         this.y = this.center.y + this.ry;
 
         this.r = Math.sqrt(this.rx ** 2 + this.ry ** 2);
-        this.draw();
     }
 
     flightPath() {

@@ -7,10 +7,6 @@ function start() {
     // Draw Stars before transformation to fill the whole canvas
     stars.forEach(s => s.spin());
 
-    scaleDynamic();
-
-    camera(cameraBody);
-
     // Actually run Physics and draw everything
     runUniverse();
 
@@ -43,31 +39,27 @@ function runUniverse() {
     if (stopTime) dt = 0;
     else dt = timeControl[i][1];
 
-    sun.run();
-    planets.forEach(p => {
-        p.run();
-    });
-    dwarfs.forEach(d => d.run());
-    moons.forEach(m => m.run());
-    satellites.forEach(s => s.run());
+    const bodies = [
+        sun, ...planets, ...dwarfs, ...moons, ...satellites,
+        ...(scale > 1e-12 ? asteroids : scale > 5e-14 ? oortCloud : []),
+        ...exoplanets, voyager1, lightRay, ...suns,
+        ...galaxies.filter(g => g.R * scale < maxRenderDistance && g.R * scale > minRenderDistance),
+        ...blackHoles, god
+    ];
 
-    if (scale > 1e-12) asteroids.forEach(a => a.run());
-    else if (scale > 5e-14) oortCloud.forEach(o => o.run());
-    exoplanets.forEach(e => e.run());
-    voyager1.run();
-    lightRay.run();
-
-    suns.forEach(s => s.run());
-
-    try {
-        galaxies.filter(g => g.R * scale < maxRenderDistance && g.R * scale > minRenderDistance).forEach(g => g.run());
-
-    } catch (error) {
-        console.log(error)
+    const updated = new Set();
+    function updateBody(body) {
+        if (body === Center || updated.has(body)) return;
+        updateBody(body.center);
+        body.update();
+        updated.add(body);
     }
-    blackHoles.forEach(bH => bH.run());
+    bodies.forEach(updateBody);
+    if (cameraBody !== null) updateBody(cameraBody);
 
-    god.run();
+    scaleDynamic();
+    camera(cameraBody);
+    bodies.forEach(body => body.draw());
 
 }
 
@@ -183,38 +175,12 @@ function drawNames() {
 // Does nothing if cameraBody is set to null
 function camera(body) {
     if (body === null) return;
-    // TODO FIX Camera
-    if (body.type == 'Exoplanet') return;
 
-    let centerOfScreen = {
-        x: canvas.width / 2,
-        y: canvas.height / 2
-    }
-
-    // let v = Math.sqrt(G * (body.M + body.m) * ((2 / body.r) - (1 / body.a)));
-    // let r = body.p / (1 + body.eps * Math.cos(body.phi + body.w * dt / fps));
-    // let w = v / r;
-
-    // let cameraPosition = {
-    //     x: body.center.x + body.r * Math.cos(body.phi - w * dt / fps),
-    //     y: body.center.y + body.r * Math.sin(body.phi - w * dt / fps)
-    // }
-
-    if (body instanceof FlyingBody) {
-        cameraPosition = {
-            x: body.x + body.v * dt / fps,
-            y: body.y
-        };
-    } else {
-        cameraPosition = {
-            x: body.x,
-            y: body.y
-        };
-    }
-
-    Center.x -= cameraPosition.x - centerOfScreen.x;
-    Center.y -= (body instanceof Galaxy) ? cameraPosition.y - centerOfScreen.y : cameraPosition.y - centerOfScreen.y + body.R;
-
+    const offsetX = canvas.width / 2 - body.x;
+    const offsetY = canvas.height / 2 - body.y;
+    trans.x += offsetX * scale;
+    trans.y += offsetY * scale;
+    c.translate(offsetX, offsetY);
 }
 
 // RUN COLLISION DETECTION

@@ -43,9 +43,10 @@ class CelestialBody {
 
   run() {
 
-    if (this.center !== Center) {
-      this.center.run();
-    }
+    this.update();
+    this.draw();
+  }
+  update() {
     if (this.r !== 0) {
       this.w = this.v / this.r
       this.phi -= this.w * dt / fps;
@@ -54,8 +55,6 @@ class CelestialBody {
 
     this.x = this.center.x + this.r * Math.cos(this.phi);
     this.y = this.center.y + this.r * Math.sin(this.phi);
-
-    this.draw();
   }
 
 
