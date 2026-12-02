@@ -18,6 +18,7 @@ export class App {
 
     constructor({ canvas, universe, images, still = false }) {
         this.universe = universe;
+        this.still = still;   // reduced motion: no camera flights
         this.camera = new Camera();
         this.clock = new SimulationClock();
         this.renderer = new Renderer(canvas, this.camera, images, { still });
@@ -45,7 +46,7 @@ export class App {
         const dt = this.clock.tick(seconds);
         if (dt > 0) this.universe.update(dt);
         if (this.zoomRate !== 1) this.camera.zoom(this.zoomRate ** seconds);
-        this.camera.update();
+        this.camera.update(seconds);
 
         this.hovered = this.pointer ? this.pick(this.pointer.x, this.pointer.y) : null;
         this.renderer.render({
@@ -82,10 +83,25 @@ export class App {
 
     // ---- Actions ----
 
-    // Keep `body` centered; with `zoom`, also zoom so it is FOLLOW_SIZE px in radius
+    get flying() {
+        return this.camera.flight !== null;
+    }
+
+    skipFlight() {
+        this.camera.skipFlight();
+    }
+
+    // For view changes from user input: while flying, they hurry the flight to its end instead
+    steer(change) {
+        if (this.flying) this.skipFlight();
+        else change();
+    }
+
+    // Fly to `body` and keep it centered; with `zoom`, also zoom so it is FOLLOW_SIZE px in radius.
+    // With reduced motion, go there at once.
     follow(body, { zoom = false } = {}) {
-        if (zoom) this.camera.setScale(FOLLOW_SIZE / body.radius);
-        this.camera.follow(body);
+        const scale = zoom ? FOLLOW_SIZE / body.radius : this.camera.scale;
+        this.camera.follow(body, scale, { instant: this.still });
     }
 
     unfollow() {
@@ -94,8 +110,7 @@ export class App {
 
     // Back to the Sun, keeping the zoom
     resetView() {
-        this.camera.unfollow();
-        this.camera.lookAt(0, 0);
+        this.camera.flyTo(0, 0, this.camera.scale, { instant: this.still });
     }
 
     zoom(factor, sx, sy) {

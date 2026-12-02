@@ -1,6 +1,10 @@
 // The camera: which world point (in meters) is at the center of the screen, and the zoom in px per meter.
 // All drawing converts world coordinates to screen pixels through it, in double precision.
+// Following a body or going to a point flies there smoothly, unless asked to be instant.
 import { DEFAULT_SCALE, MIN_SCALE, MAX_SCALE } from './constants.js';
+import { Flight } from './flight.js';
+
+export const clampScale = scale => Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale));
 
 export class Camera {
     x = 0;
@@ -9,6 +13,7 @@ export class Camera {
     width = 0;           // viewport size in CSS px
     height = 0;
     target = null;       // body to keep centered, or null
+    flight = null;       // the move in progress, or null
 
     resize(width, height) {
         this.width = width;
@@ -30,13 +35,16 @@ export class Camera {
         };
     }
 
+    // Changing the view directly lands a flight at its destination first
     setScale(scale) {
-        this.scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale));
+        this.land();
+        this.scale = clampScale(scale);
     }
 
     // Zoom by `factor`, keeping the world point under (sx, sy) in place.
     // While following a body, zoom around the body instead.
     zoom(factor, sx = this.width / 2, sy = this.height / 2) {
+        this.land();
         const anchor = this.target ? null : this.toWorld(sx, sy);
         this.setScale(this.scale * factor);
         if (anchor) {
@@ -47,6 +55,7 @@ export class Camera {
 
     // Move the view by a drag of (dx, dy) screen px; stops following
     pan(dx, dy) {
+        this.land();
         this.target = null;
         this.x -= dx / this.scale;
         this.y -= dy / this.scale;
@@ -57,18 +66,62 @@ export class Camera {
         this.y = y;
     }
 
-    follow(body) {
+    // Keep `body` centered from now on, ending up at `scale`
+    follow(body, scale = this.scale, { instant = false } = {}) {
+        this.#moveTo(body, scale, instant);
         this.target = body;
-        this.update();
     }
 
-    unfollow() {
+    // Go to a fixed world point, following nothing
+    flyTo(x, y, scale = this.scale, { instant = false } = {}) {
+        this.#moveTo({ x, y }, scale, instant);
         this.target = null;
     }
 
-    // Keep the followed body centered; call after the bodies moved
-    update() {
-        if (this.target) this.lookAt(this.target.x, this.target.y);
+    #moveTo(anchor, scale, instant) {
+        // A followed body keeps moving, so start from it; otherwise from where the camera is
+        const from = this.target && !this.flight ? this.target : { x: this.x, y: this.y };
+        const to = { anchor, scale: clampScale(scale) };
+        this.flight = instant ? null : new Flight({ anchor: from, scale: this.scale }, to, Math.max(this.width, this.height, 1));
+        if (!this.flight || this.flight.done) {
+            this.flight = null;
+            this.scale = to.scale;
+            this.lookAt(anchor.x, anchor.y);
+        }
+    }
+
+    // Stop following, and stop a flight where it is
+    unfollow() {
+        this.target = null;
+        this.flight = null;
+    }
+
+    // Hurry a flight to its end
+    skipFlight() {
+        this.flight?.skip();
+    }
+
+    // End a flight at its destination now
+    land() {
+        if (!this.flight) return;
+        const { anchor, scale } = this.flight.to;
+        this.flight = null;
+        this.scale = scale;
+        this.lookAt(anchor.x, anchor.y);
+    }
+
+    // Advance a flight by `seconds` of real time, or keep the followed body centered.
+    // Call after the bodies moved.
+    update(seconds = 0) {
+        if (this.flight) {
+            this.flight.step(seconds);
+            const view = this.flight.view();
+            this.lookAt(view.x, view.y);
+            this.scale = view.scale;
+            if (this.flight.done) this.flight = null;
+        } else if (this.target) {
+            this.lookAt(this.target.x, this.target.y);
+        }
     }
 
     // Is a circle of `radius` screen px around screen point (sx, sy) at least partly on screen?

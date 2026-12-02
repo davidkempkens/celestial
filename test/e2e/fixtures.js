@@ -48,6 +48,7 @@ class AppDriver {
                 scale: app.camera.scale,
                 camera: { x: app.camera.x, y: app.camera.y },
                 followed: app.followed?.name ?? null,
+                flying: app.flying,
                 hovered: app.hovered?.name ?? null,
                 paused: app.clock.paused,
                 speedIndex: app.clock.speedIndex,
@@ -56,6 +57,12 @@ class AppDriver {
                 viewport: { width: app.camera.width, height: app.camera.height }
             };
         });
+    }
+
+    // Wait for a camera flight to land
+    async settle() {
+        await this.page.waitForFunction(() => !window.celestial.app.flying, null, { timeout: 5000 });
+        await this.frames(1);
     }
 
     // Run code with the app in the page

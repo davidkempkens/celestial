@@ -5,6 +5,8 @@ const PORT = 4321;
 export default defineConfig({
     testDir: 'test/e2e',
     fullyParallel: true,
+    // Each worker renders a full-screen canvas in software every frame; more of them starve each other
+    workers: 3,
     forbidOnly: !!process.env.CI,
     reporter: 'list',
     use: {

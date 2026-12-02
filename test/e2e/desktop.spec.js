@@ -35,7 +35,7 @@ test('the panels list every body by group', async ({ app, page }) => {
 
 test('following a planet from the panel', async ({ app, page }) => {
     await page.locator('.nav-item', { hasText: 'Jupiter' }).click();
-    await app.frames(2);
+    await app.settle();
 
     const state = await app.state();
     expect(state.followed).toBe('Jupiter');
@@ -56,6 +56,8 @@ test('following a planet from the panel', async ({ app, page }) => {
 });
 
 test('every body in the panels can be followed', async ({ app, page }) => {
+    // One by one, over forty of them
+    test.slow();
     const buttons = page.locator('.nav-item');
     const total = await buttons.count();
     expect(total).toBeGreaterThan(40);
@@ -63,7 +65,9 @@ test('every body in the panels can be followed', async ({ app, page }) => {
         const button = buttons.nth(i);
         const name = await button.getAttribute('title');
         await button.click();
-        await app.frames(2);
+        // Flying is tested below; land at once to keep this quick
+        await app.run(app => app.camera.land());
+        await app.frames(1);
         const state = await app.state();
         expect(state.followed, name).toBe(name);
         const position = await app.screenPosition(name);
@@ -74,9 +78,10 @@ test('every body in the panels can be followed', async ({ app, page }) => {
 
 test('moon chips follow moons and show their siblings', async ({ app, page }) => {
     await page.locator('.nav-item', { hasText: 'Jupiter' }).click();
+    await app.settle();
     const { scale } = await app.state();
     await page.locator('.moon-chip', { hasText: 'Europa' }).click();
-    await app.frames(2);
+    await app.settle();
 
     const state = await app.state();
     expect(state.followed).toBe('Europa');
@@ -97,7 +102,7 @@ test('Earth lists its moon and satellites', async ({ page }) => {
 test('ways to stop following', async ({ app, page }) => {
     const followMars = async () => {
         await page.locator('.nav-item', { hasText: 'Mars' }).click();
-        await app.frames(1);
+        await app.settle();
         expect((await app.state()).followed).toBe('Mars');
     };
 
@@ -113,16 +118,19 @@ test('ways to stop following', async ({ app, page }) => {
     await app.frames(1);
     expect((await app.state()).followed).toBe(null);
 
+    // Back to the Sun flies there too
     await followMars();
     await page.locator('#follow-chip').click();
     await app.frames(1);
+    expect((await app.state()).followed).toBe(null);
+    await app.settle();
     let state = await app.state();
     expect(state.followed).toBe(null);
     expect(state.camera).toEqual({ x: 0, y: 0 });
 
     await followMars();
     await page.keyboard.press('c');
-    await app.frames(1);
+    await app.settle();
     state = await app.state();
     expect(state.followed).toBe(null);
     expect(state.camera).toEqual({ x: 0, y: 0 });
@@ -232,6 +240,7 @@ test('an exoplanet stays centered while it is followed', async ({ app }) => {
         app.follow(app.universe.get('Proxima Centauri b'), { zoom: true });
         app.clock.setSpeed(3);   // 1 day / s: about 2° of its orbit, hundreds of px, per frame
     });
+    await app.settle();
     for (let frame = 0; frame < 10; frame++) {
         await app.frames(1);
         const position = await app.screenPosition('Proxima Centauri b');
@@ -240,8 +249,123 @@ test('an exoplanet stays centered while it is followed', async ({ app }) => {
     expect((await app.state()).elapsed).toBeGreaterThan(0);
 });
 
+// Record a flight in the page, frame by frame, from when `start()` sets it off until it lands:
+// where the body is on screen, the zoom, and how long it took
+async function recordFlight(page, name, start) {
+    const recording = page.evaluate(name => new Promise(resolve => {
+        const { app } = window.celestial;
+        const body = app.universe.get(name);
+        const frames = [];
+        let started = null;
+        const frame = () => {
+            if (app.flying && started === null) started = performance.now();
+            if (started !== null) {
+                frames.push({ x: app.camera.screenX(body.x), y: app.camera.screenY(body.y), scale: app.camera.scale });
+                if (!app.flying) {
+                    resolve({ frames, seconds: (performance.now() - started) / 1000 });
+                    return;
+                }
+            }
+            requestAnimationFrame(frame);
+        };
+        frame();
+    }), name);
+    await start();
+    return recording;
+}
+
+// Seconds from now until the camera lands, measured in the page
+function landing(page) {
+    return page.evaluate(() => new Promise(resolve => {
+        const { app } = window.celestial;
+        const started = performance.now();
+        const frame = () => (app.flying ? requestAnimationFrame(frame) : resolve((performance.now() - started) / 1000));
+        frame();
+    }));
+}
+
+test('selecting a body flies there smoothly', async ({ app, page }) => {
+    const { frames, seconds } = await recordFlight(page, 'Saturn', async () => {
+        await page.locator('.nav-item', { hasText: 'Saturn' }).click();
+        // The HUD switches at once; the camera takes its time
+        expect((await app.state()).followed).toBe('Saturn');
+        await expect(page.locator('#follow-chip')).toHaveText('Saturn');
+        await expect(page.locator('#focus-name')).toHaveText('Saturn');
+    });
+    // How smooth each frame is depends on the frame rate here; the unit tests check that
+    expect(seconds).toBeGreaterThan(1);
+    expect(seconds).toBeLessThan(3.5);
+    expect(frames.length).toBeGreaterThan(5);
+    // It zooms out on the way, then Saturn comes to the center at the zoom for following it
+    expect(Math.min(...frames.map(f => f.scale))).toBeLessThan(DEFAULT_SCALE);
+    const last = frames.at(-1);
+    expect(near(last.x, 720) && near(last.y, 450)).toBe(true);
+    expect(last.scale / await app.run(app => 40 / app.universe.get('Saturn').radius)).toBeCloseTo(1, 12);
+});
+
+test('a flight can be skipped, and then lands quickly', async ({ app, page }) => {
+    const godScale = await app.run(app => 40 / app.universe.get('God').radius);
+    const skips = {
+        // Right after clicking a panel button, Space must skip rather than press the button again
+        Space: () => page.keyboard.press(' '),
+        Escape: () => page.keyboard.press('Escape'),
+        'a click on the sky': () => page.mouse.click(1000, 160),
+        'the wheel': async () => {
+            // Over the sky, not the panel button just clicked
+            await page.mouse.move(1000, 160);
+            await page.mouse.wheel(0, -300);
+        },
+        'a zoom key': () => page.keyboard.press('+'),
+        'the zoom button': () => page.locator('#zoom-in').click()
+    };
+    for (const [name, skip] of Object.entries(skips)) {
+        await app.run(app => app.camera.flyTo(0, 0, 1e-9, { instant: true }));
+        await page.locator('.nav-item', { hasText: 'God' }).click();
+        await app.frames(5);
+        expect((await app.state()).flying, name).toBe(true);
+        await skip();
+        expect(await app.run(app => app.camera.flight?.skipped ?? true), name).toBe(true);
+        expect(await landing(page), name).toBeLessThan(.45);
+        // The input only hurried the flight: it still lands on God, at the zoom it was going to
+        const state = await app.state();
+        expect(state.followed, name).toBe('God');
+        expect(state.scale / godScale, name).toBeCloseTo(1, 9);
+    }
+});
+
+test('stopping during a flight leaves the camera where it is', async ({ app, page }) => {
+    await page.locator('.nav-item', { hasText: 'Neptune' }).click();
+    await app.frames(20);
+    await page.locator('#focus-close').click();
+    const stopped = await app.state();
+    expect(stopped.flying).toBe(false);
+    expect(stopped.followed).toBe(null);
+    await app.frames(5);
+    const later = await app.state();
+    expect(later.camera).toEqual(stopped.camera);
+    expect(later.scale).toBe(stopped.scale);
+});
+
+test('with reduced motion the camera goes there at once', async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+    const page = await context.newPage();
+    await page.goto('/');
+    await page.waitForFunction(() => window.celestial?.app);
+    await page.locator('.nav-item', { hasText: 'Jupiter' }).click();
+    await frames(page, 1);
+    const result = await page.evaluate(() => {
+        const { app } = window.celestial;
+        const jupiter = app.universe.get('Jupiter');
+        return { flying: app.flying, x: app.camera.screenX(jupiter.x), y: app.camera.screenY(jupiter.y) };
+    });
+    expect(result.flying).toBe(false);
+    expect(near(result.x, 720) && near(result.y, 450)).toBe(true);
+    await context.close();
+});
+
 test('dragging pans and stops following', async ({ app, page }) => {
     await page.locator('.nav-item', { hasText: 'Mars' }).click();
+    await app.settle();
     await page.locator('#zoom-value').click();
     // Paused, so Mars doesn't move the camera while we measure
     await page.keyboard.press('s');
@@ -272,6 +396,7 @@ test('hovering a body shows its details; clicking follows it', async ({ app, pag
     await page.mouse.up();
     await app.frames(1);
     expect((await app.state()).followed).toBe('Earth');
+    await app.settle();
 
     await page.mouse.move(1000, 160);
     await app.frames(2);

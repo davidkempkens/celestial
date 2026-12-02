@@ -73,6 +73,12 @@ export class Hud {
         this.#buildLists();
         this.#bindControls();
         this.setPanelsHidden(this.compact.matches);
+
+        // A button clicked with a pointer gives up focus, so a shortcut pressed next
+        // (Space skips a flight) doesn't press the button again
+        doc.addEventListener('click', event => {
+            if (event.detail > 0) event.target.closest?.('button, summary')?.blur();
+        });
     }
 
     get isCompact() {
@@ -151,7 +157,7 @@ export class Hud {
         e.toggleHelp.addEventListener('click', () => this.toggleHelp());
         e.togglePanels.addEventListener('click', () => this.togglePanels());
 
-        e.zoomValue.addEventListener('click', () => app.resetZoom());
+        e.zoomValue.addEventListener('click', () => app.steer(() => app.resetZoom()));
         this.#bindZoomButton(e.zoomIn, ZOOM_STEP, ZOOM_HOLD_RATE);
         this.#bindZoomButton(e.zoomOut, 1 / ZOOM_STEP, 1 / ZOOM_HOLD_RATE);
 
@@ -162,27 +168,31 @@ export class Hud {
         });
     }
 
-    // A click zooms one step; holding the button zooms continuously
+    // A click zooms one step; holding the button zooms continuously. During a camera flight,
+    // pressing it hurries the flight instead.
     #bindZoomButton(button, step, rate) {
         let timer = null;
-        let held = false;
+        let used = false;   // the press already did its job: zoomed while held, or hurried a flight
         const release = () => {
             clearTimeout(timer);
             if (this.app.zoomRate === rate) this.app.zoomRate = 1;
         };
         button.addEventListener('pointerdown', event => {
             if (event.button !== 0) return;
-            held = false;
+            used = this.app.flying;
+            if (used) {
+                this.app.skipFlight();
+                return;
+            }
             timer = setTimeout(() => {
-                held = true;
+                used = true;
                 this.app.zoomRate = rate;
             }, HOLD_DELAY);
         });
         for (const type of ['pointerup', 'pointerleave', 'pointercancel']) button.addEventListener(type, release);
         button.addEventListener('click', () => {
-            // A hold already zoomed
-            if (held) held = false;
-            else this.app.zoom(step);
+            if (used) used = false;
+            else this.app.steer(() => this.app.zoom(step));
         });
     }
 

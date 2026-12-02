@@ -11,7 +11,7 @@ Celestial is a to-scale, zoomable simulation of the solar system and larger stru
 - `npm install`, then `npx playwright install chromium` once per machine for the end-to-end tests.
 - `npm start`: serves the site on `PORT` from `.env` (see `.env.example`), default 3000. The page must be loaded over HTTP, because opening `index.html` from disk can't load ES modules or `data/bodies.json`. `index.js` serves only `index.html`, `src/`, `style/`, `data/` and `img/`; a new top-level folder the page needs has to be added there.
 - `npm test`: unit tests, run with Node's built-in runner. Run one file with `node --test test/unit/orbit.test.js`, or one test by name with `node --test --test-name-pattern="periodic" test/unit/*.test.js`.
-- `npm run test:e2e`: Playwright tests in Chromium, at desktop size (`desktop.spec.js`) and on an emulated Pixel 7 (`phone.spec.js`). They start a server on port 4321, or reuse one already running there. Run one with `npx playwright test -g "time controls"`.
+- `npm run test:e2e`: Playwright tests in Chromium, at desktop size (`desktop.spec.js`) and on an emulated Pixel 7 (`phone.spec.js`). They start a server on port 4321, or reuse one already running there. They run on 3 workers, because each one renders a full-screen canvas in software and more of them starve each other into timeouts. Run one with `npx playwright test -g "time controls"`.
 
 There is no linter or bundler.
 
@@ -23,7 +23,7 @@ There is no linter or bundler.
   - `universe.js`: builds the `Universe`.
   - `bodies/*`: the body classes.
   - `orbit.js`: Kepler math.
-  - `camera.js`, `clock.js`.
+  - `camera.js` and `flight.js` (smooth camera moves), `clock.js`.
   - `describe.js` and `format.js`: text for the HUD and labels.
   - `constants.js`.
 
@@ -35,7 +35,7 @@ There is no linter or bundler.
   2. clock tick
   3. universe update
   4. hold-zoom
-  5. camera update
+  5. camera update (advances a flight)
   6. hover pick
   7. render
   8. `onFrame` (`hud.update()`)
@@ -85,7 +85,8 @@ Pass a seeded `random` for repeatable tests.
 ### Coordinates and rendering
 
 - World coordinates are meters with the Sun at the origin. The camera holds a world center `x, y` and a `scale` in px per meter. **World-to-screen conversion is done in JavaScript doubles** (`camera.screenX/Y`, `view.sx/sy`), not with `ctx.scale`, because canvas transforms are float32 and jitter at solar-system distances. Draw bodies in screen pixels.
-- Following sets `camera.target`, and `camera.update()` centers it every frame. Panning stops following.
+- Following sets `camera.target` at once, so the HUD switches right away, and starts a `Flight` there (`flight.js`). Far apart views zoom out, across and back in along the van Wijk–Nuij path. A flight measures from whichever end is nearer, so it lands without jitter even light-years away. Once landed, `camera.update()` centers the target every frame. Panning stops following.
+- Flights can be skipped: `skip()` speeds the rest up to finish in about 0.25 s rather than jumping. User input that changes the view goes through `app.steer(fn)`, which skips a flight instead of running `fn`. Direct calls (`camera.setScale`, `zoom`, `pan`) land the flight at its destination first, and `unfollow()` stops it where it is. With `prefers-reduced-motion`, the app moves instantly (`App.still`).
 - The canvas is HiDPI: its backing store is CSS px × `devicePixelRatio`, capped at 2, and `render()` sets that base transform each frame. All layout math is in CSS px (`camera.width/height`). The context isn't saved around each body, so restore any state you change (`globalAlpha`, shadows, composite op).
 - What gets drawn depends on the zoom. The thresholds are constants at the top of `Renderer.js`:
   - belts above 1e-12 px/m
@@ -113,9 +114,9 @@ Pass a seeded `random` for repeatable tests.
   - `t` next speed, `s` pause
   - `o` orbits, `h` panels
   - `c` back to the Solar System, `f` random planet
-  - `Esc` stop following, `?` help
+  - `Space` skip a flight, `Esc` skip a flight or stop following, `?` help
 
-  Toggle keys ignore auto-repeat, and while the help dialog is open, only `?` works.
+  Toggle keys ignore auto-repeat, and while the help dialog is open, only `?` works. Space on a focused control presses it, so the HUD blurs buttons after a pointer click.
 
 ### Tests
 
@@ -127,5 +128,5 @@ Pass a seeded `random` for repeatable tests.
   - `frames(n)`
   - `paintedPixels()`
 
-  To measure the camera while time runs, pause first (`s`), since followed bodies keep moving.
+  After following a body, `await app.settle()` waits for the flight to land, or `app.run(app => app.camera.land())` lands it at once. To measure the camera while time runs, pause first (`s`), since followed bodies keep moving. Measure flight timing inside the page (see `recordFlight` in `desktop.spec.js`): Playwright round-trips are too slow and uneven for it.
 - The tests check behavior and numbers, not how a frame looks. After rendering changes, take screenshots with Playwright at a few zoom levels (solar system, a planet with moons, a black hole, galaxies) and look at them.

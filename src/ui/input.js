@@ -29,7 +29,8 @@ export class Input {
         return { x: e.clientX - rect.left, y: e.clientY - rect.top };
     }
 
-    // Pressing on a body follows it; pressing anywhere else starts a drag
+    // Pressing on a body follows it; pressing anywhere else starts a drag.
+    // During a camera flight, any press hurries the flight instead.
     #down(e) {
         if (e.pointerType === 'mouse' && e.button !== 0) return;
         this.canvas.setPointerCapture?.(e.pointerId);
@@ -37,7 +38,10 @@ export class Input {
         this.#pointers.set(e.pointerId, p);
         if (e.pointerType === 'mouse') this.app.pointer = p;
 
-        if (this.#pointers.size === 1) {
+        this.#dragging = false;
+        if (this.app.flying) {
+            this.app.skipFlight();
+        } else if (this.#pointers.size === 1) {
             const body = this.app.pick(p.x, p.y);
             if (body) this.app.follow(body);
             else this.app.unfollow();
@@ -56,7 +60,7 @@ export class Input {
             const [other] = [...this.#pointers].filter(([id]) => id !== e.pointerId).map(([, point]) => point);
             const before = Math.hypot(previous.x - other.x, previous.y - other.y);
             const after = Math.hypot(p.x - other.x, p.y - other.y);
-            if (before > 0 && after > 0) this.app.zoom(after / before, (p.x + other.x) / 2, (p.y + other.y) / 2);
+            if (before > 0 && after > 0) this.app.steer(() => this.app.zoom(after / before, (p.x + other.x) / 2, (p.y + other.y) / 2));
         } else if (this.#dragging) {
             this.app.pan(p.x - previous.x, p.y - previous.y);
         }
@@ -74,7 +78,7 @@ export class Input {
         e.preventDefault();
         const delta = e.deltaY * (WHEEL_UNIT[e.deltaMode] ?? 1);
         const p = this.#position(e);
-        this.app.zoom(ZOOM_STEP ** (-delta / 100), p.x, p.y);
+        this.app.steer(() => this.app.zoom(ZOOM_STEP ** (-delta / 100), p.x, p.y));
     }
 
     #key(e) {
@@ -84,15 +88,17 @@ export class Input {
 
         // While the help is open, only its own shortcut works; the dialog handles Escape
         if (hud.helpOpen && key !== '?') return;
+        // Space on a focused button or other control presses it
+        if (key === ' ' && e.target instanceof Element && e.target.closest('button, summary, a, input, select, textarea')) return;
 
-        // Held keys repeat; only zooming should
+        // Keys that change the view hurry a camera flight instead. Held keys repeat; only zooming should.
         const zooms = {
-            '+': () => app.zoom(ZOOM_STEP),
-            '=': () => app.zoom(ZOOM_STEP),
-            '-': () => app.zoom(1 / ZOOM_STEP),
-            '_': () => app.zoom(1 / ZOOM_STEP),
-            'd': () => app.zoom(10),
-            'a': () => app.zoom(.1)
+            '+': () => app.steer(() => app.zoom(ZOOM_STEP)),
+            '=': () => app.steer(() => app.zoom(ZOOM_STEP)),
+            '-': () => app.steer(() => app.zoom(1 / ZOOM_STEP)),
+            '_': () => app.steer(() => app.zoom(1 / ZOOM_STEP)),
+            'd': () => app.steer(() => app.zoom(10)),
+            'a': () => app.steer(() => app.zoom(.1))
         };
         const toggles = {
             't': () => app.clock.cycle(),
@@ -100,11 +106,12 @@ export class Input {
             'o': () => app.toggleOrbits(),
             'h': () => hud.togglePanels(),
             'c': () => app.resetView(),
-            'z': () => app.resetZoom(),
-            '1': () => app.setScale(1),
+            'z': () => app.steer(() => app.resetZoom()),
+            '1': () => app.steer(() => app.setScale(1)),
             'f': () => app.followRandomPlanet(),
             '?': () => hud.toggleHelp(),
-            'Escape': () => app.unfollow()
+            ' ': () => app.skipFlight(),
+            'Escape': () => app.steer(() => app.unfollow())
         };
         if (key in zooms) zooms[key]();
         else if (key in toggles && !e.repeat) toggles[key]();
