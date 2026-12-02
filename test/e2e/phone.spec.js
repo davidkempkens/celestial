@@ -1,0 +1,87 @@
+import { test, expect } from './fixtures.js';
+
+// Touch gestures, sent as raw touch events
+async function touch(page) {
+    const cdp = await page.context().newCDPSession(page);
+    const send = (type, points) => cdp.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: points.map(([x, y], id) => ({ x, y, id }))
+    });
+    return {
+        async drag(from, to, steps = 6) {
+            await send('touchStart', [from]);
+            for (let i = 1; i <= steps; i++) {
+                await send('touchMove', [[from[0] + (to[0] - from[0]) * i / steps, from[1] + (to[1] - from[1]) * i / steps]]);
+            }
+            await send('touchEnd', []);
+        },
+        async pinch(center, startGap, endGap, steps = 6) {
+            const points = gap => [[center[0] - gap / 2, center[1]], [center[0] + gap / 2, center[1]]];
+            await send('touchStart', points(startGap));
+            for (let i = 1; i <= steps; i++) await send('touchMove', points(startGap + (endGap - startGap) * i / steps));
+            await send('touchEnd', []);
+        }
+    };
+}
+
+test('the panels start closed and open as a drawer', async ({ app, page }) => {
+    const panels = page.locator('.side-panel');
+    await expect(panels.first()).toBeHidden();
+    await expect(page.locator('#time')).toBeVisible();
+    await expect(page.locator('.zoom')).toBeVisible();
+
+    await page.locator('#toggle-panels').tap();
+    await expect(panels.first()).toBeVisible();
+    await expect(panels.last()).toBeVisible();
+});
+
+test('tapping a body in the drawer follows it and closes the drawer', async ({ app, page }) => {
+    await page.locator('#toggle-panels').tap();
+    await page.locator('.nav-item', { hasText: 'Saturn' }).tap();
+    await app.frames(2);
+    expect((await app.state()).followed).toBe('Saturn');
+    await expect(page.locator('.side-panel').first()).toBeHidden();
+    await expect(page.locator('#focus-card')).toBeVisible();
+    await expect(page.locator('#focus-name')).toHaveText('Saturn');
+
+    await page.locator('.moon-chip', { hasText: 'Titan' }).tap();
+    await app.frames(1);
+    expect((await app.state()).followed).toBe('Titan');
+});
+
+test('dragging with a finger pans', async ({ app, page }) => {
+    const gestures = await touch(page);
+    const before = await app.state();
+    // Somewhere with nothing to pick
+    expect(await app.run(app => app.pick(80, 500)?.name ?? null)).toBe(null);
+    await gestures.drag([80, 500], [180, 560]);
+    const after = await app.state();
+    expect(after.camera.x).toBeCloseTo(before.camera.x - 100 / before.scale, -3);
+    expect(after.camera.y).toBeCloseTo(before.camera.y - 60 / before.scale, -3);
+});
+
+test('pinching zooms', async ({ app, page }) => {
+    const gestures = await touch(page);
+    const { scale } = await app.state();
+    await gestures.pinch([200, 500], 100, 300);
+    expect((await app.state()).scale / scale).toBeCloseTo(3, 1);
+    await gestures.pinch([200, 500], 300, 100);
+    expect((await app.state()).scale / scale).toBeCloseTo(1, 1);
+});
+
+test('tapping a body on the canvas follows it', async ({ app, page }) => {
+    const earth = await app.screenPosition('Earth');
+    await page.touchscreen.tap(earth.x, earth.y);
+    await app.frames(2);
+    expect((await app.state()).followed).toBe('Earth');
+    await expect(page.locator('#focus-card')).toBeVisible();
+});
+
+test('the layout fits the screen', async ({ app, page }) => {
+    const { width } = page.viewportSize();
+    for (const selector of ['.brand', '#time', '.actions', '.zoom', '.scale-bar']) {
+        const box = await page.locator(selector).boundingBox();
+        expect(box.x, selector).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width, selector).toBeLessThanOrEqual(width);
+    }
+});

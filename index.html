@@ -2,63 +2,202 @@
 <html lang="en">
 
 <head>
-    <meta name="viewport" content="user-scalable=no,width=device-width, initial-scale=1.0, maximum-scale=1.0">
-    <title>Solar System</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#03060b">
+    <title>Celestial · Solar System</title>
     <link rel="icon" href="img/solar-system.png">
     <link rel="stylesheet" href="style/style.css">
+    <script type="module" src="src/main.js"></script>
 </head>
 
 <body>
-    <div class="container">
-        <canvas id="canvas"></canvas>
-        <div class="hide-hud">
-            <a id="hideElement" href="#"><b>H</b>UD</a>
+    <canvas id="canvas"></canvas>
+
+    <!-- TOP BAR: brand + followed body, time controls, view actions -->
+    <header class="topbar">
+        <div class="brand glass">
+            <svg class="logo" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(-25 12 12)" stroke="currentColor" stroke-width="1.4" opacity=".55" />
+                <circle cx="12" cy="12" r="3.4" fill="#F2A516" />
+                <circle cx="21.06" cy="7.77" r="1.7" fill="#8cc8ff" />
+            </svg>
+            <span class="brand-name">Celestial</span>
+            <span class="brand-sep" aria-hidden="true"></span>
+            <button id="follow-chip" class="chip" type="button" data-tip="Back to the Solar System (C)">
+                <svg class="icon i-target" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="7" />
+                    <circle cx="12" cy="12" r="2" />
+                    <path d="M12 2.5V5M12 19v2.5M2.5 12H5M19 12h2.5" />
+                </svg>
+                <span class="dot"></span>
+                <span class="chip-label">Solar System</span>
+            </button>
         </div>
-        <div class="hud" id="nav-hud">
-            <a id="camera" href="#">Solar System</a>
-            <!-- <hr> -->
-            <a id="orbitElement" href="#"><b>O</b>rbit</a>
-            <!-- <hr> -->
-            <a id="minusElement" href="#"><b>-</b></a>
-            <a id="plusElement" href="#"><b>+</b></a>
-            <a id="zoomElement" href="#"><b>Z</b>oom: 1</a>
+
+        <div class="time glass" id="time">
+            <button id="play-pause" class="icon-btn play-btn" type="button" aria-label="Pause time" data-tip="Pause (S)">
+                <svg class="icon i-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <rect x="6.5" y="5" width="3.8" height="14" rx="1.2" />
+                    <rect x="13.7" y="5" width="3.8" height="14" rx="1.2" />
+                </svg>
+                <svg class="icon i-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M8 5.6v12.8a1 1 0 0 0 1.5.86l10.2-6.4a1 1 0 0 0 0-1.72L9.5 4.74A1 1 0 0 0 8 5.6z" />
+                </svg>
+            </button>
+            <button id="slower" class="icon-btn step-btn" type="button" aria-label="Slower" data-tip="Slower">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m14.5 17-5-5 5-5" />
+                </svg>
+            </button>
+            <button id="speed" class="speed" type="button" data-tip="Simulated time per second (T)">1 sec / s</button>
+            <button id="faster" class="icon-btn step-btn" type="button" aria-label="Faster" data-tip="Faster">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m9.5 17 5-5-5-5" />
+                </svg>
+            </button>
+            <span class="divider" aria-hidden="true"></span>
+            <span id="clock" class="clock" title="Elapsed simulation time">0 y 0 d · 00:00:00</span>
         </div>
-        <div class="hud" id="time-hud">
-            <a id="clockElement" href="#"><b>C</b>lock</a>
-            <!-- <hr> -->
-            <a id="stopElement" href="#">Stop</a>
-            <!-- <hr> -->
-            <a id="timeElement" href="#"><b>U</b>nit</a>
+
+        <div class="actions glass">
+            <button id="toggle-orbits" class="icon-btn" type="button" aria-label="Show all orbits" aria-pressed="false" data-tip="Orbits (O)">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <ellipse cx="12" cy="12" rx="9.5" ry="4.2" transform="rotate(-30 12 12)" />
+                    <circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none" />
+                </svg>
+            </button>
+            <button id="toggle-help" class="icon-btn" type="button" aria-label="Keyboard shortcuts" data-tip="Shortcuts (?)">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9.2" />
+                    <path d="M9.6 9.4a2.5 2.5 0 0 1 4.86.83c0 1.67-2.46 2.2-2.46 3.6" />
+                    <circle cx="12" cy="17" r=".6" fill="currentColor" />
+                </svg>
+            </button>
+            <button id="toggle-panels" class="icon-btn" type="button" aria-label="Hide panels" aria-pressed="true" data-tip="Panels (H)" data-tip-align="end">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="4.5" width="18" height="15" rx="3" />
+                    <path d="M8.5 4.5v15M15.5 4.5v15" />
+                </svg>
+            </button>
         </div>
-        <div class="hud" id="hud-planets"></div>
-        <div class="hud" id="hud-moons"></div>
-        <div class="hud" id="hud-suns"></div>
-        <div class="hud" id="hud-other"></div>
+    </header>
+
+    <!-- LEFT PANEL: our solar system -->
+    <aside class="side-panel glass" id="panel-left" aria-label="Solar System">
+        <details class="group" open>
+            <summary>Sun &amp; planets <span class="count"></span></summary>
+            <div class="nav-list" id="list-planets"></div>
+        </details>
+        <details class="group" open>
+            <summary>Dwarf planets <span class="count"></span></summary>
+            <div class="nav-list" id="list-dwarfs"></div>
+        </details>
+        <details class="group" open>
+            <summary>Spacecraft &amp; light <span class="count"></span></summary>
+            <div class="nav-list" id="list-craft"></div>
+        </details>
+    </aside>
+
+    <!-- RIGHT PANEL: everything beyond -->
+    <aside class="side-panel glass" id="panel-right" aria-label="Deep space">
+        <details class="group" open>
+            <summary>Stars <span class="count"></span></summary>
+            <div class="nav-list" id="list-stars"></div>
+        </details>
+        <details class="group" open>
+            <summary>Black holes <span class="count"></span></summary>
+            <div class="nav-list" id="list-black-holes"></div>
+        </details>
+        <details class="group" open>
+            <summary>Galaxies &amp; beyond <span class="count"></span></summary>
+            <div class="nav-list" id="list-structures"></div>
+        </details>
+    </aside>
+
+    <!-- FOCUS CARD: details of the followed body and what orbits it -->
+    <section class="focus-card glass" id="focus-card" aria-label="Followed body">
+        <header class="focus-head">
+            <span class="dot"></span>
+            <div class="focus-title">
+                <h2><span id="focus-name"></span> <span class="focus-symbol" id="focus-symbol"></span></h2>
+                <p id="focus-sub"></p>
+            </div>
+            <button id="focus-close" class="icon-btn" type="button" aria-label="Stop following" data-tip="Stop following (Esc)" data-tip-align="end">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                    <path d="M17 7 7 17M7 7l10 10" />
+                </svg>
+            </button>
+        </header>
+        <dl class="stats" id="focus-stats"></dl>
+        <div class="focus-orbiters" id="focus-orbiters">
+            <h3><span id="focus-orbiters-title">Orbiting</span> <span class="count" id="focus-orbiters-count"></span></h3>
+            <div class="chips" id="focus-orbiters-list"></div>
+        </div>
+    </section>
+
+    <!-- BOTTOM: scale bar and zoom -->
+    <div class="scale-bar glass" aria-hidden="true">
+        <span id="scale-label">1 AU</span>
+        <span class="scale-line" id="scale-line"></span>
     </div>
-    <div style="display:none;">
-        <img id="img" src="img/voyager.png" alt="Voyager clip art">
-        <img id="satellite" src="img/satellite.png" alt="Satellite clip art">
+
+    <div class="zoom glass">
+        <button id="zoom-out" class="icon-btn" type="button" aria-label="Zoom out" data-tip="Zoom out (−)" data-tip-pos="top">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <path d="M6 12h12" />
+            </svg>
+        </button>
+        <button id="zoom-value" class="zoom-value" type="button" aria-label="Reset zoom" data-tip="Reset zoom (Z)" data-tip-pos="top">1.00 × 10⁻⁹</button>
+        <button id="zoom-in" class="icon-btn" type="button" aria-label="Zoom in" data-tip="Zoom in (+)" data-tip-pos="top" data-tip-align="end">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <path d="M12 6v12M6 12h12" />
+            </svg>
+        </button>
     </div>
-    <script src="script/globals.js"></script>
-    <script src="script/classes/CelestialBody.js"></script>
-    <script src="script/classes/Sun.js"></script>
-    <script src="script/classes/Planet.js"></script>
-    <script src="script/classes/Moon.js"></script>
-    <script src="script/classes/Asteroid.js"></script>
-    <script src="script/classes/Star.js"></script>
-    <script src="script/classes/Satellite.js"></script>
-    <script src="script/classes/BlackHole.js"></script>
-    <script src="script/classes/FlyingBody.js"></script>
-    <script src="script/classes/Photon.js"></script>
-    <script src="script/classes/Probe.js"></script>
-    <script src="script/classes/Stars.js"></script>
-    <script src="script/classes/Galaxy.js"></script>
-    <script src="script/objects/factories.js"></script>
-    <script src="script/objects/bodies.js"></script>
-    <script src="script/test/test.js"></script>
-    <script src="script/main.js"></script>
-    <script src="script/ui/controls.js"></script>
-    <script src="script/ui/touch.js"></script>
+
+    <p class="load-error glass" id="load-error" role="alert" hidden></p>
+
+    <!-- KEYBOARD & MOUSE HELP -->
+    <dialog class="help glass" id="help" aria-labelledby="help-title">
+        <div class="help-inner">
+            <header class="help-head">
+                <h2 id="help-title">Keyboard &amp; mouse</h2>
+                <button id="help-close" class="icon-btn" type="button" aria-label="Close">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                        <path d="M17 7 7 17M7 7l10 10" />
+                    </svg>
+                </button>
+            </header>
+            <div class="help-grid">
+                <section>
+                    <h3>Navigate</h3>
+                    <dl>
+                        <dt>Scroll, pinch</dt><dd>Zoom</dd>
+                        <dt>Drag</dt><dd>Pan</dd>
+                        <dt>Click a body</dt><dd>Follow it</dd>
+                        <dt><kbd>Esc</kbd></dt><dd>Stop following</dd>
+                        <dt><kbd>+</kbd><kbd>−</kbd></dt><dd>Zoom in / out</dd>
+                        <dt><kbd>D</kbd><kbd>A</kbd></dt><dd>Zoom in / out ×10</dd>
+                        <dt><kbd>Z</kbd></dt><dd>Reset zoom</dd>
+                        <dt><kbd>1</kbd></dt><dd>1 pixel per meter</dd>
+                        <dt><kbd>C</kbd></dt><dd>Back to the Solar System</dd>
+                        <dt><kbd>F</kbd></dt><dd>Follow a random planet</dd>
+                    </dl>
+                </section>
+                <section>
+                    <h3>Time &amp; view</h3>
+                    <dl>
+                        <dt><kbd>S</kbd></dt><dd>Pause / resume</dd>
+                        <dt><kbd>T</kbd></dt><dd>Next time speed</dd>
+                        <dt><kbd>O</kbd></dt><dd>Show all orbits</dd>
+                        <dt><kbd>H</kbd></dt><dd>Show / hide panels</dd>
+                        <dt><kbd>?</kbd></dt><dd>This help</dd>
+                    </dl>
+                </section>
+            </div>
+        </div>
+    </dialog>
 </body>
 
 </html>

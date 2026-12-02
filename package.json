@@ -1,11 +1,12 @@
 {
   "name": "celestial",
   "version": "1.0.0",
-  "description": "The Solar System on a HTML Canvas",
+  "description": "The universe to scale, on an HTML canvas",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "start": "node index.js"
+    "start": "node index.js",
+    "test": "node --test test/unit/*.test.js",
+    "test:e2e": "playwright test"
   },
   "repository": {
     "type": "git",
@@ -20,5 +21,9 @@
   "dependencies": {
     "dotenv": "^16.4.2",
     "express": "^4.19.2"
+  },
+  "type": "module",
+  "devDependencies": {
+    "@playwright/test": "^1.57.0"
   }
 }

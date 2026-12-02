@@ -1,3 +1,0 @@
-class Moon extends Planet {
-
-}

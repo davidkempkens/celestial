@@ -27,3 +27,24 @@
 ### Explore large structures
 
 ![Snapshot of Galaxies](img/fancy-galaxies.png)
+
+## Run it
+
+Requires Node 20 or newer.
+
+```sh
+npm install
+npm start          # http://localhost:3000 (set PORT in .env to change it)
+```
+
+Press `?` in the app for the keyboard and mouse controls.
+
+## Develop
+
+The site is plain ES modules in `src/` with no build step. The bodies are defined in `data/bodies.json`.
+
+```sh
+npm test                          # unit tests (Node's test runner)
+npx playwright install chromium   # once, for the end-to-end tests
+npm run test:e2e                  # end-to-end tests on desktop and phone sizes
+```

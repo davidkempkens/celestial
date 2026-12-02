@@ -1,0 +1,114 @@
+// Pointer (mouse, touch, pen), wheel and keyboard input on the canvas
+import { ZOOM_STEP } from '../constants.js';
+
+// Wheel deltas come in pixels, lines or pages
+const WHEEL_UNIT = [1, 33, 800];
+
+export class Input {
+    #pointers = new Map();   // active pointers on the canvas: id -> {x, y}
+    #dragging = false;
+
+    constructor(canvas, app, hud) {
+        this.canvas = canvas;
+        this.app = app;
+        this.hud = hud;
+
+        canvas.addEventListener('pointerdown', e => this.#down(e));
+        canvas.addEventListener('pointermove', e => this.#move(e));
+        canvas.addEventListener('pointerup', e => this.#up(e));
+        canvas.addEventListener('pointercancel', e => this.#up(e));
+        canvas.addEventListener('pointerleave', e => {
+            if (e.pointerType === 'mouse') app.pointer = null;
+        });
+        canvas.addEventListener('wheel', e => this.#wheel(e), { passive: false });
+        window.addEventListener('keydown', e => this.#key(e));
+    }
+
+    #position(e) {
+        const rect = this.canvas.getBoundingClientRect();
+        return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+    }
+
+    // Pressing on a body follows it; pressing anywhere else starts a drag
+    #down(e) {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        this.canvas.setPointerCapture?.(e.pointerId);
+        const p = this.#position(e);
+        this.#pointers.set(e.pointerId, p);
+        if (e.pointerType === 'mouse') this.app.pointer = p;
+
+        if (this.#pointers.size === 1) {
+            const body = this.app.pick(p.x, p.y);
+            if (body) this.app.follow(body);
+            else this.app.unfollow();
+            this.#dragging = !body;
+        }
+    }
+
+    #move(e) {
+        const p = this.#position(e);
+        if (e.pointerType === 'mouse') this.app.pointer = p;
+        const previous = this.#pointers.get(e.pointerId);
+        if (!previous) return;
+
+        if (this.#pointers.size === 2) {
+            // Pinch: zoom by the change in distance between the fingers, around their midpoint
+            const [other] = [...this.#pointers].filter(([id]) => id !== e.pointerId).map(([, point]) => point);
+            const before = Math.hypot(previous.x - other.x, previous.y - other.y);
+            const after = Math.hypot(p.x - other.x, p.y - other.y);
+            if (before > 0 && after > 0) this.app.zoom(after / before, (p.x + other.x) / 2, (p.y + other.y) / 2);
+        } else if (this.#dragging) {
+            this.app.pan(p.x - previous.x, p.y - previous.y);
+        }
+        this.#pointers.set(e.pointerId, p);
+    }
+
+    #up(e) {
+        this.#pointers.delete(e.pointerId);
+        if (e.pointerType !== 'mouse') this.app.pointer = null;
+        // Lifting one finger of a pinch doesn't start a drag
+        this.#dragging = false;
+    }
+
+    #wheel(e) {
+        e.preventDefault();
+        const delta = e.deltaY * (WHEEL_UNIT[e.deltaMode] ?? 1);
+        const p = this.#position(e);
+        this.app.zoom(ZOOM_STEP ** (-delta / 100), p.x, p.y);
+    }
+
+    #key(e) {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+        const { app, hud } = this;
+
+        // While the help is open, only its own shortcut works; the dialog handles Escape
+        if (hud.helpOpen && key !== '?') return;
+
+        // Held keys repeat; only zooming should
+        const zooms = {
+            '+': () => app.zoom(ZOOM_STEP),
+            '=': () => app.zoom(ZOOM_STEP),
+            '-': () => app.zoom(1 / ZOOM_STEP),
+            '_': () => app.zoom(1 / ZOOM_STEP),
+            'd': () => app.zoom(10),
+            'a': () => app.zoom(.1)
+        };
+        const toggles = {
+            't': () => app.clock.cycle(),
+            's': () => app.clock.togglePause(),
+            'o': () => app.toggleOrbits(),
+            'h': () => hud.togglePanels(),
+            'c': () => app.resetView(),
+            'z': () => app.resetZoom(),
+            '1': () => app.setScale(1),
+            'f': () => app.followRandomPlanet(),
+            '?': () => hud.toggleHelp(),
+            'Escape': () => app.unfollow()
+        };
+        if (key in zooms) zooms[key]();
+        else if (key in toggles && !e.repeat) toggles[key]();
+        else return;
+        e.preventDefault();
+    }
+}

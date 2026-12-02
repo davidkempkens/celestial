@@ -9,3 +9,7 @@
 .idea
 node_modules
 .env
+
+# Test output
+test-results/
+playwright-report/

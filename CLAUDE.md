@@ -1,0 +1,131 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this is
+
+Celestial is a to-scale, zoomable simulation of the solar system and larger structures (stars, black holes, galaxies, the observable universe). It is drawn on one HTML `<canvas>`, written as browser ES modules with no build step. Node only serves the static files and runs the tests.
+
+## Commands
+
+- `npm install`, then `npx playwright install chromium` once per machine for the end-to-end tests.
+- `npm start`: serves the site on `PORT` from `.env` (see `.env.example`), default 3000. The page must be loaded over HTTP, because opening `index.html` from disk can't load ES modules or `data/bodies.json`. `index.js` serves only `index.html`, `src/`, `style/`, `data/` and `img/`; a new top-level folder the page needs has to be added there.
+- `npm test`: unit tests, run with Node's built-in runner. Run one file with `node --test test/unit/orbit.test.js`, or one test by name with `node --test --test-name-pattern="periodic" test/unit/*.test.js`.
+- `npm run test:e2e`: Playwright tests in Chromium, at desktop size (`desktop.spec.js`) and on an emulated Pixel 7 (`phone.spec.js`). They start a server on port 4321, or reuse one already running there. Run one with `npx playwright test -g "time controls"`.
+
+There is no linter or bundler.
+
+## Architecture
+
+`index.html` loads `src/main.js` as a module. It fetches `data/bodies.json`, decodes the two images, and wires the parts together:
+
+- **Model** (no DOM; runs in Node, which is how the unit tests cover it):
+  - `universe.js`: builds the `Universe`.
+  - `bodies/*`: the body classes.
+  - `orbit.js`: Kepler math.
+  - `camera.js`, `clock.js`.
+  - `describe.js` and `format.js`: text for the HUD and labels.
+  - `constants.js`.
+
+  Keep DOM and canvas calls out of these files.
+- **Rendering** (`src/render/`): `Renderer` draws a frame and is the `view` that bodies draw themselves with. `Starfield` is the screen-space background. `labels.js` and `color.js` handle label placement and readable label colors.
+- **UI** (`src/ui/`): `Hud` drives the HTML overlay. `Input` turns pointer, wheel and keyboard events into calls on the app.
+- **`App`** (`src/app.js`): the `requestAnimationFrame` loop, which caps a frame's real time at 0.1 s. `step(seconds)` runs the frame in this order:
+  1. resize
+  2. clock tick
+  3. universe update
+  4. hold-zoom
+  5. camera update
+  6. hover pick
+  7. render
+  8. `onFrame` (`hud.update()`)
+
+  The app also holds the view state (`showOrbits`, `pointer`, `hovered`; `followed` is `camera.target`) and the actions the UI calls (`follow`, `unfollow`, `zoom`, `pan`, `resetView` and so on).
+
+`main.js` sets `window.celestial = { app, hud }`. The e2e tests drive and inspect the app through it, and it is handy in the console.
+
+### Data: `data/bodies.json`
+
+- Each entry names its parent in `center` (`"Center"` is the root). **A parent must come before its children.**
+- Names must be unique, and the `Sun`, `Earth` and `God` entries are required. `createUniverse` throws on a broken entry.
+- `phi` is the starting angle in degrees; it is random if left out.
+- Units depend on `type`; `createBody` in `universe.js` is the reference:
+  - `Star`: radius in solar radii, distance in light-years, mass in solar masses
+  - `Black Hole` and `God`: distance in ly, mass in solar masses; the radius is the Schwarzschild radius
+  - `Galaxy`: meters and kg
+  - `Planet`, `Exoplanet`, `Dwarf`, `Moon`: radius, `periapsis` and `apoapsis` in meters, mass in kg
+- Optional fields: `rings` (Planet), `colors` (black holes), `count` (galaxy stars), `velocity` in m/s (circular motion for the types that don't use apsides).
+
+`createUniverse(data, { random })` also generates bodies in code:
+
+- the main, Kuiper and Oort belts
+- Voyager 1 and the photon "C"
+- the ISS and GOES-16
+
+Pass a seeded `random` for repeatable tests.
+
+### Bodies (`src/bodies/`)
+
+- `Body` sits at `distance` and `angle` from its `parent` and can circle it at a constant `velocity`.
+  - `update(dt)` moves it in simulated seconds.
+  - `draw(view)` draws it.
+  - `extent` is how far out it is drawn; labels go outside it.
+- `OrbitingBody` follows a Kepler ellipse (`orbit.js`). It advances its mean anomaly and solves Kepler's equation, so the speed follows Kepler's second law. Periapsis points to +x, and the screen angle is the negative true anomaly, so orbits run counterclockwise on screen.
+- `Asteroid` and `GalaxyStar` are decorative: they are not pickable. Galaxy stars stay small points however far you zoom in.
+- `BlackHole` draws its horizon rings and particles. `Galaxy` is any large circle (heliosphere through supercluster); it gets stars only if it has mass. `Star` adds a glow, and `Satellite` is an `OrbitingBody` drawn as a picture.
+- `FlyingBody` (with `Probe` and `Photon`) moves in a straight line away from its parent.
+
+`Universe` keeps:
+
+- `groups`: named lists that the renderer and HUD read
+- `pickable`: what can be hovered and followed
+- `bodies`: everything that updates, sorted by depth so a parent is always updated before its children
+- `get(name)` and `orbitersOf(body)`
+
+### Coordinates and rendering
+
+- World coordinates are meters with the Sun at the origin. The camera holds a world center `x, y` and a `scale` in px per meter. **World-to-screen conversion is done in JavaScript doubles** (`camera.screenX/Y`, `view.sx/sy`), not with `ctx.scale`, because canvas transforms are float32 and jitter at solar-system distances. Draw bodies in screen pixels.
+- Following sets `camera.target`, and `camera.update()` centers it every frame. Panning stops following.
+- The canvas is HiDPI: its backing store is CSS px × `devicePixelRatio`, capped at 2, and `render()` sets that base transform each frame. All layout math is in CSS px (`camera.width/height`). The context isn't saved around each body, so restore any state you change (`globalAlpha`, shadows, composite op).
+- What gets drawn depends on the zoom. The thresholds are constants at the top of `Renderer.js`:
+  - belts above 1e-12 px/m
+  - the Oort cloud between 5e-14 and 1e-12
+  - moon orbits above 1e-8
+  - structures only while their screen radius is between 5 px and 10 viewport widths
+  - a body smaller than 1.5 px is drawn as a dot, but only if it is at least 4 px from its parent
+
+  Check these first when something "doesn't render".
+- The view interface bodies draw with:
+  - `sx`, `sy`, `scale`, `camera`, `ctx`
+  - `disc`, `fillCircle`, `picture`, `glow`
+  - `isNearPointer`, `isSeparated`
+- Labels are queued during the frame with `view.label()`, then placed so they don't overlap. Higher `rank` goes first: bodies that are bigger on screen win, the followed body ranks above them, and `Infinity` (the hovered body's details and its size comparison) always shows. Label colors go through `labelColor()`, which lightens dark body colors to stay readable.
+
+### HUD and input
+
+- The HUD is HTML over the canvas (`index.html`, `style/style.css`, whose design tokens are custom properties at the top). It has a top bar (follow chip, time controls, actions), body lists in two side panels, a focus card for the followed body (stats, plus chips for what orbits it), a scale bar, zoom controls and a `<dialog>` of shortcuts.
+- `Hud.update()` runs every frame but only touches the DOM when a value changed. It picks up changes made anywhere (panels, canvas, keyboard), so actions only need to change app state.
+- Below 720px wide (the `matchMedia` query in `hud.js`, which must match the CSS breakpoint), the panels become a drawer that starts closed, and choosing a body closes it.
+- `Input` uses Pointer Events, so mouse, touch and pen go through one path: drag to pan, two-finger pinch, click or tap a body to follow it. The wheel zooms toward the cursor and only over the canvas, so the panels can scroll.
+- Keys:
+  - `+`/`-` zoom, `a`/`d` zoom ×10
+  - `z` reset zoom, `1` sets 1 px per meter
+  - `t` next speed, `s` pause
+  - `o` orbits, `h` panels
+  - `c` back to the Solar System, `f` random planet
+  - `Esc` stop following, `?` help
+
+  Toggle keys ignore auto-repeat, and while the help dialog is open, only `?` works.
+
+### Tests
+
+- **Unit** (`test/unit/`): the model modules plus label layout and colors. The `universe.test.js` tests use the real `data/bodies.json` with a seeded random.
+- **E2E** (`test/e2e/`): `fixtures.js` fails any test whose page logs an error, and its `app` fixture gives:
+  - `state()`
+  - `run(fn, arg)`, which runs a function with the page's `app`
+  - `screenPosition(name)`
+  - `frames(n)`
+  - `paintedPixels()`
+
+  To measure the camera while time runs, pause first (`s`), since followed bodies keep moving.
+- The tests check behavior and numbers, not how a frame looks. After rendering changes, take screenshots with Playwright at a few zoom levels (solar system, a planet with moons, a black hole, galaxies) and look at them.
