@@ -434,6 +434,68 @@ button {
     justify-self: end;
 }
 
+/* ---------- Settings popover ---------- */
+
+.settings {
+    position: fixed;
+    inset: var(--panel-top) var(--edge-right) auto auto;
+    width: 260px;
+    margin: 0;
+    padding: 14px 16px 16px;
+    border-radius: var(--radius-lg);
+    background: rgba(13, 19, 31, .88);
+}
+
+.settings:popover-open {
+    animation: pop .18s var(--ease);
+}
+
+.settings h2 {
+    margin: 0 0 12px;
+    color: var(--text-faint);
+    font-size: 10.5px;
+    font-weight: 650;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+}
+
+.setting {
+    display: grid;
+    gap: 8px;
+}
+
+.setting-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-weight: 550;
+}
+
+.setting-head output {
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+}
+
+.setting input[type="range"] {
+    width: 100%;
+    margin: 0;
+    accent-color: var(--accent);
+    cursor: pointer;
+}
+
+.setting-scale {
+    display: flex;
+    justify-content: space-between;
+    color: var(--text-faint);
+    font-size: 11px;
+}
+
+.setting-hint {
+    margin: 10px 0 0;
+    color: var(--text-muted);
+    font-size: 12px;
+}
+
 /* ---------- Side panels ---------- */
 
 .side-panel {

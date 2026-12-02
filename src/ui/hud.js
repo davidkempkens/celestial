@@ -1,5 +1,6 @@
 // The HTML controls over the canvas. update() runs every frame and only writes to the DOM when a value changed.
 import { TIME_SPEEDS } from '../clock.js';
+import { FLIGHT_SPEEDS, DEFAULT_FLIGHT_SPEED } from '../flight.js';
 import { formatDuration, formatSci, scaleBar } from '../format.js';
 import { parentName, stats, subtitle } from '../describe.js';
 
@@ -7,6 +8,17 @@ const ZOOM_STEP = 2;          // zoom factor of one click on + or −
 const ZOOM_HOLD_RATE = 4;     // zoom factor per second while + or − is held
 const HOLD_DELAY = 300;       // ms before a press counts as holding
 const STATS_INTERVAL = 250;   // ms between updates of the focus card's numbers
+const FLIGHT_SPEED_KEY = 'celestial.flightSpeed';   // localStorage key for the camera speed setting
+
+const formatMultiplier = speed => `${speed}×`;
+
+function storage() {
+    try {
+        return window.localStorage;
+    } catch {
+        return null;   // blocked, e.g. by privacy settings
+    }
+}
 
 function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -41,6 +53,10 @@ export class Hud {
             toggleOrbits: $('toggle-orbits'),
             toggleHelp: $('toggle-help'),
             togglePanels: $('toggle-panels'),
+            toggleSettings: $('toggle-settings'),
+            settings: $('settings'),
+            flightSpeed: $('flight-speed'),
+            flightSpeedValue: $('flight-speed-value'),
             zoomOut: $('zoom-out'),
             zoomValue: $('zoom-value'),
             zoomIn: $('zoom-in'),
@@ -72,6 +88,7 @@ export class Hud {
 
         this.#buildLists();
         this.#bindControls();
+        this.#loadSettings();
         this.setPanelsHidden(this.compact.matches);
 
         // A button clicked with a pointer gives up focus, so a shortcut pressed next
@@ -87,6 +104,28 @@ export class Hud {
 
     get helpOpen() {
         return this.el.help.open;
+    }
+
+    get settingsOpen() {
+        return this.el.settings.matches(':popover-open');
+    }
+
+    // ---- Settings ----
+
+    // The camera speed: one of FLIGHT_SPEEDS, remembered between visits
+    setFlightSpeed(speed, { save = true } = {}) {
+        const index = FLIGHT_SPEEDS.indexOf(speed);
+        if (index < 0) return;
+        this.app.camera.flightSpeed = speed;
+        this.el.flightSpeed.value = String(index);
+        this.el.flightSpeed.setAttribute('aria-valuetext', formatMultiplier(speed));
+        this.el.flightSpeedValue.textContent = formatMultiplier(speed);
+        if (save) storage()?.setItem(FLIGHT_SPEED_KEY, String(speed));
+    }
+
+    #loadSettings() {
+        const saved = Number(storage()?.getItem(FLIGHT_SPEED_KEY));
+        this.setFlightSpeed(FLIGHT_SPEEDS.includes(saved) ? saved : DEFAULT_FLIGHT_SPEED, { save: false });
     }
 
     // ---- Panels ----
@@ -156,6 +195,14 @@ export class Hud {
         e.toggleOrbits.addEventListener('click', () => app.toggleOrbits());
         e.toggleHelp.addEventListener('click', () => this.toggleHelp());
         e.togglePanels.addEventListener('click', () => this.togglePanels());
+
+        // The gear opens the settings popover itself (popovertarget); keep its state in step
+        e.settings.addEventListener('toggle', event => {
+            const open = event.newState === 'open';
+            e.toggleSettings.classList.toggle('is-active', open);
+            e.toggleSettings.setAttribute('aria-expanded', String(open));
+        });
+        e.flightSpeed.addEventListener('input', () => this.setFlightSpeed(FLIGHT_SPEEDS[Number(e.flightSpeed.value)]));
 
         e.zoomValue.addEventListener('click', () => app.steer(() => app.resetZoom()));
         this.#bindZoomButton(e.zoomIn, ZOOM_STEP, ZOOM_HOLD_RATE);

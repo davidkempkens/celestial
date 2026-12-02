@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { test, expect, frames } from './fixtures.js';
+import { DEFAULT_FLIGHT_SPEED } from '../../src/flight.js';
 
 const data = JSON.parse(readFileSync(new URL('../../data/bodies.json', import.meta.url), 'utf8'));
 const countOf = type => data.filter(entry => entry.type === type).length;
@@ -293,8 +294,9 @@ test('selecting a body flies there smoothly', async ({ app, page }) => {
         await expect(page.locator('#focus-name')).toHaveText('Saturn');
     });
     // How smooth each frame is depends on the frame rate here; the unit tests check that
-    expect(seconds).toBeGreaterThan(1);
-    expect(seconds).toBeLessThan(3.5);
+    // At 1× it takes 1 to 3.5 s; the default camera speed makes it quicker
+    expect(seconds).toBeGreaterThan(1 / DEFAULT_FLIGHT_SPEED);
+    expect(seconds).toBeLessThan(3.5 / DEFAULT_FLIGHT_SPEED);
     expect(frames.length).toBeGreaterThan(5);
     // It zooms out on the way, then Saturn comes to the center at the zoom for following it
     expect(Math.min(...frames.map(f => f.scale))).toBeLessThan(DEFAULT_SCALE);
@@ -441,6 +443,38 @@ test('the help dialog', async ({ app, page }) => {
     await page.keyboard.press('?');
     await page.locator('#help-close').click();
     await expect(help).toBeHidden();
+});
+
+test('the settings set the camera speed and remember it', async ({ app, page }) => {
+    const settings = page.locator('#settings');
+    const gear = page.locator('#toggle-settings');
+    await expect(settings).toBeHidden();
+    await gear.click();
+    await expect(settings).toBeVisible();
+    await expect(gear).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator('#flight-speed-value')).toHaveText('1.5×');
+
+    // Slowest: a flight takes four times its 1× length
+    await page.locator('#flight-speed').fill('0');
+    await expect(page.locator('#flight-speed-value')).toHaveText('0.25×');
+    expect(await app.run(app => app.camera.flightSpeed)).toBe(.25);
+    await page.keyboard.press('ArrowRight');
+    expect(await app.run(app => app.camera.flightSpeed)).toBe(.5);
+
+    // Escape closes the settings, and doesn't also stop following
+    await app.run(app => app.follow(app.universe.get('Mars')));
+    await page.keyboard.press('Escape');
+    await expect(settings).toBeHidden();
+    expect((await app.state()).followed).toBe('Mars');
+
+    await page.reload();
+    await page.waitForFunction(() => window.celestial);
+    expect(await app.run(app => app.camera.flightSpeed)).toBe(.5);
+    await page.locator('#toggle-settings').click();
+    await expect(page.locator('#flight-speed-value')).toHaveText('0.5×');
+    // A click outside closes it
+    await page.mouse.click(700, 500);
+    await expect(settings).toBeHidden();
 });
 
 test('every zoom level renders', async ({ app }) => {

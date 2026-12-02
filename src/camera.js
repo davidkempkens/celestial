@@ -2,7 +2,7 @@
 // All drawing converts world coordinates to screen pixels through it, in double precision.
 // Following a body or going to a point flies there smoothly, unless asked to be instant.
 import { DEFAULT_SCALE, MIN_SCALE, MAX_SCALE } from './constants.js';
-import { Flight } from './flight.js';
+import { Flight, DEFAULT_FLIGHT_SPEED } from './flight.js';
 
 export const clampScale = scale => Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale));
 
@@ -14,6 +14,7 @@ export class Camera {
     height = 0;
     target = null;       // body to keep centered, or null
     flight = null;       // the move in progress, or null
+    flightSpeed = DEFAULT_FLIGHT_SPEED;   // multiplier on how fast flights go
 
     resize(width, height) {
         this.width = width;
@@ -82,7 +83,7 @@ export class Camera {
         // A followed body keeps moving, so start from it; otherwise from where the camera is
         const from = this.target && !this.flight ? this.target : { x: this.x, y: this.y };
         const to = { anchor, scale: clampScale(scale) };
-        this.flight = instant ? null : new Flight({ anchor: from, scale: this.scale }, to, Math.max(this.width, this.height, 1));
+        this.flight = instant ? null : new Flight({ anchor: from, scale: this.scale }, to, Math.max(this.width, this.height, 1), this.flightSpeed);
         if (!this.flight || this.flight.done) {
             this.flight = null;
             this.scale = to.scale;

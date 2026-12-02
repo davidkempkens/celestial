@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { zoomPath, flightSeconds, Flight } from '../../src/flight.js';
+import { zoomPath, flightSeconds, Flight, FLIGHT_SPEEDS, DEFAULT_FLIGHT_SPEED } from '../../src/flight.js';
 import { Camera } from '../../src/camera.js';
 
 const SIZE = 1440;
@@ -54,6 +54,24 @@ test('flights take longer the further they go, within limits', () => {
     assert.ok(flightSeconds(1e6) <= 3);
     // Going nowhere isn't a flight
     assert.ok(fly({ x: 1, y: 2 }, 1e-9, { x: 1, y: 2 }, 1e-9).done);
+});
+
+test('the camera speed scales how long a flight takes', () => {
+    assert.ok(FLIGHT_SPEEDS.includes(DEFAULT_FLIGHT_SPEED));
+    for (const speed of FLIGHT_SPEEDS) assert.equal(flightSeconds(10, speed), flightSeconds(10) / speed);
+    const [, a, sa, b, sb] = TRIPS[0];
+    const slow = new Flight({ anchor: a, scale: sa }, { anchor: b, scale: sb }, SIZE, .5);
+    const fast = new Flight({ anchor: a, scale: sa }, { anchor: b, scale: sb }, SIZE, 2);
+    assert.ok(Math.abs(slow.duration - 4 * fast.duration) < 1e-12);
+    // Cameras fly at the default speed unless told otherwise
+    const camera = new Camera();
+    camera.resize(SIZE, 900);
+    camera.flyTo(b.x, b.y, sb);
+    assert.ok(Math.abs(camera.flight.duration - flightSeconds(camera.flight.path.length, DEFAULT_FLIGHT_SPEED)) < 1e-12);
+    camera.flightSpeed = 2;
+    camera.land();
+    camera.flyTo(a.x, a.y, sa);
+    assert.ok(Math.abs(camera.flight.duration - flightSeconds(camera.flight.path.length, 2)) < 1e-12);
 });
 
 test('a flight moves toward its destination and lands exactly on it', () => {

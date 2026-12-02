@@ -47,10 +47,15 @@ export function zoomPath(w0, w1, distance) {
     };
 }
 
-// How long a flight along a path of `length` takes: longer paths take longer, but not much longer
-export function flightSeconds(length) {
+// Multipliers the camera speed setting offers; the default makes flights a bit quicker than 1×
+export const FLIGHT_SPEEDS = [.25, .5, .75, 1, 1.5, 2, 3, 4];
+export const DEFAULT_FLIGHT_SPEED = 1.5;
+
+// How long a flight along a path of `length` takes at 1× speed: longer paths take longer, but not
+// much longer. At `speed` it takes 1/speed of that.
+export function flightSeconds(length, speed = 1) {
     if (!(length > 1e-3)) return 0;
-    return Math.min(MAX_SECONDS, Math.max(MIN_SECONDS, .25 + .45 * Math.sqrt(length)));
+    return Math.min(MAX_SECONDS, Math.max(MIN_SECONDS, .25 + .45 * Math.sqrt(length))) / speed;
 }
 
 const easeInOut = t => (t < .5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2);
@@ -63,15 +68,15 @@ export class Flight {
     /**
      * `from` and `to` are { anchor, scale }: an anchor is anything with x and y in meters, such as a
      * body, which may keep moving during the flight, or a fixed point. `size` is the viewport's
-     * larger side in px.
+     * larger side in px. `speed` multiplies how fast it goes.
      */
-    constructor(from, to, size) {
+    constructor(from, to, size, speed = 1) {
         this.from = from;
         this.to = to;
         this.size = size;
         const distance = Math.hypot(to.anchor.x - from.anchor.x, to.anchor.y - from.anchor.y);
         this.path = zoomPath(size / from.scale, size / to.scale, distance);
-        this.duration = flightSeconds(this.path.length);
+        this.duration = flightSeconds(this.path.length, speed);
         this.#speed = this.duration > 0 ? 1 / this.duration : 0;
         if (this.duration === 0) this.t = 1;
     }

@@ -74,14 +74,34 @@
                     <circle cx="12" cy="17" r=".6" fill="currentColor" />
                 </svg>
             </button>
-            <button id="toggle-panels" class="icon-btn" type="button" aria-label="Hide panels" aria-pressed="true" data-tip="Panels (H)" data-tip-align="end">
+            <button id="toggle-panels" class="icon-btn" type="button" aria-label="Hide panels" aria-pressed="true" data-tip="Panels (H)">
                 <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
                     <rect x="3" y="4.5" width="18" height="15" rx="3" />
                     <path d="M8.5 4.5v15M15.5 4.5v15" />
                 </svg>
             </button>
+            <button id="toggle-settings" class="icon-btn" type="button" aria-label="Settings" aria-expanded="false" aria-controls="settings" popovertarget="settings" data-tip="Settings" data-tip-align="end">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="3" />
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+                </svg>
+            </button>
         </div>
     </header>
+
+    <!-- SETTINGS: opened from the gear in the top right -->
+    <div class="settings glass" id="settings" popover aria-labelledby="settings-title">
+        <h2 id="settings-title">Settings</h2>
+        <label class="setting" for="flight-speed">
+            <span class="setting-head">
+                <span>Camera speed</span>
+                <output id="flight-speed-value" for="flight-speed">1.5×</output>
+            </span>
+            <input id="flight-speed" type="range" min="0" max="7" step="1" value="4" aria-describedby="flight-speed-hint">
+            <span class="setting-scale" aria-hidden="true"><span>Slower</span><span>Faster</span></span>
+        </label>
+        <p class="setting-hint" id="flight-speed-hint">How fast the camera flies when you switch to another body.</p>
+    </div>
 
     <!-- LEFT PANEL: our solar system -->
     <aside class="side-panel glass" id="panel-left" aria-label="Solar System">

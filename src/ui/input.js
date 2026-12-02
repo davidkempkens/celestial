@@ -88,6 +88,8 @@ export class Input {
 
         // While the help is open, only its own shortcut works; the dialog handles Escape
         if (hud.helpOpen && key !== '?') return;
+        // The settings popover closes itself on Escape; other keys go to its controls (arrows move the slider)
+        if (hud.settingsOpen && (key === 'Escape' || (e.target instanceof Element && e.target.closest('#settings')))) return;
         // Space on a focused button or other control presses it
         if (key === ' ' && e.target instanceof Element && e.target.closest('button, summary, a, input, select, textarea')) return;
 
