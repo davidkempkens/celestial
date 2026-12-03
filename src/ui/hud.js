@@ -1,6 +1,7 @@
 // The HTML controls over the canvas. update() runs every frame and only writes to the DOM when a value changed.
 import { TIME_SPEEDS } from '../clock.js';
 import { FLIGHT_SPEEDS, DEFAULT_FLIGHT_SPEED } from '../flight.js';
+import { QUALITIES, DEFAULT_QUALITY } from '../quality.js';
 import { formatDuration, formatSci, scaleBar } from '../format.js';
 import { parentName, stats, subtitle } from '../describe.js';
 
@@ -8,7 +9,9 @@ const ZOOM_STEP = 2;          // zoom factor of one click on + or −
 const ZOOM_HOLD_RATE = 4;     // zoom factor per second while + or − is held
 const HOLD_DELAY = 300;       // ms before a press counts as holding
 const STATS_INTERVAL = 250;   // ms between updates of the focus card's numbers
-const FLIGHT_SPEED_KEY = 'celestial.flightSpeed';   // localStorage key for the camera speed setting
+// localStorage keys for the settings
+const FLIGHT_SPEED_KEY = 'celestial.flightSpeed';
+const QUALITY_KEY = 'celestial.quality';
 
 const formatMultiplier = speed => `${speed}×`;
 
@@ -57,6 +60,8 @@ export class Hud {
             settings: $('settings'),
             flightSpeed: $('flight-speed'),
             flightSpeedValue: $('flight-speed-value'),
+            qualityValue: $('quality-value'),
+            qualityInputs: [...doc.querySelectorAll('input[name="quality"]')],
             zoomOut: $('zoom-out'),
             zoomValue: $('zoom-value'),
             zoomIn: $('zoom-in'),
@@ -123,9 +128,19 @@ export class Hud {
         if (save) storage()?.setItem(FLIGHT_SPEED_KEY, String(speed));
     }
 
+    // Graphics quality: 'auto', 'high' or 'low', remembered between visits
+    setQuality(quality, { save = true } = {}) {
+        if (!QUALITIES.includes(quality)) return;
+        this.app.setQuality(quality);
+        for (const input of this.el.qualityInputs) input.checked = input.value === quality;
+        if (save) storage()?.setItem(QUALITY_KEY, quality);
+    }
+
     #loadSettings() {
         const saved = Number(storage()?.getItem(FLIGHT_SPEED_KEY));
         this.setFlightSpeed(FLIGHT_SPEEDS.includes(saved) ? saved : DEFAULT_FLIGHT_SPEED, { save: false });
+        const quality = storage()?.getItem(QUALITY_KEY);
+        this.setQuality(QUALITIES.includes(quality) ? quality : DEFAULT_QUALITY, { save: false });
     }
 
     // ---- Panels ----
@@ -203,6 +218,7 @@ export class Hud {
             e.toggleSettings.setAttribute('aria-expanded', String(open));
         });
         e.flightSpeed.addEventListener('input', () => this.setFlightSpeed(FLIGHT_SPEEDS[Number(e.flightSpeed.value)]));
+        for (const input of e.qualityInputs) input.addEventListener('change', () => this.setQuality(input.value));
 
         e.zoomValue.addEventListener('click', () => app.steer(() => app.resetZoom()));
         this.#bindZoomButton(e.zoomIn, ZOOM_STEP, ZOOM_HOLD_RATE);
@@ -274,6 +290,12 @@ export class Hud {
             e.time.classList.toggle('is-paused', clock.paused);
             e.playPause.dataset.tip = clock.paused ? 'Resume (S)' : 'Pause (S)';
             e.playPause.setAttribute('aria-label', clock.paused ? 'Resume time' : 'Pause time');
+        }
+
+        // Low detail also drops the blur behind the HUD, which is redrawn with every frame of the canvas
+        if (this.#changed('lowDetail', app.lowDetail)) {
+            this.doc.body.classList.toggle('low-detail', app.lowDetail);
+            e.qualityValue.textContent = app.lowDetail ? 'Low' : 'High';
         }
 
         if (this.#changed('orbits', app.showOrbits)) {

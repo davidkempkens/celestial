@@ -1,4 +1,4 @@
-// Entry point: load the data and images, then start the app
+// Entry point: load the data and start the app. Pictures load alongside and appear when ready.
 import { App } from './app.js';
 import { createUniverse } from './universe.js';
 import { Hud } from './ui/hud.js';
@@ -11,19 +11,21 @@ function loadImage(src) {
 }
 
 async function main() {
+    // Pictures aren't needed to start: until one is ready, its body is drawn as a disc
+    const images = {};
+    for (const [key, src] of [['voyager', 'img/voyager.png'], ['satellite', 'img/satellite.png']]) {
+        loadImage(src).then(image => { images[key] = image; }, error => console.warn(`Could not load ${src}`, error));
+    }
+
     const response = await fetch('data/bodies.json');
     if (!response.ok) throw new Error(`Could not load data/bodies.json (${response.status})`);
-    const [data, voyager, satellite] = await Promise.all([
-        response.json(),
-        loadImage('img/voyager.png'),
-        loadImage('img/satellite.png')
-    ]);
+    const data = await response.json();
 
     const canvas = document.getElementById('canvas');
     const app = new App({
         canvas,
         universe: createUniverse(data),
-        images: { voyager, satellite },
+        images,
         still: window.matchMedia('(prefers-reduced-motion: reduce)').matches
     });
     const hud = new Hud(document, app);

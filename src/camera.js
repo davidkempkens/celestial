@@ -125,6 +125,16 @@ export class Camera {
         }
     }
 
+    // Does the ring between `inner` and `outer` screen px around screen point (sx, sy) reach the screen?
+    isRingOnScreen(sx, sy, inner, outer) {
+        const nearX = Math.max(0, -sx, sx - this.width);
+        const nearY = Math.max(0, -sy, sy - this.height);
+        if (Math.hypot(nearX, nearY) > outer) return false;
+        const farX = Math.max(Math.abs(sx), Math.abs(sx - this.width));
+        const farY = Math.max(Math.abs(sy), Math.abs(sy - this.height));
+        return Math.hypot(farX, farY) >= inner;
+    }
+
     // Is a circle of `radius` screen px around screen point (sx, sy) at least partly on screen?
     isOnScreen(sx, sy, radius = 0) {
         return sx + radius >= 0 && sx - radius <= this.width

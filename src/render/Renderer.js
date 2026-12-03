@@ -16,6 +16,10 @@ const MARKER = 1.5;          // px: bodies smaller than this on screen are drawn
 const MARKER_GAP = 4;        // px a body must be from its parent on screen to get a dot
 const LABEL_GAP = 25;        // px a body must be from its parent on screen to get a name label
 const MAX_GLOW = 1e5;        // px: glows bigger than this would cover the whole screen anyway
+const SQRT_PI = Math.sqrt(Math.PI);
+const SPRITE_PAD = 6;        // px around a label's cached picture, room for its shadow
+const MAX_CACHED = 400;      // label pictures and widths kept, the least recently used dropped first
+const NEW_SPRITES = 8;       // label pictures made per frame at most, so a frame with many new labels doesn't stall
 
 // Zoom levels (px per meter) above which some things are drawn
 const BELTS_FROM = 1e-12;            // main belt and Kuiper belt; below it the Oort cloud
@@ -24,10 +28,29 @@ const MOON_ORBITS_FROM = 1e-8;
 const SATELLITE_ORBITS_FROM = 1e-7;
 const MIN_STRUCTURE = 5;             // px: smallest structure circle drawn
 
+// A least-recently-used cache in a Map: a hit moves to the back, and the front is dropped when full
+function cached(map, key) {
+    const value = map.get(key);
+    if (value !== undefined) {
+        map.delete(key);
+        map.set(key, value);
+    }
+    return value;
+}
+
+function store(map, key, value) {
+    map.set(key, value);
+    if (map.size > MAX_CACHED) map.delete(map.keys().next().value);
+}
+
 export class Renderer {
     hovered = null;   // body under the pointer, drawn with details
     pointer = null;   // {x, y} in CSS px, or null
     labels = [];      // labels queued for this frame
+    #batch = null;    // shapes being collected by batch(), or null
+    #sprites = new Map();   // label pictures: drawing text with a shadow every frame is slow on phones
+    #widths = new Map();    // label text -> its width in px
+    #spriteBudget = 0;      // label pictures that may still be made this frame
 
     constructor(canvas, camera, images = {}, { still = false } = {}) {
         this.canvas = canvas;
@@ -51,12 +74,22 @@ export class Renderer {
         return this.camera.screenY(y);
     }
 
-    // Match the canvas to the viewport, with up to 2 device pixels per CSS pixel
+    // At low detail the canvas has a quarter of the pixels or fewer, and half the background stars
+    get lowDetail() {
+        return this.starfield.lowDetail;
+    }
+
+    set lowDetail(low) {
+        this.starfield.lowDetail = low;
+    }
+
+    // Match the canvas to the viewport, with up to 2 device pixels per CSS pixel, or 1 at low detail
     resize(width, height, devicePixelRatio = 1) {
-        const dpr = Math.min(devicePixelRatio || 1, 2);
+        const dpr = Math.min(devicePixelRatio || 1, this.lowDetail ? 1 : 2);
         const w = Math.round(width * dpr);
         const h = Math.round(height * dpr);
         if (this.canvas.width === w && this.canvas.height === h && this.camera.width === width && this.camera.height === height) return;
+        if (dpr !== this.dpr) this.#sprites.clear();
         this.dpr = dpr;
         this.canvas.width = w;
         this.canvas.height = h;
@@ -88,11 +121,86 @@ export class Renderer {
     // ---- Drawing primitives for bodies ----
 
     fillCircle(sx, sy, radius, color) {
+        if (this.#batch) {
+            this.#batchList('fill', color).push(sx, sy, radius);
+            return;
+        }
         const ctx = this.ctx;
         ctx.fillStyle = color;
         ctx.beginPath();
         ctx.arc(sx, sy, radius, 0, TAU);
         ctx.fill();
+    }
+
+    // Stroke part of an unrotated ellipse, from angle `start` to `end`
+    strokeArc(cx, cy, rx, ry, start, end, color, width) {
+        if (this.#batch) {
+            // Widths are rounded so that similar strokes share a group
+            this.#batchList('stroke', color, Math.round(width * 4) / 4).push(cx, cy, rx, ry, start, end);
+            return;
+        }
+        const ctx = this.ctx;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx, ry, 0, start, end);
+        ctx.stroke();
+    }
+
+    /**
+     * Draw many small things at once: circles and arcs drawn inside `draw()` are grouped by color
+     * and width, and drawn when it returns, strokes first. Each group sets the canvas state once,
+     * and dots up to 1.5 px across become squares of the same area, which look the same and
+     * are much cheaper to draw.
+     */
+    batch(draw) {
+        if (this.#batch) {
+            draw();
+            return;
+        }
+        this.#batch = new Map();
+        try {
+            draw();
+        } finally {
+            const groups = [...this.#batch.values()];
+            this.#batch = null;
+            for (const group of groups) if (group.kind === 'stroke') this.#strokeGroup(group);
+            for (const group of groups) if (group.kind === 'fill') this.#fillGroup(group);
+        }
+    }
+
+    #batchList(kind, color, width = 0) {
+        const key = `${kind} ${color} ${width}`;
+        let group = this.#batch.get(key);
+        if (!group) this.#batch.set(key, group = { kind, color, width, list: [] });
+        return group.list;
+    }
+
+    #fillGroup({ color, list }) {
+        const ctx = this.ctx;
+        ctx.fillStyle = color;
+        for (let i = 0; i < list.length; i += 3) {
+            const sx = list[i], sy = list[i + 1], r = list[i + 2];
+            if (r < .75) {
+                const side = r * SQRT_PI;
+                ctx.fillRect(sx - side / 2, sy - side / 2, side, side);
+            } else {
+                ctx.beginPath();
+                ctx.arc(sx, sy, r, 0, TAU);
+                ctx.fill();
+            }
+        }
+    }
+
+    #strokeGroup({ color, width, list }) {
+        const ctx = this.ctx;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        for (let i = 0; i < list.length; i += 6) {
+            ctx.beginPath();
+            ctx.ellipse(list[i], list[i + 1], list[i + 2], list[i + 3], 0, list[i + 4], list[i + 5]);
+            ctx.stroke();
+        }
     }
 
     // A body as a filled circle, at least a small dot if it is shown at all
@@ -158,11 +266,16 @@ export class Renderer {
     }
 
     textWidth(lines) {
-        let width = 0;
-        lines.forEach((line, i) => {
-            this.ctx.font = this.font(lines, i);
-            width = Math.max(width, this.ctx.measureText(line).width);
-        });
+        const key = lines.join('\n');
+        let width = cached(this.#widths, key);
+        if (width === undefined) {
+            width = 0;
+            lines.forEach((line, i) => {
+                this.ctx.font = this.font(lines, i);
+                width = Math.max(width, this.ctx.measureText(line).width);
+            });
+            store(this.#widths, key, width);
+        }
         return width;
     }
 
@@ -186,30 +299,75 @@ export class Renderer {
         }
     }
 
-    drawLabel({ lines, sx, sy, color, align, backdrop }, box) {
+    drawLabel(label, box) {
+        if (label.backdrop) {
+            this.drawLabelWithBackdrop(label, box);
+            return;
+        }
+        // A label without a backdrop is drawn once into a small picture, kept for later frames.
+        // It goes on whole device pixels, so the text stays as sharp as if drawn directly.
+        const sprite = this.labelSprite(label);
+        if (!sprite) {
+            // Over this frame's budget: draw it directly this time
+            this.ctx.save();
+            this.ctx.shadowColor = 'rgba(0, 0, 0, .85)';
+            this.ctx.shadowBlur = 4;
+            this.drawLines(this.ctx, label.lines, label.sx, label.sy, label.color, label.align);
+            this.ctx.restore();
+            return;
+        }
+        const dpr = this.dpr;
+        const left = Math.round((box.left - SPRITE_PAD) * dpr) / dpr;
+        const top = Math.round((box.top - SPRITE_PAD) * dpr) / dpr;
+        this.ctx.drawImage(sprite, left, top, sprite.width / dpr, sprite.height / dpr);
+    }
+
+    // The label's picture, made now if this frame's budget allows, or null
+    labelSprite({ lines, color, align }) {
+        const key = `${color}\n${align}\n${lines.join('\n')}`;
+        let sprite = cached(this.#sprites, key);
+        if (sprite) return sprite;
+        if (this.#spriteBudget <= 0) return null;
+        this.#spriteBudget--;
+        const width = this.textWidth(lines);
+        const dpr = this.dpr;
+        sprite = document.createElement('canvas');
+        sprite.width = Math.ceil((width + 2 * SPRITE_PAD) * dpr);
+        sprite.height = Math.ceil((lines.length * LINE_HEIGHT + 2 * SPRITE_PAD) * dpr);
+        const g = sprite.getContext('2d');
+        g.scale(dpr, dpr);
+        g.shadowColor = 'rgba(0, 0, 0, .85)';
+        g.shadowBlur = 4;
+        this.drawLines(g, lines, align === 'right' ? SPRITE_PAD + width : SPRITE_PAD, SPRITE_PAD + LINE_HEIGHT / 2, color, align);
+        store(this.#sprites, key, sprite);
+        return sprite;
+    }
+
+    // The hovered body's details: their numbers change every frame, so they are drawn directly
+    drawLabelWithBackdrop({ lines, sx, sy, color, align }, box) {
         const ctx = this.ctx;
         ctx.save();
-        if (backdrop) {
-            ctx.fillStyle = 'rgba(8, 12, 24, .8)';
-            ctx.strokeStyle = 'rgba(255, 255, 255, .1)';
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            ctx.roundRect(box.left, box.top, box.right - box.left, box.bottom - box.top, BACKDROP.radius);
-            ctx.fill();
-            ctx.stroke();
-        } else {
-            ctx.shadowColor = 'rgba(0, 0, 0, .85)';
-            ctx.shadowBlur = 4;
-        }
+        ctx.fillStyle = 'rgba(8, 12, 24, .8)';
+        ctx.strokeStyle = 'rgba(255, 255, 255, .1)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(box.left, box.top, box.right - box.left, box.bottom - box.top, BACKDROP.radius);
+        ctx.fill();
+        ctx.stroke();
+        this.drawLines(ctx, lines, sx, sy, color, align);
+        ctx.restore();
+    }
+
+    drawLines(ctx, lines, x, y, color, align) {
         ctx.fillStyle = labelColor(color);
         ctx.textAlign = align;
         ctx.textBaseline = 'middle';
         lines.forEach((line, i) => {
             ctx.font = this.font(lines, i);
             ctx.globalAlpha = lines.length > 1 && i > 0 ? .75 : 1;
-            ctx.fillText(line, sx, sy + i * LINE_HEIGHT);
+            ctx.fillText(line, x, y + i * LINE_HEIGHT);
         });
-        ctx.restore();
+        ctx.globalAlpha = 1;
     }
 
     // ---- The frame ----
@@ -221,6 +379,7 @@ export class Renderer {
         this.hovered = hovered;
         this.pointer = pointer;
         this.labels = [];
+        this.#spriteBudget = NEW_SPRITES;
 
         ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
         ctx.clearRect(0, 0, camera.width, camera.height);
@@ -240,12 +399,14 @@ export class Renderer {
         for (const structure of structures) structure.draw(this);
         for (const blackHole of [...g.blackHoles, g.god]) blackHole.draw(this);
         for (const star of g.stars) star.draw(this);
-        if (scale > BELTS_FROM) {
-            for (const asteroid of g.belts.main) asteroid.draw(this);
-            for (const asteroid of g.belts.kuiper) asteroid.draw(this);
-        } else if (scale > OORT_FROM) {
-            for (const asteroid of g.belts.oort) asteroid.draw(this);
-        }
+        this.batch(() => {
+            if (scale > BELTS_FROM) {
+                for (const asteroid of g.belts.main) asteroid.draw(this);
+                for (const asteroid of g.belts.kuiper) asteroid.draw(this);
+            } else if (scale > OORT_FROM) {
+                for (const asteroid of g.belts.oort) asteroid.draw(this);
+            }
+        });
         g.sun.draw(this);
         for (const group of [g.planets, g.dwarfs, g.moons, g.exoplanets, g.satellites, g.craft]) {
             for (const body of group) body.draw(this);

@@ -55,6 +55,8 @@ export class BlackHole extends Body {
             ctx.arc(sx, sy, r * (1 - i * .01), 0, TAU);
             ctx.fill();
         });
-        for (const particle of this.particles) particle.draw(view);
+        view.batch(() => {
+            for (const particle of this.particles) particle.draw(view);
+        });
     }
 }

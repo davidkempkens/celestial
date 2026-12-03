@@ -69,3 +69,17 @@ test('isOnScreen checks the circle against the viewport', () => {
     assert.ok(!cam.isOnScreen(-50, 300, 10));
     assert.ok(!cam.isOnScreen(400, 700, 50));
 });
+
+test('isRingOnScreen checks a ring around a point against the viewport', () => {
+    const cam = camera();   // 800 × 600
+    // Around the center: on screen unless the hole covers the whole viewport
+    assert.ok(cam.isRingOnScreen(400, 300, 0, 10));
+    assert.ok(cam.isRingOnScreen(400, 300, 400, 600));
+    assert.ok(!cam.isRingOnScreen(400, 300, 501, 900));   // the corners are 500 px away
+    // Far to the left: on screen only if it reaches the left edge
+    assert.ok(!cam.isRingOnScreen(-200, 300, 0, 150));
+    assert.ok(cam.isRingOnScreen(-200, 300, 150, 250));
+    // Off a corner, measured to the corner
+    assert.ok(!cam.isRingOnScreen(-30, -40, 0, 49));
+    assert.ok(cam.isRingOnScreen(-30, -40, 0, 51));
+});

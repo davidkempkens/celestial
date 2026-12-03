@@ -151,3 +151,28 @@ test('descriptions', () => {
     assert.deepEqual(stats(get('Sun')).map(([label]) => label), ['Diameter', 'Mass']);
     assert.equal(detailLines(get('Earth'))[0], 'Earth 🜨 Planet');
 });
+
+test('asteroids work out their position only when it is read, and get it right', async () => {
+    const { Asteroid } = await import('../../src/bodies/Asteroid.js');
+    const { OrbitingBody } = await import('../../src/bodies/OrbitingBody.js');
+    const { Body } = await import('../../src/bodies/Body.js');
+    const sun = new Body({ name: 'Sun', type: 'Star', mass: SOLAR_MASS });
+    const props = { name: 'Rock', type: 'Asteroid', parent: sun, radius: 1e5, periapsis: 2 * AU, apoapsis: 3 * AU, angle: 1, mass: 1e12 };
+    const lazy = new Asteroid(props);
+    const eager = new OrbitingBody(props);
+    for (const dt of [1e5, 3e7, 0, 1e6, 7.7e7]) {
+        lazy.update(dt);
+        eager.update(dt);
+        assert.equal(lazy.x, eager.x);
+        assert.equal(lazy.y, eager.y);
+        assert.equal(lazy.angle, eager.angle);
+        assert.equal(lazy.distance, eager.distance);
+    }
+    // Several updates between reads add up the same
+    for (let i = 0; i < 10; i++) {
+        lazy.update(1e6);
+        eager.update(1e6);
+    }
+    assert.ok(Math.abs(lazy.x - eager.x) <= Math.abs(eager.x) * 1e-12);
+    assert.ok(Math.abs(lazy.y - eager.y) <= Math.abs(eager.y) * 1e-12);
+});

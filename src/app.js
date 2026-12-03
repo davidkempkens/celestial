@@ -3,6 +3,7 @@ import { Camera } from './camera.js';
 import { SimulationClock } from './clock.js';
 import { Renderer } from './render/Renderer.js';
 import { DEFAULT_SCALE, FOLLOW_SIZE, HOVER_DISTANCE } from './constants.js';
+import { DEFAULT_QUALITY, FrameMeter } from './quality.js';
 
 // Longest wall-clock step, so the simulation doesn't jump after the tab was in the background
 const MAX_FRAME_SECONDS = .1;
@@ -13,6 +14,8 @@ export class App {
     hovered = null;     // pickable body under the pointer
     zoomRate = 1;       // zoom factor per second while a zoom button is held
     onFrame = null;     // called after every frame, to sync the HUD
+    quality = DEFAULT_QUALITY;   // 'auto', 'high' or 'low' (see quality.js)
+    #meter = new FrameMeter();
     #lastTime = null;
     #seconds = 0;       // wall-clock seconds since start, for the starfield
 
@@ -28,8 +31,20 @@ export class App {
         return this.camera.target;
     }
 
+    // Is the app drawing at low detail, chosen or because frames were slow on 'auto'?
+    get lowDetail() {
+        return this.quality === 'low' || (this.quality === 'auto' && this.#meter.slow);
+    }
+
+    // Choosing 'auto' measures the frame rate afresh
+    setQuality(quality) {
+        this.quality = quality;
+        this.#meter = new FrameMeter();
+    }
+
     start() {
         const frame = time => {
+            if (this.#lastTime !== null) this.#meter.add(time - this.#lastTime);
             const seconds = this.#lastTime === null ? 0 : Math.min((time - this.#lastTime) / 1000, MAX_FRAME_SECONDS);
             this.#lastTime = time;
             this.step(seconds);
@@ -40,6 +55,7 @@ export class App {
 
     // Advance by `seconds` of wall-clock time and draw a frame
     step(seconds) {
+        this.renderer.lowDetail = this.lowDetail;
         this.renderer.resize(window.innerWidth, window.innerHeight, window.devicePixelRatio);
         this.#seconds += seconds;
 

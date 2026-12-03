@@ -512,6 +512,9 @@ test('the focus card numbers update while time runs', async ({ app, page }) => {
 
 test('the canvas follows the window size and is sharp on HiDPI screens', async ({ browser }) => {
     const context = await browser.newContext({ viewport: { width: 1000, height: 700 }, deviceScaleFactor: 2 });
+    await context.addInitScript(() => {
+        if (!localStorage.getItem('celestial.quality')) localStorage.setItem('celestial.quality', 'high');
+    });
     const page = await context.newPage();
     await page.goto('/');
     await page.waitForFunction(() => window.celestial?.app);
@@ -525,6 +528,27 @@ test('the canvas follows the window size and is sharp on HiDPI screens', async (
     await page.setViewportSize({ width: 800, height: 600 });
     await frames(page, 2);
     expect(await size()).toEqual([1600, 1200, 800, 600]);
+
+    // Low detail draws one device pixel per CSS pixel, and drops the blur behind the HUD
+    await page.locator('#toggle-settings').click();
+    await page.locator('.segmented label', { hasText: 'Low' }).click();
+    await frames(page, 2);
+    expect(await size()).toEqual([800, 600, 800, 600]);
+    await expect(page.locator('body')).toHaveClass(/low-detail/);
+    await expect(page.locator('#quality-value')).toHaveText('Low');
+    expect(await page.locator('.zoom').evaluate(el => getComputedStyle(el).backdropFilter)).toBe('none');
+
+    // Remembered on the next visit
+    await page.reload();
+    await page.waitForFunction(() => window.celestial?.app);
+    await frames(page, 2);
+    expect(await size()).toEqual([800, 600, 800, 600]);
+    await page.locator('#toggle-settings').click();
+    await expect(page.locator('input[name="quality"][value="low"]')).toBeChecked();
+    await page.locator('.segmented label', { hasText: 'High' }).click();
+    await frames(page, 2);
+    expect(await size()).toEqual([1600, 1200, 800, 600]);
+    await expect(page.locator('body')).not.toHaveClass(/low-detail/);
     await context.close();
 });
 

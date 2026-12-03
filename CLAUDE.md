@@ -17,13 +17,14 @@ There is no linter or bundler.
 
 ## Architecture
 
-`index.html` loads `src/main.js` as a module. It fetches `data/bodies.json`, decodes the two images, and wires the parts together:
+`index.html` loads `src/main.js` as a module, with a `modulepreload` link for every other module and a preload for `data/bodies.json`, so they download in parallel. **A new module needs a `modulepreload` link**; `test/unit/preload.test.js` fails otherwise. `main.js` fetches the data and wires the parts together. The two images load alongside and don't hold up the start: a body is drawn as a disc until its picture is ready.
 
 - **Model** (no DOM; runs in Node, which is how the unit tests cover it):
   - `universe.js`: builds the `Universe`.
   - `bodies/*`: the body classes.
   - `orbit.js`: Kepler math.
   - `camera.js` and `flight.js` (smooth camera moves), `clock.js`.
+  - `quality.js`: the graphics quality setting and the `FrameMeter` behind 'auto'.
   - `describe.js` and `format.js`: text for the HUD and labels.
   - `constants.js`.
 
@@ -72,6 +73,7 @@ Pass a seeded `random` for repeatable tests.
   - `extent` is how far out it is drawn; labels go outside it.
 - `OrbitingBody` follows a Kepler ellipse (`orbit.js`). It advances its mean anomaly and solves Kepler's equation, so the speed follows Kepler's second law. Periapsis points to +x, and the screen angle is the negative true anomaly, so orbits run counterclockwise on screen.
 - `Asteroid` and `GalaxyStar` are decorative: they are not pickable. Galaxy stars stay small points however far you zoom in.
+  - There are about 5,000 of them (belts, black hole particles, galaxy stars), so they are lazy: `update()` only advances the mean anomaly, and Kepler's equation is solved when `x`, `y`, `angle` or `distance` is read. `draw()` first checks the orbit's ring against the screen (`camera.isRingOnScreen`), so off-screen ones are never solved. Read their position only when you need it.
 - `BlackHole` draws its horizon rings and particles. `Galaxy` is any large circle (heliosphere through supercluster); it gets stars only if it has mass. `Star` adds a glow, and `Satellite` is an `OrbitingBody` drawn as a picture.
 - `FlyingBody` (with `Probe` and `Photon`) moves in a straight line away from its parent.
 
@@ -87,8 +89,9 @@ Pass a seeded `random` for repeatable tests.
 - World coordinates are meters with the Sun at the origin. The camera holds a world center `x, y` and a `scale` in px per meter. **World-to-screen conversion is done in JavaScript doubles** (`camera.screenX/Y`, `view.sx/sy`), not with `ctx.scale`, because canvas transforms are float32 and jitter at solar-system distances. Draw bodies in screen pixels.
 - Following sets `camera.target` at once, so the HUD switches right away, and starts a `Flight` there (`flight.js`). Far apart views zoom out, across and back in along the van Wijk–Nuij path. A flight measures from whichever end is nearer, so it lands without jitter even light-years away. Once landed, `camera.update()` centers the target every frame. Panning stops following.
 - A flight's length depends on the path (`flightSeconds`), divided by `camera.flightSpeed`. That speed is one of `FLIGHT_SPEEDS` (default `DEFAULT_FLIGHT_SPEED`, 1.5×) and is set by the slider in the settings popover (the gear in the top right, a `popover` element). `Hud` saves it in `localStorage`.
+- **Graphics quality** (`quality.js`, also in the settings popover): 'auto' (default), 'high' or 'low'. Low detail caps the canvas at 1 device pixel per CSS pixel, draws half the background stars, and adds `body.low-detail`, which turns off the HUD's `backdrop-filter` (it is redrawn with every canvas frame, which is costly on phones). On 'auto', `App` feeds frame times to a `FrameMeter`, which switches to low detail for the rest of the visit once the median frame is slower than 26 ms. The e2e fixture sets 'high', since parallel software-rendered pages are slow enough to trip it.
 - Flights can be skipped: `skip()` speeds the rest up to finish in about 0.25 s rather than jumping. User input that changes the view goes through `app.steer(fn)`, which skips a flight instead of running `fn`. Direct calls (`camera.setScale`, `zoom`, `pan`) land the flight at its destination first, and `unfollow()` stops it where it is. With `prefers-reduced-motion`, the app moves instantly (`App.still`).
-- The canvas is HiDPI: its backing store is CSS px × `devicePixelRatio`, capped at 2, and `render()` sets that base transform each frame. All layout math is in CSS px (`camera.width/height`). The context isn't saved around each body, so restore any state you change (`globalAlpha`, shadows, composite op).
+- The canvas is HiDPI: its backing store is CSS px × `devicePixelRatio`, capped at 2 (1 at low detail), and `render()` sets that base transform each frame. All layout math is in CSS px (`camera.width/height`). The context isn't saved around each body, so restore any state you change (`globalAlpha`, shadows, composite op).
 - What gets drawn depends on the zoom. The thresholds are constants at the top of `Renderer.js`:
   - belts above 1e-12 px/m
   - the Oort cloud between 5e-14 and 1e-12
@@ -99,9 +102,10 @@ Pass a seeded `random` for repeatable tests.
   Check these first when something "doesn't render".
 - The view interface bodies draw with:
   - `sx`, `sy`, `scale`, `camera`, `ctx`
-  - `disc`, `fillCircle`, `picture`, `glow`
+  - `disc`, `fillCircle`, `strokeArc`, `picture`, `glow`
+  - `batch(fn)`: circles and arcs drawn inside `fn` are grouped by color and drawn when it returns, each group setting the canvas state once, and dots up to 1.5 px across become squares. Use it around any loop over many small bodies (belts, particles, galaxy stars). Drawing order inside a batch isn't kept, and `globalAlpha` set inside it is ignored.
   - `isNearPointer`, `isSeparated`
-- Labels are queued during the frame with `view.label()`, then placed so they don't overlap. Higher `rank` goes first: bodies that are bigger on screen win, the followed body ranks above them, and `Infinity` (the hovered body's details and its size comparison) always shows. Label colors go through `labelColor()`, which lightens dark body colors to stay readable.
+- Labels are queued during the frame with `view.label()`, then placed so they don't overlap. Higher `rank` goes first: bodies that are bigger on screen win, the followed body ranks above them, and `Infinity` (the hovered body's details and its size comparison) always shows. Label colors go through `labelColor()`, which lightens dark body colors to stay readable. A label without a backdrop is drawn once, with its shadow, into a small cached canvas that later frames copy (up to 8 new ones per frame; the rest are drawn directly until their turn). Only the hovered body's details are drawn directly every frame.
 
 ### HUD and input
 

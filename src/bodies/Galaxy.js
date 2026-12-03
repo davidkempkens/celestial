@@ -43,7 +43,9 @@ export class Galaxy extends Body {
         ctx.arc(view.sx(this.x), view.sy(this.y), this.radius * view.scale, 0, TAU);
         ctx.stroke();
         ctx.globalAlpha = 1;
-        for (const star of this.stars) star.draw(view);
+        view.batch(() => {
+            for (const star of this.stars) star.draw(view);
+        });
     }
 
     drawOrbits(view) {

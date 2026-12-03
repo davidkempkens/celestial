@@ -9,6 +9,33 @@
     <link rel="icon" href="img/solar-system.png">
     <link rel="stylesheet" href="style/style.css">
     <script type="module" src="src/main.js"></script>
+    <!-- Fetch every module and the data at once, rather than one level of imports at a time.
+         A unit test (test/unit/preload.test.js) checks this list against the imports. -->
+    <link rel="preload" href="data/bodies.json" as="fetch" crossorigin>
+    <link rel="modulepreload" href="src/app.js">
+    <link rel="modulepreload" href="src/bodies/Asteroid.js">
+    <link rel="modulepreload" href="src/bodies/BlackHole.js">
+    <link rel="modulepreload" href="src/bodies/Body.js">
+    <link rel="modulepreload" href="src/bodies/FlyingBody.js">
+    <link rel="modulepreload" href="src/bodies/Galaxy.js">
+    <link rel="modulepreload" href="src/bodies/OrbitingBody.js">
+    <link rel="modulepreload" href="src/bodies/Satellite.js">
+    <link rel="modulepreload" href="src/bodies/Star.js">
+    <link rel="modulepreload" href="src/camera.js">
+    <link rel="modulepreload" href="src/clock.js">
+    <link rel="modulepreload" href="src/constants.js">
+    <link rel="modulepreload" href="src/describe.js">
+    <link rel="modulepreload" href="src/flight.js">
+    <link rel="modulepreload" href="src/format.js">
+    <link rel="modulepreload" href="src/orbit.js">
+    <link rel="modulepreload" href="src/quality.js">
+    <link rel="modulepreload" href="src/render/Renderer.js">
+    <link rel="modulepreload" href="src/render/Starfield.js">
+    <link rel="modulepreload" href="src/render/color.js">
+    <link rel="modulepreload" href="src/render/labels.js">
+    <link rel="modulepreload" href="src/ui/hud.js">
+    <link rel="modulepreload" href="src/ui/input.js">
+    <link rel="modulepreload" href="src/universe.js">
 </head>
 
 <body>
@@ -101,6 +128,18 @@
             <span class="setting-scale" aria-hidden="true"><span>Slower</span><span>Faster</span></span>
         </label>
         <p class="setting-hint" id="flight-speed-hint">How fast the camera flies when you switch to another body.</p>
+        <div class="setting">
+            <span class="setting-head">
+                <span id="quality-label">Graphics</span>
+                <output id="quality-value">High</output>
+            </span>
+            <div class="segmented" role="radiogroup" aria-labelledby="quality-label" aria-describedby="quality-hint">
+                <label><input type="radio" name="quality" value="auto" checked><span>Auto</span></label>
+                <label><input type="radio" name="quality" value="high"><span>High</span></label>
+                <label><input type="radio" name="quality" value="low"><span>Low</span></label>
+            </div>
+        </div>
+        <p class="setting-hint" id="quality-hint">Low draws fewer pixels, for older phones and longer battery life. Auto switches to it when the animation runs slowly.</p>
     </div>
 
     <!-- LEFT PANEL: our solar system -->

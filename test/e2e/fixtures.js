@@ -15,8 +15,12 @@ export const test = base.extend({
         expect(errors, 'errors in the page').toEqual([]);
     }, { auto: true }],
 
-    // The page with the app started
+    // The page with the app started. Graphics stay at high detail: tests run several software-rendered
+    // pages at once, slowly enough that 'auto' would switch to low detail.
     app: async ({ page }, use) => {
+        await page.addInitScript(() => {
+            if (!localStorage.getItem('celestial.quality')) localStorage.setItem('celestial.quality', 'high');
+        });
         await page.goto('/');
         await page.waitForFunction(() => window.celestial?.app);
         await frames(page, 2);
