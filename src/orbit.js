@@ -2,15 +2,21 @@
 // Positions come from solving Kepler's equation, so they are exact at any time step.
 import { TAU } from './constants.js';
 
-// Solve Kepler's equation M = E - e·sin(E) for the eccentric anomaly E
+// Solve Kepler's equation M = E - e·sin(E) for the eccentric anomaly E, for any M.
+// E is returned in the same turn as M (|E - M| ≤ e).
 export function solveKepler(meanAnomaly, e) {
-    let E = e > .8 ? Math.PI : meanAnomaly;
+    // E - M repeats every turn, so solve for M in [-π, π] and add the turns back.
+    // Newton's method from ±π (the side of the root) converges for any eccentricity below 1;
+    // from M itself it can overshoot and wander off when the orbit is very stretched.
+    const turns = Math.round(meanAnomaly / TAU) * TAU;
+    const M = meanAnomaly - turns;
+    let E = e > .8 ? Math.sign(M) * Math.PI : M;
     for (let n = 0; n < 30; n++) {
-        const step = (E - e * Math.sin(E) - meanAnomaly) / (1 - e * Math.cos(E));
+        const step = (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
         E -= step;
         if (Math.abs(step) < 1e-12) break;
     }
-    return E;
+    return E + turns;
 }
 
 export class KeplerOrbit {

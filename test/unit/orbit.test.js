@@ -37,11 +37,31 @@ test('a circular orbit has no NaN', () => {
 });
 
 test("solveKepler solves Kepler's equation, even for Halley-like eccentricities", () => {
-    for (const e of [0, .1, .5, .9, .967, .99]) {
-        for (let M = 0; M < 2 * Math.PI; M += .05) {
+    for (const e of [0, .1, .5, .81, .9, .967, .99, .999]) {
+        // Bodies start at negative mean anomalies too, and run on for many turns
+        for (let M = -4 * Math.PI; M < 4 * Math.PI; M += .01) {
             const E = solveKepler(M, e);
             close(E - e * Math.sin(E), M, 1e-9, `e=${e} M=${M}`);
+            assert.ok(Math.abs(E - M) <= e + 1e-12, `e=${e} M=${M}: E=${E} is in another turn`);
         }
+    }
+});
+
+test('a very eccentric orbit moves smoothly', () => {
+    const orbit = new KeplerOrbit(88.7e9, 5257e9, G * SOLAR_MASS);   // Halley's comet
+    const step = orbit.period / 20000;
+    let previous = null;
+    // From just past aphelion, as Halley starts, through two perihelion passages
+    for (let M = orbit.meanFromTrue(-Math.PI + .01), t = 0; t < 2 * orbit.period; M += orbit.n * step, t += step) {
+        const nu = orbit.trueFromMean(M);
+        const r = orbit.radiusAt(nu);
+        const position = [r * Math.cos(nu), r * Math.sin(nu)];
+        if (previous) {
+            const moved = Math.hypot(position[0] - previous[0], position[1] - previous[1]);
+            // Never further than the fastest speed (at perihelion) allows
+            assert.ok(moved <= orbit.speedAt(88.7e9) * step * 1.001, `jumped ${moved} m at t=${t}`);
+        }
+        previous = position;
     }
 });
 
