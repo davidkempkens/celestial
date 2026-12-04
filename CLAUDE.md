@@ -72,6 +72,7 @@ Pass a seeded `random` for repeatable tests.
   - `draw(view)` draws it.
   - `extent` is how far out it is drawn; labels go outside it.
 - `OrbitingBody` follows a Kepler ellipse (`orbit.js`). It advances its mean anomaly and solves Kepler's equation, so the speed follows Kepler's second law. Periapsis points to +x, and the screen angle is the negative true anomaly, so orbits run counterclockwise on screen.
+  - `drawOrbit` draws the orbit as a fading trail along the ellipse behind the body, not as a record of where it has been, so it is there from the first frame. When a body circles more than about once per real second (`view.timeSpeed`), its trail closes into an even ring, because a spinning trail would flicker.
 - `Asteroid` and `GalaxyStar` are decorative: they are not pickable. Galaxy stars stay small points however far you zoom in.
   - There are about 5,000 of them (belts, black hole particles, galaxy stars), so they are lazy: `update()` only advances the mean anomaly, and Kepler's equation is solved when `x`, `y`, `angle` or `distance` is read. `draw()` first checks the orbit's ring against the screen (`camera.isRingOnScreen`), so off-screen ones are never solved. Read their position only when you need it.
 - `BlackHole` draws its horizon rings and particles. `Galaxy` is any large circle (heliosphere through supercluster); it gets stars only if it has mass. `Star` adds a glow, and `Satellite` is an `OrbitingBody` drawn as a picture.
@@ -101,7 +102,7 @@ Pass a seeded `random` for repeatable tests.
 
   Check these first when something "doesn't render".
 - The view interface bodies draw with:
-  - `sx`, `sy`, `scale`, `camera`, `ctx`
+  - `sx`, `sy`, `scale`, `camera`, `ctx`, `timeSpeed` (simulated seconds per real second, 0 while paused)
   - `disc`, `fillCircle`, `strokeArc`, `picture`, `glow`
   - `batch(fn)`: circles and arcs drawn inside `fn` are grouped by color and drawn when it returns, each group setting the canvas state once, and dots up to 1.5 px across become squares. Use it around any loop over many small bodies (belts, particles, galaxy stars). Drawing order inside a batch isn't kept, and `globalAlpha` set inside it is ignored.
   - `isNearPointer`, `isSeparated`

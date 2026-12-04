@@ -5,6 +5,13 @@ import { G, TAU, deg } from '../constants.js';
 // Above this on-screen size an orbit is a straight line through the view, and too big to draw precisely
 const MAX_ORBIT_PX = 2e6;
 
+// The trail behind a body
+const TRAIL_TURN = .85;          // how much of its orbit it covers
+const TRAIL_WIDTH = [2, .75];    // px at the body and at the end
+const TRAIL_STEPS = 40;          // arcs it is drawn with at full opacity; fainter ones need fewer to look smooth
+const RING_ALPHA = .4;           // opacity of a trail that closed into a ring, relative to the trail at the body
+const BLUR_TURNS = [1, 3];       // turns per real second at which a trail starts to close, and is a ring
+
 /**
  * A body on a Kepler orbit around its parent: planets, dwarf planets, moons, satellites, asteroids.
  * The periapsis points right on screen; bodies move counterclockwise.
@@ -31,22 +38,49 @@ export class OrbitingBody extends Body {
         this.place();
     }
 
-    drawOrbit(view, alpha = .35) {
+    // Angle of the body on its ellipse as canvas arcs count it: around the center, as if it were a circle.
+    // It shrinks as the body moves, so the trail is at larger angles.
+    get ellipseAngle() {
+        const { a, b, c } = this.orbit;
+        const { angle, distance } = this;
+        return Math.atan2(distance * Math.sin(angle) / b, (distance * Math.cos(angle) + c) / a);
+    }
+
+    // How far the trail has closed into a ring, 0 to 1. A body that circles many times a second would
+    // otherwise make its trail flicker.
+    trailBlur(timeSpeed) {
+        const [from, to] = BLUR_TURNS;
+        return Math.min(1, Math.max(0, (timeSpeed / this.orbit.period - from) / (to - from)));
+    }
+
+    // Draw the orbit as a trail behind the body that gets thinner and fades out
+    drawOrbit(view, alpha = .8) {
         const { a, b, c } = this.orbit;
         const rx = a * view.scale;
+        const ry = b * view.scale;
         if (rx < 2 || rx > MAX_ORBIT_PX) return;
         // The parent sits in the focus to the right of the ellipse's center
         const cx = view.sx(this.parent.x - c);
         const cy = view.sy(this.parent.y);
-        if (!view.camera.isOnScreen(cx, cy, rx)) return;
+        if (!view.camera.isRingOnScreen(cx, cy, ry - 1, rx + 1)) return;
+
+        const blur = this.trailBlur(view.timeSpeed);
+        const mix = (trail, ring) => trail + (ring - trail) * blur;
+        const steps = blur === 1 ? 1 : Math.ceil(Math.min(alpha * TRAIL_STEPS, rx));
+        const start = this.ellipseAngle;
+        const step = mix(TRAIL_TURN, 1) * TAU / steps;
+        const [wide, thin] = TRAIL_WIDTH;
 
         const ctx = view.ctx;
-        ctx.globalAlpha = alpha;
         ctx.strokeStyle = this.color;
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.ellipse(cx, cy, rx, b * view.scale, 0, 0, TAU);
-        ctx.stroke();
+        for (let i = 0; i < steps; i++) {
+            const left = 1 - i / steps;
+            ctx.globalAlpha = alpha * mix(left ** 1.2, RING_ALPHA);
+            ctx.lineWidth = mix(thin + (wide - thin) * left, 1);
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, rx, ry, 0, start + i * step, start + (i + 1) * step);
+            ctx.stroke();
+        }
         ctx.globalAlpha = 1;
     }
 

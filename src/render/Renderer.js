@@ -46,6 +46,7 @@ function store(map, key, value) {
 export class Renderer {
     hovered = null;   // body under the pointer, drawn with details
     pointer = null;   // {x, y} in CSS px, or null
+    timeSpeed = 0;    // simulated seconds per real second
     labels = [];      // labels queued for this frame
     #batch = null;    // shapes being collected by batch(), or null
     #sprites = new Map();   // label pictures: drawing text with a shadow every frame is slow on phones
@@ -372,12 +373,13 @@ export class Renderer {
 
     // ---- The frame ----
 
-    render({ universe, showOrbits, hovered, pointer, seconds = 0 }) {
+    render({ universe, showOrbits, hovered, pointer, seconds = 0, timeSpeed = 0 }) {
         const { ctx, camera } = this;
         const g = universe.groups;
         const scale = camera.scale;
         this.hovered = hovered;
         this.pointer = pointer;
+        this.timeSpeed = timeSpeed;
         this.labels = [];
         this.#spriteBudget = NEW_SPRITES;
 
@@ -390,10 +392,10 @@ export class Renderer {
         // Orbits
         if (showOrbits) for (const structure of structures) structure.drawOrbits(this);
         for (const planet of g.planets) planet.drawOrbit(this);
-        if (showOrbits && scale > BELTS_FROM) for (const body of [...g.dwarfs, ...g.moons]) body.drawOrbit(this);
-        if (scale > MOON_ORBITS_FROM) for (const moon of g.moons) moon.drawOrbit(this);
+        if (showOrbits && scale > BELTS_FROM) for (const dwarf of g.dwarfs) dwarf.drawOrbit(this);
+        if (scale > (showOrbits ? BELTS_FROM : MOON_ORBITS_FROM)) for (const moon of g.moons) moon.drawOrbit(this);
         if (scale > SATELLITE_ORBITS_FROM) for (const satellite of g.satellites) satellite.drawOrbit(this);
-        hovered?.drawOrbit?.(this, .8);
+        hovered?.drawOrbit?.(this, 1);
 
         // Bodies, back to front
         for (const structure of structures) structure.draw(this);

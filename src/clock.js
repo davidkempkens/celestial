@@ -47,6 +47,11 @@ export class SimulationClock {
         this.setSpeed(this.speedIndex - 1);
     }
 
+    // Simulated seconds per real second right now
+    get rate() {
+        return this.paused ? 0 : this.speed.seconds;
+    }
+
     // Next speed, wrapping around to the slowest
     cycle() {
         this.speedIndex = (this.speedIndex + 1) % TIME_SPEEDS.length;
@@ -58,7 +63,7 @@ export class SimulationClock {
 
     // Advance by `realSeconds` of wall-clock time; returns the simulated seconds that passed
     tick(realSeconds) {
-        const dt = this.paused ? 0 : realSeconds * this.speed.seconds;
+        const dt = realSeconds * this.rate;
         this.elapsed += dt;
         return dt;
     }

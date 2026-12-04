@@ -49,6 +49,6 @@ export class Galaxy extends Body {
     }
 
     drawOrbits(view) {
-        for (const star of this.stars) star.drawOrbit(view, .15);
+        for (const star of this.stars) star.drawOrbit(view, .3);
     }
 }

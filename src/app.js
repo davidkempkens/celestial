@@ -70,7 +70,8 @@ export class App {
             showOrbits: this.showOrbits,
             hovered: this.hovered,
             pointer: this.pointer,
-            seconds: this.#seconds
+            seconds: this.#seconds,
+            timeSpeed: this.clock.rate
         });
         this.onFrame?.();
     }
