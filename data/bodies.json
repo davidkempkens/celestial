@@ -14,388 +14,482 @@
     "name": "Mercury",
     "center": "Sun",
     "radius": 2440530,
-    "periapsis": 46001200000,
-    "apoapsis": 69816900000,
+    "periapsis": 46000730000,
+    "apoapsis": 69817750000,
     "mass": 3.3e+23,
     "color": "#BFB6AE",
     "type": "Planet",
     "symbol": "☿",
-    "phi": 170
+    "longitude": 235.146,
+    "motion": 4.0923388,
+    "periapsisLongitude": 77.5
   },
   {
     "name": "Venus",
     "center": "Sun",
     "radius": 6051800,
-    "periapsis": 107477000000,
-    "apoapsis": 108939000000,
+    "periapsis": 107477500000,
+    "apoapsis": 108941800000,
     "mass": 4.87e+24,
     "color": "#F2C879",
     "type": "Planet",
     "symbol": "♀",
-    "phi": 45
+    "longitude": 276.611,
+    "motion": 1.6021305,
+    "periapsisLongitude": 131.603
   },
   {
     "name": "Earth",
     "center": "Sun",
     "radius": 6378136.6,
-    "periapsis": 147095000000,
-    "apoapsis": 152100000000,
+    "periapsis": 147100200000,
+    "apoapsis": 152096700000,
     "mass": 5.97e+24,
     "color": "#03588C",
     "type": "Planet",
     "symbol": "🜨",
-    "phi": 180
+    "longitude": 100.301,
+    "motion": 0.9856091,
+    "periapsisLongitude": 103.022
   },
   {
     "name": "Mars",
     "center": "Sun",
     "radius": 3396190,
-    "periapsis": 206650000000,
-    "apoapsis": 249261000000,
+    "periapsis": 206651200000,
+    "apoapsis": 249237900000,
     "mass": 6.42e+23,
     "color": "#F24E29",
     "type": "Planet",
     "symbol": "♂",
-    "phi": 170
+    "longitude": 291.925,
+    "motion": 0.5240329,
+    "periapsisLongitude": 336.172
   },
   {
     "name": "Jupiter",
     "center": "Sun",
     "radius": 71492000,
-    "periapsis": 740595000000,
-    "apoapsis": 816363000000,
+    "periapsis": 740702400000,
+    "apoapsis": 815970200000,
     "mass": 1.9e+27,
     "color": "#D96C0D",
     "type": "Planet",
     "symbol": "♃",
-    "phi": 90
+    "longitude": 103.43,
+    "motion": 0.0830868,
+    "periapsisLongitude": 14.784
   },
   {
     "name": "Saturn",
     "center": "Sun",
     "radius": 60268000,
-    "periapsis": 1352550000000,
-    "apoapsis": 1514500000000,
+    "periapsis": 1349967000000,
+    "apoapsis": 1503269000000,
     "mass": 5.69e+26,
     "color": "#D9CAAD",
     "type": "Planet",
     "symbol": "♄",
-    "phi": 50,
-    "rings": true
+    "rings": true,
+    "longitude": 7.803,
+    "motion": 0.0334701,
+    "periapsisLongitude": 92.49
   },
   {
     "name": "Uranus",
     "center": "Sun",
     "radius": 25559000,
-    "periapsis": 2735560000000,
-    "apoapsis": 3006390000000,
+    "periapsis": 2734958000000,
+    "apoapsis": 3006205000000,
     "mass": 8.68e+25,
     "color": "#BBE2F2",
     "type": "Planet",
     "symbol": "⛢",
-    "phi": 135
+    "longitude": 64.643,
+    "motion": 0.0117312,
+    "periapsisLongitude": 171.06
   },
   {
     "name": "Neptune",
     "center": "Sun",
     "radius": 24764000,
-    "periapsis": 4460000000000,
-    "apoapsis": 4540000000000,
+    "periapsis": 4459703000000,
+    "apoapsis": 4537110000000,
     "mass": 1.02e+26,
     "color": "#5368A6",
     "type": "Planet",
     "symbol": "♆",
-    "phi": 80
+    "longitude": 1.679,
+    "motion": 0.0059811,
+    "periapsisLongitude": 44.881
   },
   {
     "name": "Ceres",
     "center": "Sun",
     "radius": 473000,
-    "periapsis": 381000000000,
-    "apoapsis": 446000000000,
+    "periapsis": 380788300000,
+    "apoapsis": 446654600000,
     "mass": 939000000000000000000,
     "color": "#626973",
     "type": "Dwarf",
     "symbol": "⚳",
-    "phi": 250
+    "longitude": 33.877,
+    "motion": 0.2143039,
+    "periapsisLongitude": 153.556
   },
   {
     "name": "Pluto",
     "center": "Sun",
     "radius": 1190000,
-    "periapsis": 4436820000000,
-    "apoapsis": 7375930000000,
+    "periapsis": 4436668000000,
+    "apoapsis": 7376188000000,
     "mass": 1.305e+22,
     "color": "#626973",
     "type": "Dwarf",
     "symbol": "♇",
-    "phi": 0
+    "longitude": 276.063,
+    "motion": 0.0039756,
+    "periapsisLongitude": 223.438
   },
   {
     "name": "Haumea",
     "center": "Sun",
     "radius": 816000,
-    "periapsis": 5183100000000,
-    "apoapsis": 7717000000000,
+    "periapsis": 5177027000000,
+    "apoapsis": 7693247000000,
     "mass": 4.01e+21,
     "color": "#626973",
     "type": "Dwarf",
-    "phi": 290
+    "longitude": 225.35,
+    "motion": 0.0034935,
+    "periapsisLongitude": 2.847
   },
   {
     "name": "Makemake",
     "center": "Sun",
     "radius": 715000,
-    "periapsis": 5700300000000,
-    "apoapsis": 7892200000000,
+    "periapsis": 5719749000000,
+    "apoapsis": 7900534000000,
     "mass": 4.4e+21,
     "color": "#626973",
     "type": "Dwarf",
-    "phi": 270
+    "longitude": 188.409,
+    "motion": 0.0032089,
+    "periapsisLongitude": 18.967
   },
   {
     "name": "Eris",
     "center": "Sun",
     "radius": 1163000,
-    "periapsis": 5725000000000,
-    "apoapsis": 14579000000000,
+    "periapsis": 5723555000000,
+    "apoapsis": 14616960000000,
     "mass": 1.7e+22,
     "color": "#F24E29",
     "type": "Dwarf",
-    "phi": 180
+    "longitude": 42.366,
+    "motion": 0.0017583,
+    "periapsisLongitude": 190.846
   },
   {
     "name": "Eros",
     "center": "Sun",
     "radius": 34400,
-    "periapsis": 169550000000,
-    "apoapsis": 266660000000,
+    "periapsis": 169525900000,
+    "apoapsis": 266759900000,
     "mass": 6687000000000000,
     "color": "#626973",
     "type": "Dwarf",
-    "phi": 290
+    "longitude": 96.705,
+    "motion": 0.5597324,
+    "periapsisLongitude": 123.193
   },
   {
     "name": "Moon",
     "center": "Earth",
     "radius": 1737100,
-    "periapsis": 384400000,
-    "apoapsis": 405500000,
+    "periapsis": 363625300,
+    "apoapsis": 405870700,
     "mass": 7.346e+22,
     "color": "#F2F2F2",
     "type": "Moon",
     "symbol": "☽︎",
-    "phi": 135
+    "longitude": 67.602,
+    "motion": 13.1763582,
+    "periapsisLongitude": 60.934,
+    "precession": 0.111365
   },
   {
     "name": "Phobos",
     "center": "Mars",
     "radius": 26800,
-    "periapsis": 9236000,
-    "apoapsis": 9519000,
+    "periapsis": 9235190,
+    "apoapsis": 9521923,
     "mass": 10720000000000000,
     "color": "#D9D9D9",
-    "type": "Moon"
+    "type": "Moon",
+    "longitude": 252.12,
+    "motion": 1128.844944,
+    "periapsisLongitude": 240.916
   },
   {
     "name": "Deimos",
     "center": "Mars",
     "radius": 15000,
-    "periapsis": 23451000,
-    "apoapsis": 23467000,
+    "periapsis": 23451830,
+    "apoapsis": 23465960,
     "mass": 1800000000000000,
     "color": "#D9D9D9",
-    "type": "Moon"
+    "type": "Moon",
+    "longitude": 60.425,
+    "motion": 285.1619226,
+    "periapsisLongitude": 109.259
   },
   {
     "name": "Io",
     "center": "Jupiter",
     "radius": 1821600,
-    "periapsis": 420100000,
-    "apoapsis": 423500000,
+    "periapsis": 420310400,
+    "apoapsis": 423745500,
     "mass": 8.931938e+22,
     "color": "#F2CF63",
-    "type": "Moon"
+    "type": "Moon",
+    "longitude": 331.071,
+    "motion": 203.4889543,
+    "periapsisLongitude": 233.562
   },
   {
     "name": "Europa",
     "center": "Jupiter",
     "radius": 1560800,
-    "periapsis": 665100000,
-    "apoapsis": 677100000,
+    "periapsis": 664881700,
+    "apoapsis": 677642700,
     "mass": 4.8e+22,
     "color": "#049DBF",
-    "type": "Moon"
+    "type": "Moon",
+    "longitude": 277.882,
+    "motion": 101.374699,
+    "periapsisLongitude": 42.239
   },
   {
     "name": "Ganymede",
     "center": "Jupiter",
     "radius": 2634100,
-    "periapsis": 1069300000,
-    "apoapsis": 1071500000,
+    "periapsis": 1068590000,
+    "apoapsis": 1072604000,
     "mass": 1.4819e+23,
     "color": "#F2F0D8",
-    "type": "Moon"
+    "type": "Moon",
+    "longitude": 341.133,
+    "motion": 50.3176287,
+    "periapsisLongitude": 317.756
   },
   {
     "name": "Callisto",
     "center": "Jupiter",
     "radius": 2410300,
-    "periapsis": 1869500000,
-    "apoapsis": 1895900000,
+    "periapsis": 1869203000,
+    "apoapsis": 1896790000,
     "mass": 1.0759e+23,
     "color": "#8C7E6D",
-    "type": "Moon"
+    "type": "Moon",
+    "longitude": 88.844,
+    "motion": 21.5711046,
+    "periapsisLongitude": 9.915
   },
   {
     "name": "Mimas",
     "center": "Saturn",
     "radius": 198200,
-    "periapsis": 181902000,
-    "apoapsis": 189176000,
+    "periapsis": 182399700,
+    "apoapsis": 189632000,
     "mass": 37463000000000000000,
     "color": "#F2F0D8",
-    "type": "Moon"
+    "type": "Moon",
+    "longitude": 137.834,
+    "motion": 381.9978698,
+    "periapsisLongitude": 67.876
   },
   {
     "name": "Enceladus",
     "center": "Saturn",
     "radius": 252100,
-    "periapsis": 236950000,
-    "apoapsis": 239090000,
+    "periapsis": 237358700,
+    "apoapsis": 239461800,
     "mass": 110000000000000000000,
     "color": "#F2F0D8",
-    "type": "Moon"
+    "type": "Moon",
+    "longitude": 185.107,
+    "motion": 262.7321291,
+    "periapsisLongitude": 252.039
   },
   {
     "name": "Tethys",
     "center": "Saturn",
     "radius": 533000,
-    "periapsis": 294640000,
-    "apoapsis": 294700000,
+    "periapsis": 294669300,
+    "apoapsis": 295283200,
     "mass": 618000000000000000000,
     "color": "#F2F0D8",
-    "type": "Moon"
+    "type": "Moon",
+    "longitude": 122.908,
+    "motion": 190.6976943,
+    "periapsisLongitude": 127.677
   },
   {
     "name": "Dione",
     "center": "Saturn",
     "radius": 561700,
-    "periapsis": 376570000,
-    "apoapsis": 378230000,
+    "periapsis": 376944300,
+    "apoapsis": 378358400,
     "mass": 1.1e+21,
     "color": "#F2F0D8",
-    "type": "Moon"
+    "type": "Moon",
+    "longitude": 227.962,
+    "motion": 131.5349091,
+    "periapsisLongitude": 66.441
   },
   {
     "name": "Rhea",
     "center": "Saturn",
     "radius": 764300,
-    "periapsis": 526510000,
-    "apoapsis": 517570000,
+    "periapsis": 526673500,
+    "apoapsis": 527776900,
     "mass": 2.31e+21,
     "color": "#F2F0D8",
-    "type": "Moon"
+    "type": "Moon",
+    "longitude": 238.32,
+    "motion": 79.6900111,
+    "periapsisLongitude": 327.349
   },
   {
     "name": "Titan",
     "center": "Saturn",
     "radius": 2576000,
-    "periapsis": 1186150000,
-    "apoapsis": 1257510000,
+    "periapsis": 1186820000,
+    "apoapsis": 1257093000,
     "mass": 1.345e+23,
     "color": "#F2CF63",
-    "type": "Moon"
+    "type": "Moon",
+    "longitude": 339.331,
+    "motion": 22.5769731,
+    "periapsisLongitude": 347.021
   },
   {
     "name": "Hyperion",
     "center": "Saturn",
-    "radius": 735600,
-    "periapsis": 1330000000,
-    "apoapsis": 1640000000,
+    "radius": 138600,
+    "periapsis": 1339744000,
+    "apoapsis": 1615746000,
     "mass": 5619900000000000000,
     "color": "#F2F0D8",
-    "type": "Moon"
+    "type": "Moon",
+    "longitude": 184.506,
+    "motion": 16.918226,
+    "periapsisLongitude": 251.462
   },
   {
     "name": "Iapetus",
     "center": "Saturn",
-    "radius": 138600,
-    "periapsis": 3460500000,
-    "apoapsis": 3662100000,
+    "radius": 735600,
+    "periapsis": 3458788000,
+    "apoapsis": 3663205000,
     "mass": 1.81e+21,
     "color": "#F2F0D8",
-    "type": "Moon"
+    "type": "Moon",
+    "longitude": 112.006,
+    "motion": 4.5379269,
+    "periapsisLongitude": 9.919
   },
   {
     "name": "Miranda",
     "center": "Uranus",
     "radius": 235800,
-    "periapsis": 129730000,
-    "apoapsis": 130070000,
+    "periapsis": 129695100,
+    "apoapsis": 130052900,
     "mass": 65900000000000000000,
     "color": "#F2F0D8",
-    "type": "Moon"
+    "type": "Moon",
+    "longitude": 11.029,
+    "motion": -254.6886342,
+    "periapsisLongitude": 107.564
   },
   {
     "name": "Ariel",
     "center": "Uranus",
     "radius": 578900,
-    "periapsis": 190670000,
-    "apoapsis": 191130000,
+    "periapsis": 190837600,
+    "apoapsis": 191050400,
     "mass": 1.295e+21,
     "color": "#F2F0D8",
-    "type": "Moon"
+    "type": "Moon",
+    "longitude": 10.825,
+    "motion": -142.8356446,
+    "periapsisLongitude": 299.425
   },
   {
     "name": "Umbriel",
     "center": "Uranus",
     "radius": 584000,
-    "periapsis": 265000000,
-    "apoapsis": 267000000,
+    "periapsis": 264900000,
+    "apoapsis": 267082200,
     "mass": 1.221e+21,
     "color": "#F2F0D8",
-    "type": "Moon"
+    "type": "Moon",
+    "longitude": 91.259,
+    "motion": -86.8688731,
+    "periapsisLongitude": 112.491
   },
   {
     "name": "Titania",
     "center": "Uranus",
     "radius": 788900,
-    "periapsis": 435800000,
-    "apoapsis": 436800000,
+    "periapsis": 435321800,
+    "apoapsis": 437245000,
     "mass": 3.419e+21,
     "color": "#F2F0D8",
-    "type": "Moon"
+    "type": "Moon",
+    "longitude": 317.447,
+    "motion": -41.351425,
+    "periapsisLongitude": 265.751
   },
   {
     "name": "Oberon",
     "center": "Uranus",
     "radius": 761400,
-    "periapsis": 582700000,
-    "apoapsis": 584300000,
+    "periapsis": 582475300,
+    "apoapsis": 584549700,
     "mass": 2.883e+21,
     "color": "#F2F0D8",
-    "type": "Moon"
+    "type": "Moon",
+    "longitude": 48.708,
+    "motion": -26.739484,
+    "periapsisLongitude": 11.094
   },
   {
     "name": "Triton",
     "center": "Neptune",
     "radius": 1353400,
-    "periapsis": 354753000,
-    "apoapsis": 354765000,
+    "periapsis": 354716700,
+    "apoapsis": 354815900,
     "mass": 2.139e+22,
     "color": "#F2C879",
-    "type": "Moon"
+    "type": "Moon",
+    "longitude": 173.016,
+    "motion": -61.257109,
+    "periapsisLongitude": 120.491
   },
   {
     "name": "Charon",
     "center": "Pluto",
     "radius": 606000,
-    "periapsis": 19587000,
-    "apoapsis": 19595000,
+    "periapsis": 19592610,
+    "apoapsis": 19598910,
     "mass": 1.586e+21,
     "color": "#F2C879",
-    "type": "Moon"
+    "type": "Moon",
+    "longitude": 339.37,
+    "motion": -56.3625306,
+    "periapsisLongitude": 54.925
   },
   {
     "name": "Dysnomia",
@@ -411,13 +505,15 @@
     "name": "Halley",
     "center": "Sun",
     "radius": 5.5e3,
-    "periapsis": 88678625793,
-    "apoapsis": 5256869176398,
+    "periapsis": 85594880000,
+    "apoapsis": 5257716000000,
     "mass": 2.2e+14,
     "color": "#50B4F2",
     "type": "Dwarf",
     "symbol": "☄",
-    "phi": 181
+    "longitude": 115.952,
+    "motion": -0.0130593,
+    "periapsisLongitude": 306.061
   },
   {
     "name": "Elisabeth",
@@ -470,7 +566,7 @@
     "mass": 0.122,
     "color": "#ffd870",
     "type": "Star",
-    "phi": 30
+    "phi": 339
   },
   {
     "name": "Proxima Centauri b",
@@ -548,7 +644,7 @@
     "name": "Pistol Star",
     "center": "Center",
     "radius": 420,
-    "distance": 26.090,
+    "distance": 26090,
     "velocity": 0,
     "mass": 27.5,
     "color": "#0597F2",
@@ -590,7 +686,8 @@
       "#024959",
       "#000000"
     ],
-    "symbol": "♐︎"
+    "symbol": "♐︎",
+    "phi": 93
   },
   {
     "name": "BL Lacertae*",
@@ -663,12 +760,13 @@
   {
     "name": "Heliosphere",
     "center": "Sun",
-    "radius": 1.195e13,
+    "radius": 17950000000000.0,
     "distance": 0,
     "velocity": 0,
     "mass": 0,
     "color": "#F2A516",
-    "type": "Galaxy"
+    "type": "Galaxy",
+    "look": "bubble"
   },
   {
     "name": "Hill Sphere",
@@ -677,19 +775,21 @@
     "distance": 0,
     "velocity": 0,
     "mass": 0,
-    "color": "#F2A516",
-    "type": "Galaxy"
+    "color": "#9B8CFF",
+    "type": "Galaxy",
+    "look": "bubble"
   },
   {
     "name": "Local Interstellar Cloud",
     "center": "Center",
-    "radius": 2.42e17,
+    "radius": 1.42e+17,
     "distance": 0,
     "velocity": 0,
     "mass": 2.01e30,
-    "color": "white",
+    "color": "#6FD3E8",
     "type": "Galaxy",
-    "count": 50
+    "count": 50,
+    "look": "cloud"
   },
   {
     "name": "Orion Arm",
@@ -698,8 +798,9 @@
     "distance": 0,
     "velocity": 0,
     "mass": 8.2e36,
-    "color": "white",
-    "type": "Galaxy"
+    "color": "#8FB8FF",
+    "type": "Galaxy",
+    "look": "region"
   },
   {
     "name": "Milky Way",
@@ -708,8 +809,9 @@
     "distance": 0,
     "velocity": 0,
     "mass": 1.15e42,
-    "color": "white",
-    "type": "Galaxy"
+    "color": "#FFE3B8",
+    "type": "Galaxy",
+    "look": "spiral"
   },
   {
     "name": "Local Group",
@@ -718,8 +820,9 @@
     "distance": 0,
     "velocity": 0,
     "mass": 4e42,
-    "color": "white",
-    "type": "Galaxy"
+    "color": "#B9A7FF",
+    "type": "Galaxy",
+    "look": "group"
   },
   {
     "name": "Virgo Supercluster",
@@ -728,8 +831,9 @@
     "distance": 0,
     "velocity": 0,
     "mass": 2.96e45,
-    "color": "white",
-    "type": "Galaxy"
+    "color": "#7FC8FF",
+    "type": "Galaxy",
+    "look": "web"
   },
   {
     "name": "Laniakea Supercluster",
@@ -738,18 +842,20 @@
     "distance": 0,
     "velocity": 0,
     "mass": 2e47,
-    "color": "white",
-    "type": "Galaxy"
+    "color": "#FFB27F",
+    "type": "Galaxy",
+    "look": "web"
   },
   {
     "name": "Pisces-Cetus Supercluster Complex",
     "center": "Center",
-    "radius": 5e25,
+    "radius": 4.73e+24,
     "distance": 0,
     "velocity": 0,
     "mass": 2e48,
-    "color": "white",
-    "type": "Galaxy"
+    "color": "#8FF0C8",
+    "type": "Galaxy",
+    "look": "web"
   },
   {
     "name": "Observable Universe",
@@ -758,8 +864,9 @@
     "distance": 0,
     "velocity": 0,
     "mass": 1.5e53,
-    "color": "white",
-    "type": "Galaxy"
+    "color": "#D7C2FF",
+    "type": "Galaxy",
+    "look": "web"
   },
   {
     "name": "M87",
@@ -768,8 +875,9 @@
     "distance": 0,
     "velocity": 0,
     "mass": 1.2e43,
-    "color": "white",
-    "type": "Galaxy"
+    "color": "#FFD9A0",
+    "type": "Galaxy",
+    "look": "elliptical"
   },
   {
     "name": "Andromeda",
@@ -778,8 +886,10 @@
     "distance": 2.3651825e22,
     "velocity": 0,
     "mass": 5e42,
-    "color": "white",
-    "type": "Galaxy"
+    "color": "#CFE0FF",
+    "type": "Galaxy",
+    "phi": 332,
+    "look": "spiral"
   },
   {
     "name": "God",
@@ -798,6 +908,7 @@
       "#0597D5",
       "#033E8C",
       "white"
-    ]
+    ],
+    "phi": 270
   }
 ]

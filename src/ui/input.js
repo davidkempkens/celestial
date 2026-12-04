@@ -103,7 +103,9 @@ export class Input {
             'a': () => app.steer(() => app.zoom(.1))
         };
         const toggles = {
-            't': () => app.clock.cycle(),
+            ',': () => app.clock.slower(),
+            '.': () => app.clock.faster(),
+            'n': () => app.goLive(),
             's': () => app.clock.togglePause(),
             'o': () => app.toggleOrbits(),
             'h': () => hud.togglePanels(),

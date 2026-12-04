@@ -20,8 +20,11 @@ function trail(body, { timeSpeed = 0, scale = 1e-10 } = {}) {
         beginPath() {},
         stroke() {},
         ellipse(cx, cy, rx, ry, rotation, start, end) {
-            const point = t => [cx + rx * Math.cos(t), cy + ry * Math.sin(t)];
-            arcs.push({ alpha: this.globalAlpha, width: this.lineWidth, from: point(start), to: point(end), turn: (end - start) / TAU });
+            const point = t => [
+                cx + rx * Math.cos(t) * Math.cos(rotation) - ry * Math.sin(t) * Math.sin(rotation),
+                cy + rx * Math.cos(t) * Math.sin(rotation) + ry * Math.sin(t) * Math.cos(rotation)
+            ];
+            arcs.push({ alpha: this.globalAlpha, width: this.lineWidth, from: point(start), to: point(end), turn: Math.abs(end - start) / TAU });
         }
     };
     body.drawOrbit({ ctx, camera, scale, timeSpeed, sx: x => camera.screenX(x), sy: y => camera.screenY(y) });
@@ -31,7 +34,9 @@ function trail(body, { timeSpeed = 0, scale = 1e-10 } = {}) {
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
 test('a trail starts at the body, and the body moves away from it', () => {
-    for (const body of [planet(), planet({ angle: 4 }), comet(.5), comet(3), comet(5)]) {
+    const turned = { periapsis: 88.7e9, apoapsis: 5257e9, periapsisAngle: 2 };
+    const bodies = [planet(), planet({ angle: 4 }), comet(.5), comet(3), comet(5), planet({ ...turned, angle: 3 }), planet({ ...turned, retrograde: true, angle: 3 })];
+    for (const body of bodies) {
         const before = trail(body);
         assert.ok(distance(before.arcs[0].from, before.body) < 1e-6);
 

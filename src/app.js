@@ -108,6 +108,12 @@ export class App {
         this.camera.skipFlight();
     }
 
+    // Back to today: the current date and where everything is now
+    goLive() {
+        this.clock.goLive();
+        this.universe.seek(this.clock.elapsed);
+    }
+
     // For view changes from user input: while flying, they hurry the flight to its end instead
     steer(change) {
         if (this.flying) this.skipFlight();

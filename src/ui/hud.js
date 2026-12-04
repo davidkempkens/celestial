@@ -2,8 +2,8 @@
 import { TIME_SPEEDS } from '../clock.js';
 import { FLIGHT_SPEEDS, DEFAULT_FLIGHT_SPEED } from '../flight.js';
 import { QUALITIES, DEFAULT_QUALITY } from '../quality.js';
-import { formatDuration, formatSci, scaleBar } from '../format.js';
-import { parentName, stats, subtitle } from '../describe.js';
+import { formatDate, formatSci, scaleBar } from '../format.js';
+import { distanceFromSun, parentName, stats, subtitle } from '../describe.js';
 
 const ZOOM_STEP = 2;          // zoom factor of one click on + or −
 const ZOOM_HOLD_RATE = 4;     // zoom factor per second while + or − is held
@@ -49,10 +49,13 @@ export class Hud {
             followChip: $('follow-chip'),
             time: $('time'),
             playPause: $('play-pause'),
+            dateMain: $('date-main'),
+            dateDetail: $('date-detail'),
+            goLive: $('go-live'),
             slower: $('slower'),
             speed: $('speed'),
+            speedSlider: $('speed-slider'),
             faster: $('faster'),
-            clock: $('clock'),
             toggleOrbits: $('toggle-orbits'),
             toggleHelp: $('toggle-help'),
             togglePanels: $('toggle-panels'),
@@ -166,12 +169,13 @@ export class Hud {
     #buildLists() {
         const g = this.app.universe.groups;
         const lists = this.el.lists;
+        const distance = body => distanceFromSun(body, g.sun);
         this.#fillList(lists.planets, [g.sun, ...g.planets]);
         this.#fillList(lists.dwarfs, g.dwarfs);
         this.#fillList(lists.craft, g.craft, body => body.type);
-        this.#fillList(lists.stars, g.stars);
-        this.#fillList(lists.blackHoles, g.blackHoles);
-        this.#fillList(lists.structures, [...g.structures, g.god]);
+        this.#fillList(lists.stars, [...g.stars].sort((a, b) => a.distanceTo(g.sun) - b.distanceTo(g.sun)), distance);
+        this.#fillList(lists.blackHoles, g.blackHoles, distance);
+        this.#fillList(lists.structures, [...g.structures, g.god], distance);
     }
 
     // A button per body; `meta` gives the faint text on the right
@@ -203,9 +207,13 @@ export class Hud {
         e.focusClose.addEventListener('click', () => app.unfollow());
 
         e.playPause.addEventListener('click', () => app.clock.togglePause());
-        e.speed.addEventListener('click', () => app.clock.cycle());
+        e.goLive.addEventListener('click', () => app.goLive());
         e.slower.addEventListener('click', () => app.clock.slower());
         e.faster.addEventListener('click', () => app.clock.faster());
+        e.speedSlider.max = TIME_SPEEDS.length - 1;
+        e.speedSlider.addEventListener('input', () => app.clock.setSpeed(Number(e.speedSlider.value)));
+        // Give up focus after dragging, so the arrow keys and Space work on the view again
+        e.speedSlider.addEventListener('pointerup', () => e.speedSlider.blur());
 
         e.toggleOrbits.addEventListener('click', () => app.toggleOrbits());
         e.toggleHelp.addEventListener('click', () => this.toggleHelp());
@@ -281,7 +289,11 @@ export class Hud {
         }
 
         if (this.#changed('speed', clock.speedIndex)) {
-            e.speed.textContent = TIME_SPEEDS[clock.speedIndex].label;
+            const { label } = clock.speed;
+            e.speed.textContent = label;
+            e.speedSlider.value = clock.speedIndex;
+            e.speedSlider.setAttribute('aria-valuetext', label);
+            e.speedSlider.style.setProperty('--filled', clock.speedIndex / (TIME_SPEEDS.length - 1));
             e.slower.disabled = clock.isSlowest;
             e.faster.disabled = clock.isFastest;
         }
@@ -303,8 +315,19 @@ export class Hud {
             e.toggleOrbits.setAttribute('aria-pressed', String(app.showOrbits));
         }
 
-        const clockText = formatDuration(clock.elapsed);
-        if (this.#changed('clock', clockText)) e.clock.textContent = clockText;
+        if (this.#changed('live', clock.live)) {
+            e.goLive.classList.toggle('is-live', clock.live);
+            e.goLive.textContent = clock.live ? 'Live' : 'Now';
+            e.goLive.disabled = clock.live;
+        }
+
+        // While paused the date is exact; otherwise it changes about once a second
+        const step = clock.paused ? 1 : clock.speed.seconds;
+        if (this.#changed('date', Math.floor(clock.date / 1000 / Math.min(step, 3600))) | this.#changed('dateStep', step)) {
+            const [main, detail] = formatDate(clock.start, clock.elapsed, step);
+            if (this.#changed('dateMain', main)) e.dateMain.textContent = main;
+            if (this.#changed('dateDetail', detail)) e.dateDetail.textContent = detail;
+        }
 
         if (this.#changed('hovering', app.hovered !== null)) {
             app.renderer.canvas.classList.toggle('over-body', app.hovered !== null);

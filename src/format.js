@@ -7,17 +7,24 @@ const compact = new Intl.NumberFormat('en-US', {
     maximumSignificantDigits: 3
 });
 
+const short = new Intl.NumberFormat('en-US', { notation: 'compact', maximumSignificantDigits: 3 });
+
 // 1234567 -> "1.23 million"
 export function formatNumber(n) {
     return compact.format(n);
 }
 
+// 1234567 -> "1.23M"
+export function formatShort(n) {
+    return short.format(n);
+}
+
 // A length in meters, in the most readable of m, km, AU and light-years
-export function formatLength(m) {
-    if (m >= .1 * LY) return `${formatNumber(m / LY)} ly`;
-    if (m >= .01 * AU) return `${formatNumber(m / AU)} AU`;
-    if (m >= 1e3) return `${formatNumber(m / 1e3)} km`;
-    return `${formatNumber(m)} m`;
+export function formatLength(m, number = formatNumber) {
+    if (m >= .1 * LY) return `${number(m / LY)} ly`;
+    if (m >= .01 * AU) return `${number(m / AU)} AU`;
+    if (m >= 1e3) return `${number(m / 1e3)} km`;
+    return `${number(m)} m`;
 }
 
 export function formatSpeed(metersPerSecond) {
@@ -38,17 +45,38 @@ export function formatSci(n, unit = '') {
 const MINUTE = 60;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
-const YEAR = 365 * DAY;
+const MONTH = 30 * DAY;
+const YEAR = 365.25 * DAY;
 
-// Elapsed simulated time: "12 y 3 d · 04:05:06"
-export function formatDuration(seconds) {
-    let s = Math.max(0, seconds);
-    const years = Math.floor(s / YEAR);
-    s -= years * YEAR;
-    const days = Math.floor(s / DAY);
-    s -= days * DAY;
-    const pad = n => String(Math.floor(n)).padStart(2, '0');
-    return `${formatNumber(years)} y ${days} d · ${pad(s / HOUR)}:${pad(s % HOUR / MINUTE)}:${pad(s % MINUTE)}`;
+const dateFormat = options => new Intl.DateTimeFormat('en-GB', options);
+const DATE = dateFormat({ day: 'numeric', month: 'short', year: 'numeric' });
+const MONTH_ONLY = dateFormat({ month: 'short', year: 'numeric' });
+const YEAR_ONLY = dateFormat({ year: 'numeric' });
+const TIME = dateFormat({ hour: '2-digit', minute: '2-digit', second: '2-digit' });
+const TIME_SHORT = dateFormat({ hour: '2-digit', minute: '2-digit' });
+const relative = new Intl.RelativeTimeFormat('en-US', { numeric: 'auto' });
+
+function formatFromNow(seconds, step) {
+    const days = Math.round(seconds / DAY);
+    if (step < MONTH && days < 60) return relative.format(days, 'day');
+    if (step < YEAR && days < 730) return relative.format(Math.floor(seconds / MONTH), 'month');
+    return relative.format(Math.floor(seconds / YEAR), 'year');
+}
+
+/**
+ * The date `elapsed` seconds after `start` (ms), as a main line and a detail line.
+ * It is only as exact as can be read while `step` simulated seconds pass per real second,
+ * so the text changes about once a second however fast the time runs.
+ */
+export function formatDate(start, elapsed, step = 1) {
+    if (step < DAY) {
+        const date = Math.floor((start / 1000 + elapsed) / step) * step * 1000;
+        if (elapsed < 1e4 * YEAR) return [DATE.format(date), (step < MINUTE ? TIME : TIME_SHORT).format(date)];
+    }
+    const seconds = Math.floor(elapsed / step) * step;
+    if (seconds >= 1e4 * YEAR) return [`${formatShort(seconds / YEAR)} years`, 'from now'];
+    const format = step >= YEAR ? YEAR_ONLY : step >= MONTH ? MONTH_ONLY : DATE;
+    return [format.format(start + seconds * 1000), formatFromNow(seconds, step)];
 }
 
 const SCALE_UNITS = [

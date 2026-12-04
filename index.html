@@ -33,6 +33,7 @@
     <link rel="modulepreload" href="src/render/Starfield.js">
     <link rel="modulepreload" href="src/render/color.js">
     <link rel="modulepreload" href="src/render/labels.js">
+    <link rel="modulepreload" href="src/render/textures.js">
     <link rel="modulepreload" href="src/ui/hud.js">
     <link rel="modulepreload" href="src/ui/input.js">
     <link rel="modulepreload" href="src/universe.js">
@@ -72,19 +73,28 @@
                     <path d="M8 5.6v12.8a1 1 0 0 0 1.5.86l10.2-6.4a1 1 0 0 0 0-1.72L9.5 4.74A1 1 0 0 0 8 5.6z" />
                 </svg>
             </button>
-            <button id="slower" class="icon-btn step-btn" type="button" aria-label="Slower" data-tip="Slower">
-                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="m14.5 17-5-5 5-5" />
-                </svg>
-            </button>
-            <button id="speed" class="speed" type="button" data-tip="Simulated time per second (T)">1 sec / s</button>
-            <button id="faster" class="icon-btn step-btn" type="button" aria-label="Faster" data-tip="Faster">
-                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="m9.5 17 5-5-5-5" />
-                </svg>
-            </button>
+            <div class="date" id="date" title="The date in the simulation">
+                <span id="date-main"></span>
+                <small id="date-detail"></small>
+            </div>
+            <button id="go-live" class="live-btn" type="button" data-tip="Back to now (N)">Now</button>
             <span class="divider" aria-hidden="true"></span>
-            <span id="clock" class="clock" title="Elapsed simulation time">0 y 0 d · 00:00:00</span>
+            <div class="speed">
+                <button id="slower" class="icon-btn" type="button" aria-label="Slower" data-tip="Slower (,)">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="m18 17-5-5 5-5M11 17l-5-5 5-5" />
+                    </svg>
+                </button>
+                <label class="speed-control">
+                    <output id="speed" for="speed-slider">Real time</output>
+                    <input id="speed-slider" type="range" min="0" step="1" value="0" aria-label="Time speed">
+                </label>
+                <button id="faster" class="icon-btn" type="button" aria-label="Faster" data-tip="Faster (.)">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="m6 17 5-5-5-5M13 17l5-5-5-5" />
+                    </svg>
+                </button>
+            </div>
         </div>
 
         <div class="actions glass">
@@ -249,7 +259,8 @@
                     <h3>Time &amp; view</h3>
                     <dl>
                         <dt><kbd>S</kbd></dt><dd>Pause / resume</dd>
-                        <dt><kbd>T</kbd></dt><dd>Next time speed</dd>
+                        <dt><kbd>,</kbd><kbd>.</kbd></dt><dd>Slower / faster</dd>
+                        <dt><kbd>N</kbd></dt><dd>Back to now</dd>
                         <dt><kbd>O</kbd></dt><dd>Show all orbits</dd>
                         <dt><kbd>H</kbd></dt><dd>Show / hide panels</dd>
                         <dt><kbd>?</kbd></dt><dd>This help</dd>

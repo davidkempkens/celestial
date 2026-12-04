@@ -3,9 +3,19 @@ import { TAU } from '../constants.js';
 
 // A body flying in a straight line away from its parent
 export class FlyingBody extends Body {
+    constructor(props) {
+        super(props);
+        this.startDistance = this.distance;
+    }
+
     update(dt) {
         this.distance += this.velocity * dt;
         this.place();
+    }
+
+    seek(seconds) {
+        this.distance = this.startDistance;
+        this.update(seconds);
     }
 
     // The line it has travelled since it left its parent, shown while hovered

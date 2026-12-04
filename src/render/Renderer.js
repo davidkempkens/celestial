@@ -4,7 +4,9 @@
 import { Starfield } from './Starfield.js';
 import { LabelLayout } from './labels.js';
 import { labelColor } from './color.js';
-import { detailLines } from '../describe.js';
+import { Textures } from './textures.js';
+import { detailLines, reachLines } from '../describe.js';
+import { formatLength } from '../format.js';
 import { AU, HOVER_DISTANCE, TAU, deg } from '../constants.js';
 
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
@@ -16,6 +18,7 @@ const MARKER = 1.5;          // px: bodies smaller than this on screen are drawn
 const MARKER_GAP = 4;        // px a body must be from its parent on screen to get a dot
 const LABEL_GAP = 25;        // px a body must be from its parent on screen to get a name label
 const MAX_GLOW = 1e5;        // px: glows bigger than this would cover the whole screen anyway
+const RULER_ANGLE = deg(65); // direction of the lines that show how far structures reach
 const SQRT_PI = Math.sqrt(Math.PI);
 const SPRITE_PAD = 6;        // px around a label's cached picture, room for its shadow
 const MAX_CACHED = 400;      // label pictures and widths kept, the least recently used dropped first
@@ -47,10 +50,14 @@ export class Renderer {
     hovered = null;   // body under the pointer, drawn with details
     pointer = null;   // {x, y} in CSS px, or null
     timeSpeed = 0;    // simulated seconds per real second
+    frameSeconds = 0; // real seconds since the last frame
+    motion = 0;       // real seconds that time has been running, for things that move at their own pace
+    textures = new Textures();
     labels = [];      // labels queued for this frame
     #batch = null;    // shapes being collected by batch(), or null
     #sprites = new Map();   // label pictures: drawing text with a shadow every frame is slow on phones
     #widths = new Map();    // label text -> its width in px
+    #lastSeconds = 0;
     #spriteBudget = 0;      // label pictures that may still be made this frame
 
     constructor(canvas, camera, images = {}, { still = false } = {}) {
@@ -58,6 +65,7 @@ export class Renderer {
         this.ctx = canvas.getContext('2d');
         this.camera = camera;
         this.images = images;
+        this.still = still;
         this.starfield = new Starfield({ still });
         this.glows = new Map();
         this.dpr = 1;
@@ -123,7 +131,9 @@ export class Renderer {
 
     fillCircle(sx, sy, radius, color) {
         if (this.#batch) {
-            this.#batchList('fill', color).push(sx, sy, radius);
+            const list = this.#batch.get(color);
+            if (list) list.push(sx, sy, radius);
+            else this.#batch.set(color, [sx, sy, radius]);
             return;
         }
         const ctx = this.ctx;
@@ -133,26 +143,56 @@ export class Renderer {
         ctx.fill();
     }
 
-    // Stroke part of an unrotated ellipse, from angle `start` to `end`
-    strokeArc(cx, cy, rx, ry, start, end, color, width) {
-        if (this.#batch) {
-            // Widths are rounded so that similar strokes share a group
-            this.#batchList('stroke', color, Math.round(width * 4) / 4).push(cx, cy, rx, ry, start, end);
-            return;
-        }
+    strokeCircle(sx, sy, radius, color, width, alpha) {
         const ctx = this.ctx;
+        ctx.globalAlpha = alpha;
         ctx.strokeStyle = color;
         ctx.lineWidth = width;
         ctx.beginPath();
-        ctx.ellipse(cx, cy, rx, ry, 0, start, end);
+        ctx.arc(sx, sy, radius, 0, TAU);
         ctx.stroke();
+        ctx.globalAlpha = 1;
+    }
+
+    // A round picture of `radius` px around a screen point
+    image(texture, sx, sy, radius, { turn = 0, alpha = 1 } = {}) {
+        const ctx = this.ctx;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(sx, sy);
+        if (turn) ctx.rotate(turn);
+        ctx.drawImage(texture, -radius, -radius, radius * 2, radius * 2);
+        ctx.restore();
+    }
+
+    // The edge of a structure: a circle that glows inward. The glow is a few faint bands, which are
+    // much cheaper to draw than a gradient.
+    bubble(sx, sy, radius, color, strength = 1) {
+        const depth = Math.min(radius * .25, 36);
+        if (!this.camera.isRingOnScreen(sx, sy, radius - depth, radius + 1)) return;
+        for (const band of [depth, depth * .6, depth * .25]) this.strokeCircle(sx, sy, radius - band / 2, color, band, .04 * strength);
+        this.strokeCircle(sx, sy, radius, color, 1.25, .7 * strength);
+    }
+
+    // A dashed line from one screen point to another
+    dashes(x1, y1, x2, y2, color, alpha) {
+        const ctx = this.ctx;
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1;
+        ctx.setLineDash([2, 5]);
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.globalAlpha = 1;
     }
 
     /**
-     * Draw many small things at once: circles and arcs drawn inside `draw()` are grouped by color
-     * and width, and drawn when it returns, strokes first. Each group sets the canvas state once,
-     * and dots up to 1.5 px across become squares of the same area, which look the same and
-     * are much cheaper to draw.
+     * Draw many small things at once: circles drawn inside `draw()` are grouped by color and drawn when
+     * it returns. Each group sets the canvas state once, and dots up to 1.5 px across become squares of
+     * the same area, which look the same and are much cheaper to draw.
      */
     batch(draw) {
         if (this.#batch) {
@@ -163,21 +203,13 @@ export class Renderer {
         try {
             draw();
         } finally {
-            const groups = [...this.#batch.values()];
+            const groups = this.#batch;
             this.#batch = null;
-            for (const group of groups) if (group.kind === 'stroke') this.#strokeGroup(group);
-            for (const group of groups) if (group.kind === 'fill') this.#fillGroup(group);
+            for (const [color, list] of groups) this.#fillGroup(color, list);
         }
     }
 
-    #batchList(kind, color, width = 0) {
-        const key = `${kind} ${color} ${width}`;
-        let group = this.#batch.get(key);
-        if (!group) this.#batch.set(key, group = { kind, color, width, list: [] });
-        return group.list;
-    }
-
-    #fillGroup({ color, list }) {
+    #fillGroup(color, list) {
         const ctx = this.ctx;
         ctx.fillStyle = color;
         for (let i = 0; i < list.length; i += 3) {
@@ -190,17 +222,6 @@ export class Renderer {
                 ctx.arc(sx, sy, r, 0, TAU);
                 ctx.fill();
             }
-        }
-    }
-
-    #strokeGroup({ color, width, list }) {
-        const ctx = this.ctx;
-        ctx.strokeStyle = color;
-        ctx.lineWidth = width;
-        for (let i = 0; i < list.length; i += 6) {
-            ctx.beginPath();
-            ctx.ellipse(list[i], list[i + 1], list[i + 2], list[i + 3], 0, list[i + 4], list[i + 5]);
-            ctx.stroke();
         }
     }
 
@@ -380,6 +401,10 @@ export class Renderer {
         this.hovered = hovered;
         this.pointer = pointer;
         this.timeSpeed = timeSpeed;
+        this.frameSeconds = seconds - this.#lastSeconds;
+        this.#lastSeconds = seconds;
+        if (timeSpeed > 0 && !this.still) this.motion += this.frameSeconds;
+        this.textures.nextFrame();
         this.labels = [];
         this.#spriteBudget = NEW_SPRITES;
 
@@ -471,7 +496,11 @@ export class Renderer {
             if (craft !== hovered && craft.distance * scale > 5) this.details(craft, { rank: rank(craft) });
         }
 
-        for (const structure of structures) this.details(structure, { rank: rank(structure) });
+        for (const structure of structures) this.queueReach(structure, g.sun, rank(structure));
+        // How far away the followed and the hovered body are
+        for (const body of new Set([camera.target, hovered])) {
+            if (body && ['Star', 'Black Hole'].includes(body.type)) this.drawDistance(g.sun, body, body.color);
+        }
         if (g.god !== hovered && g.god.radius * scale < camera.width * 10) this.details(g.god, { rank: rank(g.god) });
 
         if (scale > OORT_FROM && scale <= BELTS_FROM) {
@@ -480,6 +509,35 @@ export class Renderer {
         }
 
         if (hovered) this.details(hovered, { rank: Infinity, backdrop: true });
+    }
+
+    // How far a structure reaches: a dashed line from its center to its edge, with the name and length there.
+    // The lines of nested structures lie on top of each other, like one ruler.
+    queueReach(structure, sun, rank) {
+        const r = structure.radius * this.scale;
+        const sx = this.sx(structure.x);
+        const sy = this.sy(structure.y);
+        const x = sx + r * Math.cos(RULER_ANGLE);
+        const y = sy + r * Math.sin(RULER_ANGLE);
+        if (r > 24 && this.camera.isOnScreen(x, y, 40)) {
+            this.dashes(sx, sy, x, y, structure.color, .45);
+            this.fillCircle(x, y, 2.5, structure.color);
+        }
+        const lines = reachLines(structure);
+        // On the other side of the point where it would leave the screen
+        const left = x + 9 + this.textWidth(lines) > this.camera.width;
+        this.label(lines, left ? x - 9 : x + 9, y + 9, structure.color, { rank, align: left ? 'right' : 'left' });
+        if (structure.distance > 0 || structure.parent.type === 'Black Hole') this.drawDistance(sun, structure, structure.color);
+    }
+
+    // A dashed line between the Sun and a body, with the distance in the middle
+    drawDistance(sun, body, color) {
+        const x1 = this.sx(sun.x), y1 = this.sy(sun.y), x2 = this.sx(body.x), y2 = this.sy(body.y);
+        const length = Math.hypot(x2 - x1, y2 - y1);
+        const midX = (x1 + x2) / 2, midY = (y1 + y2) / 2;
+        if (length < 70 || !this.camera.isOnScreen(x1, y1) || !this.camera.isOnScreen(x2, y2)) return;
+        this.dashes(x1, y1, x2, y2, color, .6);
+        this.label(formatLength(body.distanceTo(sun)), midX + 8, midY, color, { rank: length });
     }
 
     // A body's name and numbers, starting just outside it at the lower right.

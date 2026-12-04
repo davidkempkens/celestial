@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createUniverse } from '../../src/universe.js';
-import { subtitle, stats, detailLines, typeLabel } from '../../src/describe.js';
+import { distanceFromSun, reachLines, subtitle, stats, detailLines, typeLabel } from '../../src/describe.js';
 import { TIME_SPEEDS } from '../../src/clock.js';
 import { AU, C, G, SOLAR_MASS } from '../../src/constants.js';
 
@@ -18,17 +18,12 @@ function seeded(seed = 1) {
     };
 }
 
-const build = () => createUniverse(data, { random: seeded() });
+const build = date => createUniverse(data, { random: seeded(), date });
 const countOf = type => data.filter(entry => entry.type === type).length;
 
-// Every moving thing, including particles and galaxy stars
+// Every moving thing, including galaxy stars
 function everything(universe) {
-    const { blackHoles, god, structures } = universe.groups;
-    return [
-        ...universe.bodies,
-        ...[...blackHoles, god].flatMap(b => b.particles),
-        ...structures.flatMap(s => s.stars)
-    ];
+    return [...universe.bodies, ...universe.groups.structures.flatMap(s => s.stars)];
 }
 
 test('groups match the data', () => {
@@ -95,6 +90,38 @@ test('orbits are periodic and go counterclockwise on screen', () => {
     assert.ok(Math.hypot(earth.x - start.x, earth.y - start.y) < 1e6, 'back where it started after one period');
 });
 
+// Ecliptic longitude of a body in degrees, seen from its parent
+const longitude = body => (360 - Math.atan2(body.y - body.parent.y, body.x - body.parent.x) * 180 / Math.PI) % 360;
+
+function assertLongitudes(universe, expected, tolerance) {
+    for (const [name, degrees] of Object.entries(expected)) {
+        const actual = longitude(universe.get(name));
+        const off = Math.abs((actual - degrees + 540) % 360 - 180);
+        assert.ok(off <= tolerance, `${name}: ${actual}° instead of ${degrees}°`);
+    }
+}
+
+// From NASA JPL Horizons
+const POSITIONS = {
+    '2026-12-04': { Mercury: 196.6, Venus: 96, Earth: 71.5, Mars: 115.8, Jupiter: 136.2, Saturn: 13, Uranus: 63.4, Neptune: 3, Pluto: 304.5 },
+    '2030-06-01': { Mercury: 328.8, Venus: 338.9, Earth: 250.2, Mars: 67.4, Jupiter: 233.8, Saturn: 58.4, Uranus: 78.1, Neptune: 10.8, Pluto: 310.1 }
+};
+
+test('the Moon is where it really is', () => assertLongitudes(build(Date.parse('2026-12-04')), { Moon: 194.6 }, 1));
+
+test('the planets are where they really are', () => {
+    for (const [date, positions] of Object.entries(POSITIONS)) assertLongitudes(build(Date.parse(date)), positions, .5);
+});
+
+test('they get there too when time runs, or jumps', () => {
+    const [from, to] = Object.keys(POSITIONS).map(date => Date.parse(date));
+    const universe = build(from);
+    universe.update((to - from) / 1000);
+    assertLongitudes(universe, Object.values(POSITIONS)[1], .6);
+    universe.seek(0);
+    assertLongitudes(universe, Object.values(POSITIONS)[0], .5);
+});
+
 test('moons move with their planet', () => {
     const universe = build();
     const jupiter = universe.get('Jupiter');
@@ -150,6 +177,12 @@ test('descriptions', () => {
     assert.deepEqual(stats(get('Earth')).map(([label]) => label), ['Diameter', 'Mass', 'Distance', 'Speed']);
     assert.deepEqual(stats(get('Sun')).map(([label]) => label), ['Diameter', 'Mass']);
     assert.equal(detailLines(get('Earth'))[0], 'Earth 🜨 Planet');
+
+    assert.equal(distanceFromSun(get('Proxima Centauri'), get('Sun')), '4.25 ly');
+    assert.equal(distanceFromSun(get('Andromeda'), get('Sun')), '2.5M ly');
+    assert.equal(distanceFromSun(get('Milky Way'), get('Sun')), '', 'the Sun is in it');
+    assert.deepEqual(reachLines(get('Heliosphere')), ['Heliosphere', '120 AU from the Sun']);
+    assert.deepEqual(reachLines(get('Milky Way')), ['Milky Way', '⌀ 200 thousand ly']);
 });
 
 test('asteroids work out their position only when it is read, and get it right', async () => {

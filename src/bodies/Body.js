@@ -15,6 +15,7 @@ export class Body {
         this.symbol = symbol;
         this.distance = distance;  // m from the parent
         this.angle = angle;
+        this.startAngle = angle;
         this.velocity = velocity;  // m/s around the parent
         this.depth = parent ? parent.depth + 1 : 0;
         this.x = 0;
@@ -32,12 +33,23 @@ export class Body {
         return this.radius;
     }
 
+    // m to another body
+    distanceTo(other) {
+        return Math.hypot(this.x - other.x, this.y - other.y);
+    }
+
     // Advance by dt simulated seconds. Parents are updated before their children.
     update(dt) {
         if (this.velocity && this.distance) {
             this.angle = (this.angle - this.velocity / this.distance * dt) % TAU;
         }
         this.place();
+    }
+
+    // Jump to `seconds` of simulated time after the start
+    seek(seconds) {
+        this.angle = this.startAngle;
+        this.update(seconds);
     }
 
     place() {

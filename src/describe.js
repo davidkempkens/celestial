@@ -1,5 +1,5 @@
 // Human-readable descriptions of bodies, shared by the canvas labels and the HUD
-import { formatLength, formatSci, formatSpeed } from './format.js';
+import { formatLength, formatSci, formatShort, formatSpeed } from './format.js';
 
 const TYPE_LABELS = {
     'Dwarf': 'Dwarf planet',
@@ -32,6 +32,12 @@ export function subtitle(body) {
     return parts.filter(Boolean).join(' · ');
 }
 
+// How far a body is from the Sun, in short; empty for structures the Sun is inside of
+export function distanceFromSun(body, sun) {
+    const distance = body.distanceTo(sun);
+    return distance > body.radius ? formatLength(distance, formatShort) : '';
+}
+
 // The numbers worth knowing about a body, as [label, value] pairs
 export function stats(body) {
     const rows = [];
@@ -41,6 +47,12 @@ export function stats(body) {
     if (body.distance > 0) rows.push(['Distance', formatLength(body.distance)]);
     if (body.speed > 0) rows.push(['Speed', formatSpeed(body.speed)]);
     return rows;
+}
+
+// Lines for a structure's edge: its name and how far it reaches
+export function reachLines(structure) {
+    const aroundSun = structure.distance === 0 && (structure.parent.name === 'Sun' || structure.parent.type === 'Root');
+    return [structure.name, aroundSun ? `${formatLength(structure.radius)} from the Sun` : `⌀ ${formatLength(structure.radius * 2)}`];
 }
 
 // Lines for the label next to a hovered body: a title, then its numbers

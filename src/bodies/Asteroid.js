@@ -1,8 +1,8 @@
 import { OrbitingBody } from './OrbitingBody.js';
-import { TAU, deg } from '../constants.js';
+import { TAU } from '../constants.js';
 
 /**
- * A small decorative body: asteroids, particles around black holes and stars in galaxies.
+ * A small decorative body: asteroids and stars in galaxies.
  * It grows when the pointer is near it, but can't be followed.
  *
  * There are thousands of these and most are off screen, so update() only advances the mean
@@ -10,11 +10,6 @@ import { TAU, deg } from '../constants.js';
  * at most once per update.
  */
 export class Asteroid extends OrbitingBody {
-    constructor({ tail = false, ...props }) {
-        super(props);
-        this.tail = tail;
-    }
-
     update(dt) {
         this.meanAnomaly = (this.meanAnomaly + this.orbit.n * dt) % TAU;
         this._stale = true;
@@ -55,15 +50,7 @@ export class Asteroid extends OrbitingBody {
         const sy = view.sy(this.y);
         if (!view.camera.isOnScreen(sx, sy, r * 2 + 1)) return;
         if (view.isNearPointer(sx, sy, r)) r *= 2;
-        if (this.tail) this.drawTail(view, r);
         view.fillCircle(sx, sy, Math.max(r, .6), this.color);
-    }
-
-    // A short streak behind the body along its orbit
-    drawTail(view, width) {
-        const { a, b, c } = this.orbit;
-        const angle = this.angle;
-        view.strokeArc(view.sx(this.parent.x - c), view.sy(this.parent.y), a * view.scale, b * view.scale, angle, angle + deg(10), this.color, Math.max(width, .5));
     }
 }
 
@@ -90,7 +77,7 @@ export class GalaxyStar extends Asteroid {
  * Create `count` asteroids on random orbits around `parent`.
  * Radii are scaled up so the belts stay visible.
  */
-export function asteroidBelt({ count, name, parent, minRadius, maxRadius, minDistance, maxDistance, mass, colors, type = 'Asteroid', tail = false, BodyClass = Asteroid, random = Math.random }) {
+export function asteroidBelt({ count, name, parent, minRadius, maxRadius, minDistance, maxDistance, mass, colors, type = 'Asteroid', BodyClass = Asteroid, random = Math.random }) {
     const between = (min, max) => min + random() * (max - min);
     return Array.from({ length: count }, (_, i) => new BodyClass({
         name: `${i}. ${name}`,
@@ -101,7 +88,6 @@ export function asteroidBelt({ count, name, parent, minRadius, maxRadius, minDis
         apoapsis: between(minDistance, maxDistance),
         angle: random() * TAU,
         mass,
-        color: colors[Math.floor(random() * colors.length)],
-        tail
+        color: colors[Math.floor(random() * colors.length)]
     }));
 }

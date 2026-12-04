@@ -12,7 +12,7 @@ test('starts without errors and draws the sky', async ({ app, page }) => {
     expect(await app.paintedPixels()).toBeGreaterThan(500);
     await expect(page.locator('#scale-label')).toHaveText('0.5 AU');
     await expect(page.locator('#zoom-value')).toHaveText('1.00 × 10⁻⁹');
-    await expect(page.locator('#speed')).toHaveText('1 sec / s');
+    await expect(page.locator('#speed')).toHaveText('Real time');
     await expect(page.locator('#follow-chip')).toHaveText('Solar System');
     await expect(page.locator('#focus-card')).not.toHaveClass(/is-open/);
 });
@@ -138,7 +138,15 @@ test('ways to stop following', async ({ app, page }) => {
 });
 
 test('time controls', async ({ app, page }) => {
-    const clock = page.locator('#clock');
+    const [speed, slider, live] = [page.locator('#speed'), page.locator('#speed-slider'), page.locator('#go-live')];
+
+    // It starts at the current date and time
+    const behind = await app.run(app => Math.abs(Date.now() - app.clock.date));
+    expect(behind).toBeLessThan(1000);
+    await expect(page.locator('#date-main')).toHaveText(await page.evaluate(() =>
+        new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).format()));
+    await expect(live).toHaveText('Live');
+    await expect(live).toBeDisabled();
 
     await page.locator('#play-pause').click();
     expect((await app.state()).paused).toBe(true);
@@ -146,28 +154,52 @@ test('time controls', async ({ app, page }) => {
     const pausedAt = (await app.state()).elapsed;
     await page.waitForTimeout(300);
     expect((await app.state()).elapsed).toBe(pausedAt);
-
     await page.keyboard.press('s');
     expect((await app.state()).paused).toBe(false);
-    await page.waitForTimeout(1100);
-    expect((await app.state()).elapsed).toBeGreaterThan(pausedAt + .9);
-    await expect(clock).not.toHaveText('0 y 0 d · 00:00:00');
 
-    const speed = page.locator('#speed');
     await expect(page.locator('#slower')).toBeDisabled();
     await page.locator('#faster').click();
-    await expect(speed).toHaveText('1 min / s');
+    await expect(speed).toHaveText('1 minute / s');
     await page.locator('#slower').click();
-    await expect(speed).toHaveText('1 sec / s');
-    for (let i = 0; i < 10; i++) await page.locator('#faster').click();
-    await expect(speed).toHaveText('1T years / s');
+    await expect(speed).toHaveText('Real time');
+    await page.keyboard.press('.');
+    await page.keyboard.press('.');
+    await expect(speed).toHaveText('1 hour / s');
+    await page.keyboard.press(',');
+    await expect(speed).toHaveText('1 minute / s');
+    await slider.fill('6');
+    await expect(speed).toHaveText('1 year / s');
+    await slider.fill('10');
+    await expect(speed).toHaveText('1 trillion years / s');
     await expect(page.locator('#faster')).toBeDisabled();
+    await expect(page.locator('#date-main')).toHaveText(/T years$/);
 
-    // T and clicking the speed cycle around
-    await page.keyboard.press('t');
-    await expect(speed).toHaveText('1 sec / s');
-    await speed.click();
-    await expect(speed).toHaveText('1 min / s');
+    // Back to now, with every planet where it is now
+    await expect(live).toHaveText('Now');
+    await live.click();
+    await expect(live).toHaveText('Live');
+    await expect(speed).toHaveText('Real time');
+    expect(await app.run(app => Math.abs(Date.now() - app.clock.date))).toBeLessThan(1000);
+    await page.keyboard.press('.');
+    await page.keyboard.press('n');
+    await expect(live).toHaveText('Live');
+});
+
+test('the date does not flicker at high speeds', async ({ app, page }) => {
+    await app.run(app => app.clock.setSpeed(6));
+    const changes = await page.evaluate(() => new Promise(resolve => {
+        let count = 0;
+        new MutationObserver(() => count++).observe(document.getElementById('date-main'), { childList: true, characterData: true, subtree: true });
+        setTimeout(() => resolve(count), 3000);
+    }));
+    expect(changes).toBeGreaterThan(0);
+    expect(changes).toBeLessThanOrEqual(4);
+});
+
+test('the star list shows how far away the stars are, nearest first', async ({ app, page }) => {
+    const stars = page.locator('#list-stars .nav-item');
+    await expect(stars.first()).toHaveText('Proxima Centauri4.25 ly');
+    await expect(stars.last()).toHaveText('R136a1163K ly');
 });
 
 test('zoom buttons and keys', async ({ app, page }) => {
@@ -494,8 +526,8 @@ test('the fastest time keeps every body in place', async ({ app, page }) => {
     await app.run(app => app.clock.setSpeed(10));
     await page.waitForTimeout(1000);
     const broken = await app.run(app => {
-        const { blackHoles, god, structures } = app.universe.groups;
-        return [...app.universe.bodies, ...[...blackHoles, god].flatMap(b => b.particles), ...structures.flatMap(s => s.stars)]
+        const { structures } = app.universe.groups;
+        return [...app.universe.bodies, ...structures.flatMap(s => s.stars)]
             .filter(body => !Number.isFinite(body.x) || !Number.isFinite(body.y))
             .map(body => body.name);
     });

@@ -14,16 +14,22 @@ const BLUR_TURNS = [1, 3];       // turns per real second at which a trail start
 
 /**
  * A body on a Kepler orbit around its parent: planets, dwarf planets, moons, satellites, asteroids.
- * The periapsis points right on screen; bodies move counterclockwise.
+ * Orbits are seen from the north, so bodies move counterclockwise unless they are retrograde.
+ *
+ * @param {number} props.periapsisAngle Screen angle of the periapsis
+ * @param {number} props.meanAnomaly Where the body starts; without it, at `angle`
+ * @param {number} props.motion Measured mean motion (rad/s), more exact than the one that follows from the masses
  */
 export class OrbitingBody extends Body {
-    constructor({ periapsis, apoapsis, rings = false, ...props }) {
+    constructor({ periapsis, apoapsis, periapsisAngle = 0, retrograde = false, meanAnomaly, motion, rings = false, ...props }) {
         super(props);
         this.orbit = new KeplerOrbit(periapsis, apoapsis, G * (this.parent.mass + this.mass));
+        if (motion) this.orbit.n = motion;
         this.rings = rings;
-        // The screen angle runs opposite to the true anomaly, so bodies go counterclockwise
-        this.meanAnomaly = this.orbit.meanFromTrue(-this.angle);
-        this.update(0);
+        this.periapsisAngle = periapsisAngle;
+        this.spin = retrograde ? 1 : -1;   // which way the screen angle goes
+        this.startAnomaly = meanAnomaly ?? this.orbit.meanFromTrue(this.spin * (this.angle - periapsisAngle));
+        this.seek(0);
     }
 
     get speed() {
@@ -33,16 +39,22 @@ export class OrbitingBody extends Body {
     update(dt) {
         this.meanAnomaly = (this.meanAnomaly + this.orbit.n * dt) % TAU;
         const trueAnomaly = this.orbit.trueFromMean(this.meanAnomaly);
-        this.angle = -trueAnomaly;
+        this.angle = this.periapsisAngle + this.spin * trueAnomaly;
         this.distance = this.orbit.radiusAt(trueAnomaly);
         this.place();
     }
 
-    // Angle of the body on its ellipse as canvas arcs count it: around the center, as if it were a circle.
-    // It shrinks as the body moves, so the trail is at larger angles.
+    seek(seconds) {
+        this.meanAnomaly = this.startAnomaly;
+        this.update(seconds);
+    }
+
+    // Angle of the body on its ellipse as canvas arcs count it: around the center from the periapsis,
+    // as if it were a circle
     get ellipseAngle() {
         const { a, b, c } = this.orbit;
-        const { angle, distance } = this;
+        const { distance } = this;
+        const angle = this.angle - this.periapsisAngle;
         return Math.atan2(distance * Math.sin(angle) / b, (distance * Math.cos(angle) + c) / a);
     }
 
@@ -59,16 +71,16 @@ export class OrbitingBody extends Body {
         const rx = a * view.scale;
         const ry = b * view.scale;
         if (rx < 2 || rx > MAX_ORBIT_PX) return;
-        // The parent sits in the focus to the right of the ellipse's center
-        const cx = view.sx(this.parent.x - c);
-        const cy = view.sy(this.parent.y);
+        // The parent sits in the focus on the periapsis' side of the ellipse's center
+        const cx = view.sx(this.parent.x - c * Math.cos(this.periapsisAngle));
+        const cy = view.sy(this.parent.y - c * Math.sin(this.periapsisAngle));
         if (!view.camera.isRingOnScreen(cx, cy, ry - 1, rx + 1)) return;
 
         const blur = this.trailBlur(view.timeSpeed);
         const mix = (trail, ring) => trail + (ring - trail) * blur;
-        const steps = blur === 1 ? 1 : Math.ceil(Math.min(alpha * TRAIL_STEPS, rx));
+        const steps = blur === 1 ? 1 : Math.ceil(Math.min(alpha * alpha * TRAIL_STEPS, rx));
         const start = this.ellipseAngle;
-        const step = mix(TRAIL_TURN, 1) * TAU / steps;
+        const step = -this.spin * mix(TRAIL_TURN, 1) * TAU / steps;   // backwards along the orbit
         const [wide, thin] = TRAIL_WIDTH;
 
         const ctx = view.ctx;
@@ -78,7 +90,7 @@ export class OrbitingBody extends Body {
             ctx.globalAlpha = alpha * mix(left ** 1.2, RING_ALPHA);
             ctx.lineWidth = mix(thin + (wide - thin) * left, 1);
             ctx.beginPath();
-            ctx.ellipse(cx, cy, rx, ry, 0, start + i * step, start + (i + 1) * step);
+            ctx.ellipse(cx, cy, rx, ry, this.periapsisAngle, start + i * step, start + (i + 1) * step, step < 0);
             ctx.stroke();
         }
         ctx.globalAlpha = 1;

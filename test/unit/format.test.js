@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { formatNumber, formatLength, formatSpeed, formatSci, formatDuration, roundDown125, scaleBar } from '../../src/format.js';
+import { formatNumber, formatLength, formatSpeed, formatSci, formatDate, formatShort, roundDown125, scaleBar } from '../../src/format.js';
+import { TIME_SPEEDS } from '../../src/clock.js';
 import { AU, LY } from '../../src/constants.js';
 
 test('formatNumber uses compact words', () => {
@@ -34,11 +35,34 @@ test('formatSci uses superscript exponents', () => {
     assert.equal(formatSci(5), '5.00 × 10⁰');
 });
 
-test('formatDuration shows years, days and a clock', () => {
-    assert.equal(formatDuration(0), '0 y 0 d · 00:00:00');
-    const seconds = 365 * 86400 + 2 * 86400 + 3 * 3600 + 4 * 60 + 5;
-    assert.equal(formatDuration(seconds), '1 y 2 d · 03:04:05');
-    assert.equal(formatDuration(1e6 * 365 * 86400), '1 million y 0 d · 00:00:00');
+test('formatShort fits where there is little room', () => {
+    assert.equal(formatShort(1234567), '1.23M');
+    assert.equal(formatLength(26700 * LY, formatShort), '26.7K ly');
+});
+
+const DAY = 86400;
+const YEAR = 365.25 * DAY;
+const start = new Date(2026, 11, 4, 10, 58, 30).getTime();   // local time, as it is shown
+
+test('formatDate shows the date, as exactly as the speed allows', () => {
+    assert.deepEqual(formatDate(start, 0), ['4 Dec 2026', '10:58:30']);
+    assert.deepEqual(formatDate(start, 90, 60), ['4 Dec 2026', '11:00']);
+    assert.deepEqual(formatDate(start, 3 * DAY, DAY), ['7 Dec 2026', 'in 3 days']);
+    assert.deepEqual(formatDate(start, 10 * YEAR, YEAR), ['2036', 'in 10 years']);
+    assert.deepEqual(formatDate(start, 5e6 * YEAR, 1e6 * YEAR), ['5M years', 'from now']);
+});
+
+test('the date changes about once a second at every speed, so it does not flicker', () => {
+    for (const { seconds, label } of TIME_SPEEDS) {
+        let changes = 0;
+        let previous = null;
+        for (let frame = 0; frame < 600; frame++) {   // 10 s at 60 frames per second
+            const text = formatDate(start, seconds * (100 + frame / 60), seconds).join(' ');
+            if (previous !== null && text !== previous) changes++;
+            previous = text;
+        }
+        assert.ok(changes <= 11, `${changes} changes in 10 s at ${label}`);
+    }
 });
 
 test('roundDown125 picks 1, 2 or 5 times a power of ten', () => {
