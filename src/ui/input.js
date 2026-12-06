@@ -88,8 +88,9 @@ export class Input {
 
         // While the help is open, only its own shortcut works; the dialog handles Escape
         if (hud.helpOpen && key !== '?') return;
-        // The settings popover closes itself on Escape; other keys go to its controls (arrows move the slider)
-        if (hud.settingsOpen && (key === 'Escape' || (e.target instanceof Element && e.target.closest('#settings')))) return;
+        // A popover (settings, time or zoom panel) closes itself on Escape; other keys go to its controls
+        // (arrows move a slider)
+        if (hud.popoverOpen && (key === 'Escape' || (e.target instanceof Element && e.target.closest('[popover]')))) return;
         // Space on a focused button or other control presses it
         if (key === ' ' && e.target instanceof Element && e.target.closest('button, summary, a, input, select, textarea')) return;
 
@@ -114,6 +115,8 @@ export class Input {
             'z': () => app.steer(() => app.resetZoom()),
             '1': () => app.steer(() => app.setScale(1)),
             'f': () => app.followRandomPlanet(),
+            't': () => hud.toggleTimePanel(),
+            'l': () => hud.toggleZoomPanel(),
             '?': () => hud.toggleHelp(),
             ' ': () => app.skipFlight(),
             'Escape': () => app.steer(() => app.unfollow())

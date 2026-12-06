@@ -5,6 +5,7 @@ import { Renderer } from './render/Renderer.js';
 import { DEFAULT_SCALE, FOLLOW_SIZE, HOVER_DISTANCE } from './constants.js';
 import { DEFAULT_QUALITY, FrameMeter } from './quality.js';
 import { MYR, describeChange } from './evolution.js';
+import { fitScale, timeSuggestions, zoomLevels } from './levels.js';
 
 // Longest wall-clock step, so the simulation doesn't jump after the tab was in the background
 const MAX_FRAME_SECONDS = .1;
@@ -25,6 +26,7 @@ export class App {
     #lastTime = null;
     #seconds = 0;       // wall-clock seconds since start, for the starfield
     #slowUntil = 0;
+    #spot = null;       // the last scale level jumped to that is a point, not a body (zoomLevels)
 
     constructor({ canvas, universe, images, still = false }) {
         this.universe = universe;
@@ -124,6 +126,18 @@ export class App {
         this.camera.skipFlight();
     }
 
+    // Run time at `seconds` simulated seconds per real second, any speed from real time up; a chosen
+    // speed starts time again if it was paused
+    setRate(seconds) {
+        this.clock.setRate(seconds);
+        this.clock.paused = false;
+    }
+
+    // Speeds worth choosing for the followed body, or the Sun (levels.js)
+    timeSuggestions() {
+        return timeSuggestions(this.universe, this.followed, { evolution: this.universe.evolution.enabled });
+    }
+
     // Back to today: the current date and where everything is now
     goLive() {
         this.clock.goLive();
@@ -201,6 +215,37 @@ export class App {
 
     zoom(factor, sx, sy) {
         this.camera.zoom(factor, sx, sy);
+    }
+
+    // Views worth jumping to, for the followed body and along the scale of the universe (levels.js).
+    // A point jumped to (a star and the Sun) stays among them while the view is there, though its body
+    // isn't followed any more.
+    zoomLevels() {
+        const levels = zoomLevels(this.universe, this.followed);
+        const spot = this.#spot;
+        if (!spot) return levels;
+        const { camera } = this;
+        const anchor = camera.flight?.to.anchor;
+        const there = !camera.target && (anchor
+            ? anchor.x === spot.x && anchor.y === spot.y
+            : Math.hypot(camera.x - spot.x, camera.y - spot.y) * camera.scale < 1);
+        if (!there) {
+            this.#spot = null;
+            return levels;
+        }
+        return [...levels, spot].sort((a, b) => b.radius - a.radius);
+    }
+
+    // Jump to one of zoomLevels(): follow its body, or fly to its point, with it fitting into the part
+    // of the screen the HUD leaves free
+    goTo(level) {
+        const scale = fitScale(level.radius, this.camera.free);
+        if (level.target) {
+            this.camera.follow(level.target, scale, { instant: this.still });
+        } else {
+            this.#spot = { ...level, color: level.color ?? this.followed?.color };
+            this.camera.flyTo(level.x, level.y, scale, { instant: this.still });
+        }
     }
 
     setScale(scale) {

@@ -24,9 +24,10 @@ There is no linter or bundler.
   - `bodies/*`: the body classes.
   - `orbit.js`: Kepler math.
   - `camera.js` and `flight.js` (smooth camera moves).
-  - `clock.js`: the simulated date. It starts now and is `live`, following the real time, until time is paused or sped up. `app.goLive()` brings it back, and `universe.seek(seconds)` puts every body where it is at that time.
+  - `clock.js`: the simulated date. It starts now and is `live`, following the real time, until time is paused or sped up. `app.goLive()` brings it back, and `universe.seek(seconds)` puts every body where it is at that time. The speed is `seconds` (simulated per real second), any value from `MIN_RATE` to `MAX_RATE`; `TIME_SPEEDS` are the standard steps that `faster()`/`slower()` go through, and `speedIndex` is the fastest one not above the speed.
   - `quality.js`: the graphics quality setting and the `FrameMeter` behind 'auto'.
   - `describe.js` and `format.js`: text for the HUD and labels.
+  - `levels.js`: what the zoom and time panels suggest. `zoomLevels(universe, focus)` gives views to jump to (a radius to fit into the free part of the screen, and a body to follow or a point), along the universe and for the followed body; `timeSuggestions` gives speeds (an orbit in `SHOW_SECONDS`, light or a probe crossing a distance, a star's life).
   - `stellar.js`: a port of SSE (Hurley, Pols & Tout 2000), the life of a star of any mass (0.1–100 M☉) and metallicity as a `Track`. The same file as in the Gravity project (no semicolons).
   - `evolution.js`: stellar evolution in the universe (see below).
   - `constants.js`.
@@ -103,7 +104,7 @@ Off by default; the settings popover and `E` turn it on (`universe.setEvolution(
 
 ### Coordinates and rendering
 
-- World coordinates are meters with the Sun at the origin. The camera holds a world center `x, y` and a `scale` in px per meter. **World-to-screen conversion is done in JavaScript doubles** (`camera.screenX/Y`, `view.sx/sy`), not with `ctx.scale`, because canvas transforms are float32 and jitter at solar-system distances. Draw bodies in screen pixels.
+- World coordinates are meters with the Sun at the origin. The camera holds a world point `x, y` and a `scale` in px per meter. That point is drawn at the **focus** (`camera.focusX/Y`), which is the middle of the screen, or on a phone the middle of what the HUD leaves free: `Hud` measures the bars and the focus card about every 200 ms and calls `camera.setInsets()`, and the focus glides there (`FOCUS_EASE`). Following nothing, the view stays put while it glides. `camera.free` is the size of that free part, which `fitScale()` in `levels.js` fits views into. Use `focusX/Y`, not `width / 2`, for the place the followed body is drawn. **World-to-screen conversion is done in JavaScript doubles** (`camera.screenX/Y`, `view.sx/sy`), not with `ctx.scale`, because canvas transforms are float32 and jitter at solar-system distances. Draw bodies in screen pixels.
 - Following sets `camera.target` at once, so the HUD switches right away, and starts a `Flight` there (`flight.js`). Far apart views zoom out, across and back in along the van Wijk–Nuij path. A flight measures from whichever end is nearer, so it lands without jitter even light-years away. Once landed, `camera.update()` centers the target every frame. Panning stops following.
 - A flight's length depends on the path (`flightSeconds`), divided by `camera.flightSpeed`. That speed is one of `FLIGHT_SPEEDS` (default `DEFAULT_FLIGHT_SPEED`, 1.5×) and is set by the slider in the settings popover (the gear in the top right, a `popover` element). `Hud` saves it in `localStorage`.
 - **Graphics quality** (`quality.js`, also in the settings popover): 'auto' (default), 'high' or 'low'. Low detail caps the canvas at 1 device pixel per CSS pixel, draws half the background stars, and adds `body.low-detail`, which turns off the HUD's `backdrop-filter` (it is redrawn with every canvas frame, which is costly on phones). On 'auto', `App` feeds frame times to a `FrameMeter`, which switches to low detail for the rest of the visit once the median frame is slower than 26 ms. The e2e fixture sets 'high', since parallel software-rendered pages are slow enough to trip it.
@@ -130,19 +131,20 @@ Off by default; the settings popover and `E` turn it on (`universe.setEvolution(
 ### HUD and input
 
 - The HUD is HTML over the canvas (`index.html`, `style/style.css`, whose design tokens are custom properties at the top). It has a top bar (follow chip, time bar, actions), body lists in two side panels, a focus card for the followed body (stats, plus chips for what orbits it), a scale bar, zoom controls and a `<dialog>` of shortcuts.
-- The time bar shows the date, a button back to now, and the speed as a slider with steps. `formatDate` shows the date only as exactly as it can be read at the current speed, so it changes about once a second and doesn't flicker.
+- The time bar shows the date, a button back to now, and the speed as a slider over log10 of the speed. `formatDate` shows the date only as exactly as it can be read at the current speed, so it changes about once a second and doesn't flicker.
+- Two popovers (`popover` attribute, light dismiss like the settings): the **time panel**, opened from the speed (`T`), has a slider with the standard speeds marked under it and the speeds `timeSuggestions()` gives for the followed body; the **zoom panel**, opened from the zoom (`L`), lists `zoomLevels()` largest first with a row for the view now, plus a zoom slider and reset. A dragged speed slider snaps to a standard speed within `SNAP_PX`; its keys step through the standard speeds. The zoom button shows the name of the level within `LEVEL_MATCH` of the view, or how wide the view is. On a phone, choosing a level or speed closes its panel.
 - `Hud.update()` runs every frame but only touches the DOM when a value changed. It picks up changes made anywhere (panels, canvas, keyboard), so actions only need to change app state.
 - Below 720px wide (the `matchMedia` query in `hud.js`, which must match the CSS breakpoint), the panels become a drawer that starts closed, and choosing a body closes it.
 - `Input` uses Pointer Events, so mouse, touch and pen go through one path: drag to pan, two-finger pinch, click or tap a body to follow it. The wheel zooms toward the cursor and only over the canvas, so the panels can scroll.
 - Keys:
   - `+`/`-` zoom, `a`/`d` zoom ×10
-  - `z` reset zoom, `1` sets 1 px per meter
-  - `,`/`.` slower and faster, `s` pause, `n` back to now
+  - `z` reset zoom, `1` sets 1 px per meter, `l` the zoom panel (scale levels)
+  - `,`/`.` slower and faster, `s` pause, `n` back to now, `t` the time panel
   - `o` orbits, `h` panels, `e` stellar evolution
   - `c` back to the Solar System, `f` random planet
   - `Space` skip a flight, `Esc` skip a flight or stop following, `?` help
 
-  Toggle keys ignore auto-repeat, and while the help dialog is open, only `?` works. Space on a focused control presses it, so the HUD blurs buttons after a pointer click.
+  Toggle keys ignore auto-repeat, and while the help dialog is open, only `?` works. While a popover is open, Esc closes it and keys pressed inside it go to its controls. Space on a focused control presses it, so the HUD blurs buttons after a pointer click.
 
 ### Tests
 

@@ -1,8 +1,11 @@
 // The HTML controls over the canvas. update() runs every frame and only writes to the DOM when a value changed.
-import { TIME_SPEEDS } from '../clock.js';
+import { TIME_SPEEDS, MIN_RATE, MAX_RATE } from '../clock.js';
+import { MIN_SCALE, MAX_SCALE } from '../constants.js';
 import { FLIGHT_SPEEDS, DEFAULT_FLIGHT_SPEED } from '../flight.js';
 import { QUALITIES, DEFAULT_QUALITY } from '../quality.js';
-import { formatDate, formatSci, formatSolar, scaleBar } from '../format.js';
+import { formatDate, formatLength, formatSolar, scaleBar } from '../format.js';
+import { fittedRadius, levelAt } from '../levels.js';
+import { LabelLayout } from '../render/labels.js';
 import { distanceFromSun, lifeText, stats, subtitle } from '../describe.js';
 import { WINDS, DEFAULT_WIND } from '../evolution.js';
 import { phaseName } from '../stellar.js';
@@ -13,6 +16,14 @@ const ZOOM_HOLD_RATE = 4;     // zoom factor per second while + or − is held
 const HOLD_DELAY = 300;       // ms before a press counts as holding
 const STATS_INTERVAL = 250;   // ms between updates of the focus card's numbers
 const TOAST_SECONDS = 4;      // how long news about a star stays
+const SNAP_PX = 6;            // a dragged speed slider this close to a standard speed lands on it
+const THUMB = 18;             // px: width of the thumb of the speed slider in the time panel
+// Which labels of the standard speeds the time panel shows first, when not all fit (1 first)
+const RATE_RANKS = [1, 3, 1, 2, 4, 3, 1, 2, 1, 4, 3, 1, 2];
+const LEVELS_INTERVAL = 1000; // ms between working out the scale levels again (bodies move)
+const LEVEL_MATCH = 1.6;      // the zoom is named after a scale level within this factor of it
+const INSETS_INTERVAL = 200;  // ms between measuring what the HUD covers on a phone
+const INSET_GAP = 8;          // px kept free between the HUD and what the camera fits into view
 // localStorage keys for the settings
 const FLIGHT_SPEED_KEY = 'celestial.flightSpeed';
 const QUALITY_KEY = 'celestial.quality';
@@ -25,6 +36,7 @@ const PHASE_COLORS = ['#ffd86b', '#ffd86b', '#ffb35c', '#ff7a5c', '#ffa86b', '#f
     '#e9eef6', '#e9eef6', '#e9eef6', '#6be4ff', '#7a6a99', '#666'];
 
 const formatMultiplier = speed => `${speed}×`;
+const sameRate = (a, b) => Math.abs(a / b - 1) < 1e-6;
 
 function storage() {
     try {
@@ -50,6 +62,14 @@ export class Hud {
     #draggingAge = false;
     #toastUntil = 0;
     #toastRank = 0;
+    #rateMarks = [];             // the standard speeds under the time panel's slider: { at, rank, seconds, label }
+    #levels = [];                // scale levels for the zoom (levels.js), worked out now and then
+    #levelsAt = -Infinity;
+    #levelsFor;                  // the followed body they are for
+    #levelsShown = '';           // what the zoom panel's list shows, to rebuild it only when that changes
+    #levelRows = [];             // its rows, one per level: { button, size }
+    #here = null;                // the zoom panel's row for the view now
+    #insetsAt = -Infinity;
     panelsHidden = false;
 
     constructor(doc, app) {
@@ -69,7 +89,14 @@ export class Hud {
             goLive: $('go-live'),
             slower: $('slower'),
             speed: $('speed'),
+            speedMenu: $('speed-menu'),
             speedSlider: $('speed-slider'),
+            timePanel: $('time-panel'),
+            timePanelValue: $('time-panel-value'),
+            rateSlider: $('rate-slider'),
+            rateMarks: $('rate-marks'),
+            timeSuggestionsTitle: $('time-suggestions-title'),
+            timeSuggestions: $('time-suggestions'),
             faster: $('faster'),
             toggleOrbits: $('toggle-orbits'),
             toggleHelp: $('toggle-help'),
@@ -102,6 +129,15 @@ export class Hud {
             zoomOut: $('zoom-out'),
             zoomValue: $('zoom-value'),
             zoomIn: $('zoom-in'),
+            zoomPanel: $('zoom-panel'),
+            zoomPanelValue: $('zoom-panel-value'),
+            zoomSlider: $('zoom-slider'),
+            zoomLevels: $('zoom-levels'),
+            zoomReset: $('zoom-reset'),
+            brand: doc.querySelector('.brand'),
+            actions: doc.querySelector('.actions'),
+            zoom: doc.querySelector('.zoom'),
+            scaleBar: doc.querySelector('.scale-bar'),
             scaleLabel: $('scale-label'),
             scaleLine: $('scale-line'),
             focusCard: $('focus-card'),
@@ -150,6 +186,29 @@ export class Hud {
 
     get settingsOpen() {
         return this.el.settings.matches(':popover-open');
+    }
+
+    // Whether one of the popovers is open: settings, time or zoom panel
+    get popoverOpen() {
+        return this.settingsOpen || this.timePanelOpen || this.zoomPanelOpen;
+    }
+
+    get timePanelOpen() {
+        return this.el.timePanel.matches(':popover-open');
+    }
+
+    get zoomPanelOpen() {
+        return this.el.zoomPanel.matches(':popover-open');
+    }
+
+    // The speeds to choose from, under the time bar
+    toggleTimePanel() {
+        this.el.timePanel.togglePopover();
+    }
+
+    // The scale levels to jump to, over the zoom
+    toggleZoomPanel() {
+        this.el.zoomPanel.togglePopover();
     }
 
     // ---- Settings ----
@@ -283,10 +342,30 @@ export class Hud {
         e.goLive.addEventListener('click', () => app.goLive());
         e.slower.addEventListener('click', () => app.clock.slower());
         e.faster.addEventListener('click', () => app.clock.faster());
-        e.speedSlider.max = TIME_SPEEDS.length - 1;
-        e.speedSlider.addEventListener('input', () => app.clock.setSpeed(Number(e.speedSlider.value)));
-        // Give up focus after dragging, so the arrow keys and Space work on the view again
-        e.speedSlider.addEventListener('pointerup', () => e.speedSlider.blur());
+        this.#bindRateSlider(e.speedSlider);
+        this.#bindRateSlider(e.rateSlider);
+        this.#buildRateMarks();
+        e.timePanel.addEventListener('toggle', event => {
+            const open = event.newState === 'open';
+            e.speedMenu.classList.toggle('is-active', open);
+            e.speedMenu.setAttribute('aria-expanded', String(open));
+            if (open) {
+                this.#renderTimeSuggestions();
+                this.#layoutRateMarks();
+            }
+        });
+
+        e.zoomSlider.min = String(Math.log10(MIN_SCALE));
+        e.zoomSlider.max = String(Math.log10(MAX_SCALE));
+        e.zoomSlider.addEventListener('input', () => app.setScale(10 ** Number(e.zoomSlider.value)));
+        e.zoomSlider.addEventListener('pointerup', () => e.zoomSlider.blur());
+        e.zoomReset.addEventListener('click', () => app.steer(() => app.resetZoom()));
+        e.zoomPanel.addEventListener('toggle', event => {
+            const open = event.newState === 'open';
+            e.zoomValue.classList.toggle('is-active', open);
+            e.zoomValue.setAttribute('aria-expanded', String(open));
+            if (open) this.#renderLevels({ fresh: true });
+        });
 
         e.toggleOrbits.addEventListener('click', () => app.toggleOrbits());
         e.toggleHelp.addEventListener('click', () => this.toggleHelp());
@@ -319,7 +398,6 @@ export class Hud {
         e.lifeAge.addEventListener('pointerup', () => e.lifeAge.blur());
         e.lifeChartToggle.addEventListener('click', () => this.setLifeChart(e.lifeChart.hidden));
 
-        e.zoomValue.addEventListener('click', () => app.steer(() => app.resetZoom()));
         this.#bindZoomButton(e.zoomIn, ZOOM_STEP, ZOOM_HOLD_RATE);
         this.#bindZoomButton(e.zoomOut, 1 / ZOOM_STEP, 1 / ZOOM_HOLD_RATE);
 
@@ -358,6 +436,196 @@ export class Hud {
         });
     }
 
+    // ---- Time speeds ----
+
+    // A slider over log10 of the speed, which goes to any speed. Dragged near one of TIME_SPEEDS, it
+    // lands on it; the keys go from one of them to the next.
+    #bindRateSlider(slider) {
+        const { clock } = this.app;
+        let dragging = false;
+        slider.max = String(Math.log10(MAX_RATE));
+        slider.addEventListener('pointerdown', () => { dragging = true; });
+        for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, () => { dragging = false; });
+        const keys = {
+            ArrowRight: () => clock.faster(),
+            ArrowUp: () => clock.faster(),
+            PageUp: () => clock.faster(),
+            ArrowLeft: () => clock.slower(),
+            ArrowDown: () => clock.slower(),
+            PageDown: () => clock.slower(),
+            Home: () => clock.setRate(MIN_RATE),
+            End: () => clock.setRate(MAX_RATE)
+        };
+        slider.addEventListener('keydown', event => {
+            if (!(event.key in keys)) return;
+            event.preventDefault();
+            keys[event.key]();
+        });
+        slider.addEventListener('input', () => {
+            const value = Number(slider.value);
+            const pxPerUnit = (slider.clientWidth - THUMB) / Number(slider.max);
+            const near = dragging && TIME_SPEEDS.find(speed => Math.abs(Math.log10(speed.seconds) - value) * pxPerUnit <= SNAP_PX);
+            clock.setRate(near ? near.seconds : 10 ** value);
+        });
+        // Give up focus after dragging, so the arrow keys and Space work on the view again
+        slider.addEventListener('pointerup', () => slider.blur());
+    }
+
+    // A tick under the time panel's slider for each standard speed, with a label where there is room
+    #buildRateMarks() {
+        const top = Math.log10(MAX_RATE);
+        for (const [i, speed] of TIME_SPEEDS.entries()) {
+            const at = Math.log10(speed.seconds) / top;
+            const tick = el('span', 'mark-tick');
+            tick.style.setProperty('--at', at);
+            const label = el('button', 'mark', speed.short);
+            label.type = 'button';
+            label.tabIndex = -1;   // the slider is what the keyboard moves
+            label.title = speed.label;
+            label.addEventListener('click', () => this.app.clock.setRate(speed.seconds));
+            this.el.rateMarks.append(tick, label);
+            this.#rateMarks.push({ at, rank: RATE_RANKS[i] ?? 4, seconds: speed.seconds, label, tick });
+        }
+    }
+
+    #layoutRateMarks() {
+        const width = this.el.rateMarks.clientWidth;
+        if (!width) return;
+        const layout = new LabelLayout();
+        // The speed time runs at shows its label first
+        const rank = mark => mark.label.classList.contains('is-on') ? 0 : mark.rank;
+        for (const mark of [...this.#rateMarks].sort((a, b) => rank(a) - rank(b))) {
+            const w = mark.label.offsetWidth;
+            const x = THUMB / 2 + mark.at * (width - THUMB);
+            const left = Math.min(Math.max(x - w / 2, 0), width - w);
+            const placed = layout.place({ left, right: left + w, top: 0, bottom: 1 });
+            mark.label.classList.toggle('off', !placed);
+            if (placed) mark.label.style.left = `${left}px`;
+        }
+    }
+
+    // Speeds worth choosing for the followed body (or the Sun), as buttons
+    #renderTimeSuggestions() {
+        const { app, el: e } = this;
+        const focus = app.followed;
+        const list = app.timeSuggestions();
+        e.timeSuggestionsTitle.textContent = !focus ? 'For the Solar System'
+            : focus === app.universe.groups.sun ? 'For the Sun' : `For ${focus.name}`;
+        e.timeSuggestionsTitle.hidden = list.length === 0;
+        e.timeSuggestions.replaceChildren(...list.map(item => {
+            const button = el('button', 'suggestion');
+            button.type = 'button';
+            button.dataset.rate = String(item.rate);
+            button.append(el('span', 'suggestion-name', item.label), el('small', '', item.detail));
+            button.addEventListener('click', () => {
+                app.setRate(item.rate);
+                // On a phone the panel covers what the speed was chosen for
+                if (this.isCompact) e.timePanel.hidePopover();
+            });
+            return button;
+        }));
+        this.#markRate();
+    }
+
+    // Light up the suggestion and the standard speed that time runs at
+    #markRate() {
+        const seconds = this.app.clock.seconds;
+        for (const button of this.el.timeSuggestions.children) button.classList.toggle('is-active', sameRate(Number(button.dataset.rate), seconds));
+        for (const mark of this.#rateMarks) {
+            const on = sameRate(mark.seconds, seconds);
+            mark.label.classList.toggle('is-on', on);
+            mark.tick.classList.toggle('is-on', on);
+        }
+        if (this.timePanelOpen) this.#layoutRateMarks();
+    }
+
+    // ---- Scale levels ----
+
+    // Views worth jumping to (levels.js), worked out again for another followed body, and now and then
+    #scaleLevels() {
+        const now = performance.now();
+        if (this.#levelsFor !== this.app.followed || now - this.#levelsAt > LEVELS_INTERVAL) {
+            this.#levels = this.app.zoomLevels();
+            this.#levelsAt = now;
+            this.#levelsFor = this.app.followed;
+        }
+        return this.#levels;
+    }
+
+    // The levels from the largest down, with a row for the view now where it belongs. The rows are built
+    // again only when the levels or that place change, so a row isn't replaced under the pointer; `fresh`
+    // (when the panel opens) also scrolls the view now into the middle.
+    #renderLevels({ fresh = false } = {}) {
+        const { app, el: e } = this;
+        const levels = this.#scaleLevels();
+        const radius = fittedRadius(app.camera.scale, app.camera.free);
+        const near = levelAt(levels, radius, LEVEL_MATCH);
+        const hereIndex = levels.findIndex(level => level.radius < radius);
+        const key = `${levels.map(level => level.label).join('|')}|${hereIndex}`;
+        if (fresh || key !== this.#levelsShown) {
+            this.#levelsShown = key;
+            const focusColor = app.followed?.color;
+            this.#levelRows = levels.map((level, i) => {
+                const button = el('button', `level${level.own ? ' is-own' : ''}`);
+                button.type = 'button';
+                button.style.setProperty('--c', level.color ?? (level.own ? focusColor : level.target?.color) ?? 'var(--text-muted)');
+                const name = el('span', 'level-name', level.label);
+                if (level.detail) name.append(el('small', '', level.detail));
+                const size = el('span', 'level-size');
+                button.append(el('span', 'dot'), name, size);
+                // The same row is the same level, worked out again since: bodies move
+                button.addEventListener('click', () => {
+                    app.goTo(this.#levels[i] ?? level);
+                    // On a phone the panel would cover the view that was chosen
+                    if (this.isCompact) e.zoomPanel.hidePopover();
+                });
+                return { button, size };
+            });
+            this.#here = el('div', 'level-here');
+            this.#here.append(el('span', 'level-name', 'Here'), el('span', 'level-size'));
+            const rows = this.#levelRows.map(row => row.button);
+            rows.splice(hereIndex < 0 ? rows.length : hereIndex, 0, this.#here);
+            e.zoomLevels.replaceChildren(...rows);
+        }
+        levels.forEach((level, i) => {
+            const { button, size } = this.#levelRows[i];
+            const text = formatLength(2 * level.radius);
+            if (size.textContent !== text) size.textContent = text;
+            button.classList.toggle('is-near', level === near);
+        });
+        const here = formatLength(2 * radius);
+        if (this.#here.lastChild.textContent !== here) this.#here.lastChild.textContent = here;
+        if (fresh) e.zoomLevels.scrollTop = this.#here.offsetTop - (e.zoomLevels.clientHeight - this.#here.offsetHeight) / 2;
+    }
+
+    // The zoom is named after the level it is at, or else by how much it shows
+    #zoomName() {
+        const { camera } = this.app;
+        const radius = fittedRadius(camera.scale, camera.free);
+        return levelAt(this.#scaleLevels(), radius, LEVEL_MATCH)?.label ?? formatLength(2 * radius);
+    }
+
+    // ---- Phone layout ----
+
+    // On a phone the HUD covers much of the screen: the camera keeps the followed body in the middle of
+    // what is left between the bars at the top and the focus card or zoom at the bottom
+    #updateInsets(force = false) {
+        const now = performance.now();
+        if (!force && now - this.#insetsAt < INSETS_INTERVAL) return;
+        this.#insetsAt = now;
+        const { camera } = this.app;
+        if (!this.isCompact) {
+            camera.setInsets();
+            return;
+        }
+        const e = this.el;
+        const rect = node => node.getBoundingClientRect();
+        const top = Math.max(rect(e.brand).bottom, rect(e.actions).bottom, rect(e.time).bottom);
+        const lows = [rect(e.zoom).top, rect(e.scaleBar).top];
+        if (e.focusCard.classList.contains('is-open')) lows.push(rect(e.focusCard).top);
+        camera.setInsets({ top: top + INSET_GAP, bottom: camera.height - Math.min(...lows) + INSET_GAP });
+    }
+
     // ---- Every frame ----
 
     #changed(key, value) {
@@ -370,23 +638,40 @@ export class Hud {
         const { app, el: e } = this;
         const { clock, camera } = app;
 
-        const scaleChanged = this.#changed('scale', camera.scale);
         const layoutChanged = this.#changed('compact', this.isCompact);
+        this.#updateInsets(layoutChanged || this.#shown.followed !== app.followed);
+        const scaleChanged = this.#changed('scale', camera.scale);
         if (scaleChanged || layoutChanged) {
-            e.zoomValue.textContent = formatSci(camera.scale);
             const bar = scaleBar(camera.scale, this.isCompact ? 90 : 130);
             e.scaleLabel.textContent = bar.label;
             e.scaleLine.style.width = `${bar.width}px`;
+            const value = Math.log10(camera.scale);
+            e.zoomSlider.value = String(value);
+            e.zoomSlider.style.setProperty('--filled', (value - Math.log10(MIN_SCALE)) / Math.log10(MAX_SCALE / MIN_SCALE));
         }
+        // Bodies move and the free part of the screen changes, so the name is checked every frame
+        const zoomName = this.#zoomName();
+        if (this.#changed('zoomName', zoomName)) {
+            e.zoomValue.textContent = zoomName;
+            e.zoomValue.setAttribute('aria-label', `Scale levels: ${zoomName}`);
+            e.zoomPanelValue.textContent = zoomName;
+            e.zoomSlider.setAttribute('aria-valuetext', zoomName);
+        }
+        if (this.zoomPanelOpen) this.#renderLevels();
 
-        if (this.#changed('speed', clock.speedIndex)) {
+        if (this.#changed('speed', clock.seconds)) {
             const { label } = clock.speed;
             e.speed.textContent = app.slowMotion ? 'Slow motion' : label;
-            e.speedSlider.value = clock.speedIndex;
-            e.speedSlider.setAttribute('aria-valuetext', label);
-            e.speedSlider.style.setProperty('--filled', clock.speedIndex / (TIME_SPEEDS.length - 1));
+            e.timePanelValue.textContent = label;
+            const value = Math.log10(clock.seconds);
+            for (const slider of [e.speedSlider, e.rateSlider]) {
+                slider.value = String(value);
+                slider.setAttribute('aria-valuetext', label);
+                slider.style.setProperty('--filled', value / Math.log10(MAX_RATE));
+            }
             e.slower.disabled = clock.isSlowest;
             e.faster.disabled = clock.isFastest;
+            this.#markRate();
         }
 
         if (this.#changed('paused', clock.paused)) {
@@ -413,6 +698,7 @@ export class Hud {
             this.doc.body.classList.toggle('evolution-on', evolution.enabled);
             if (app.followed) this.#renderFocus(app.followed);
             this.#refreshLists();
+            if (this.timePanelOpen) this.#renderTimeSuggestions();
         }
         if (this.#changed('slowMotion', app.slowMotion)) {
             e.time.classList.toggle('is-slow', app.slowMotion);
@@ -444,6 +730,7 @@ export class Hud {
         if (this.#changed('followed', app.followed)) {
             this.#statsAt = now;
             this.#renderFocus(app.followed);
+            if (this.timePanelOpen) this.#renderTimeSuggestions();
         } else if (now - this.#statsAt > STATS_INTERVAL) {
             this.#statsAt = now;
             if (app.followed) this.#refreshStats(app.followed);

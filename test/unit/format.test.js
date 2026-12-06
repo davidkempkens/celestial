@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { formatNumber, formatLength, formatSpeed, formatSci, formatDate, formatShort, roundDown125, scaleBar } from '../../src/format.js';
+import { formatNumber, formatLength, formatSpeed, formatSci, formatDate, formatShort, formatRate, roundDown125, scaleBar } from '../../src/format.js';
 import { TIME_SPEEDS } from '../../src/clock.js';
 import { AU, LY } from '../../src/constants.js';
 
@@ -84,4 +84,17 @@ test('scaleBar shows a round length that fits', () => {
         assert.ok(width > .4 * 130 - 1e-9 && width <= 130 + 1e-9, `width ${width} at 1e${exponent}`);
         assert.match(label, /^[\d.,]+( \w+)? (m|km|AU|ly)$/);
     }
+});
+
+test('formatRate says how fast time runs, in the largest unit that is at least one', () => {
+    assert.equal(formatRate(1), 'Real time');
+    assert.equal(formatRate(50), '50× real time');
+    assert.equal(formatRate(60), '1 minute / s');
+    assert.equal(formatRate(15300), '4.25 hours / s');
+    assert.equal(formatRate(36.5 * 86400), '36.5 days / s');
+    assert.equal(formatRate(1.19 * 365.25 * 86400), '1.19 years / s');
+    assert.equal(formatRate(2300 * 365.25 * 86400), '2.3 thousand years / s');
+    // The standard speeds read the same as their labels, but for weeks and months, which it counts in days
+    for (const speed of TIME_SPEEDS.filter(speed => !/week|month/.test(speed.label))) assert.equal(formatRate(speed.seconds), speed.label);
+    assert.equal(formatRate(7 * 86400), '7 days / s');
 });

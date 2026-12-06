@@ -16,6 +16,18 @@
 ![Snapshot of Stop Button](img/stop.png)
 ![Snapshot of Time HUD](img/hud.png)
 
+#### Jump between scales and speeds
+
+The zoom names the scale you are looking at. Open it (or press `L`) for scale levels to jump to, from the
+followed body up close, out to its moons and along its orbit, to where it sits in the universe: the
+planets, the nearest stars, the Milky Way, the observable universe. The speed opens the time panel (or
+press `T`): a slider for any speed from real time to a trillion years a second, which lands on the
+standard speeds as you drag it, and speeds that fit the followed body, such as one of its years or one
+orbit of its quickest moon in ten seconds, or the light from a star on its way to us.
+
+On a phone the followed body stays in the middle of the part of the screen that the bars and its card
+leave free.
+
 #### Explore all moons of each planet in the solar system
 
 ![Snapshot of Jupiter](img/jupiter.png)

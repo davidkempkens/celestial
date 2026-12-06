@@ -103,6 +103,18 @@ export function formatDate(start, elapsed, step = 1) {
     return [format.format(start + seconds * 1000), formatFromNow(seconds, step)];
 }
 
+// Simulated seconds per real second, as a speed: 15300 -> "4.25 hours / s"
+export function formatRate(seconds) {
+    if (seconds <= 1.0005) return 'Real time';
+    if (seconds < MINUTE) return `${plain.format(seconds)}× real time`;
+    const [count, unit] = seconds < HOUR ? [seconds / MINUTE, 'minute']
+        : seconds < DAY ? [seconds / HOUR, 'hour']
+        : seconds < YEAR ? [seconds / DAY, 'day']
+        : [seconds / YEAR, 'year'];
+    const number = unit === 'year' ? formatNumber(count) : plain.format(count);
+    return `${number} ${unit}${number === '1' ? '' : 's'} / s`;
+}
+
 const SCALE_UNITS = [
     { unit: 'ly', meters: LY, from: .1 * LY },
     { unit: 'AU', meters: AU, from: .01 * AU },

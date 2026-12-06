@@ -458,48 +458,92 @@ body.low-detail .help::backdrop {
 
 .speed-control {
     display: grid;
-    gap: 3px;
+    gap: 1px;
     width: 148px;
+}
+
+/* The speed, which opens the time panel */
+.speed-menu {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-width: 0;
+    height: 18px;
+    padding: 0 4px 0 8px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
     cursor: pointer;
+    transition: background-color .15s;
+}
+
+.speed-menu:hover,
+.speed-menu.is-active {
+    background: var(--surface-hover);
+}
+
+.speed-menu .chevron {
+    width: 12px;
+    height: 12px;
+    color: var(--text-muted);
+    transition: transform .15s var(--ease);
+}
+
+.speed-menu.is-active .chevron {
+    transform: rotate(180deg);
 }
 
 .speed-control output {
-    color: var(--text);
+    overflow: hidden;
     font-size: 12px;
     font-weight: 600;
     line-height: 1.2;
-    text-align: center;
+    text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-.speed-control input {
+/* Sliders of the time bar and the time and zoom panels: --filled (0 to 1) colors the track up to the thumb */
+.speed-control input,
+.panel input[type="range"] {
+    --thumb: 14px;
     appearance: none;
     width: 100%;
     height: 12px;
     margin: 0;
-    background: linear-gradient(var(--accent) 0 0) left center / calc(7px + var(--filled, 0) * (100% - 14px)) 4px no-repeat,
+    background: linear-gradient(var(--accent) 0 0) left center / calc(var(--thumb) / 2 + var(--filled, 0) * (100% - var(--thumb))) 4px no-repeat,
         linear-gradient(var(--surface-active) 0 0) center / 100% 4px no-repeat;
     border-radius: 2px;
     cursor: pointer;
 }
 
-.speed-control input::-webkit-slider-thumb {
+.speed-control input::-webkit-slider-thumb,
+.panel input[type="range"]::-webkit-slider-thumb {
     appearance: none;
-    width: 14px;
-    height: 14px;
+    width: var(--thumb);
+    height: var(--thumb);
     border: 0;
     border-radius: 50%;
     background: var(--text);
     box-shadow: 0 1px 4px rgba(0, 0, 0, .5);
 }
 
-.speed-control input::-moz-range-thumb {
-    width: 14px;
-    height: 14px;
+.speed-control input::-moz-range-thumb,
+.panel input[type="range"]::-moz-range-thumb {
+    width: var(--thumb);
+    height: var(--thumb);
     border: 0;
     border-radius: 50%;
     background: var(--text);
     box-shadow: 0 1px 4px rgba(0, 0, 0, .5);
+}
+
+/* The thumb's width is also THUMB in hud.js, which places the marks under the time panel's slider */
+.panel input[type="range"] {
+    --thumb: 18px;
+    height: 22px;
 }
 
 @keyframes pulse {
@@ -512,6 +556,300 @@ body.low-detail .help::backdrop {
 
 .actions {
     justify-self: end;
+}
+
+/* ---------- Time and zoom panels (popovers) ---------- */
+
+.panel {
+    position: fixed;
+    width: 340px;
+    max-width: calc(100% - 2 * var(--edge));
+    margin: 0;
+    padding: 14px 16px 16px;
+    border-radius: var(--radius-lg);
+    background: rgba(13, 19, 31, .88);
+    color: var(--text);
+    font-size: 13px;
+}
+
+.panel:popover-open {
+    animation: pop .18s var(--ease);
+}
+
+body.low-detail .panel {
+    background: var(--surface-solid);
+}
+
+.panel-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    margin-bottom: 8px;
+}
+
+.panel h2,
+.panel h3 {
+    margin: 0;
+    color: var(--text-faint);
+    font-size: 10.5px;
+    font-weight: 650;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+}
+
+.panel-head output {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--accent);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.panel h3 {
+    margin: 16px 0 8px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+}
+
+/* Below the time bar, in the middle */
+.time-panel {
+    inset: var(--panel-top) 0 auto;
+    margin-inline: auto;
+    max-height: calc(100% - var(--panel-top) - var(--edge-bottom));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+/* The standard speeds under the slider: a tick for each, a label where there is room */
+.marks {
+    position: relative;
+    height: 22px;
+}
+
+.mark-tick {
+    position: absolute;
+    top: 0;
+    left: calc(9px + var(--at) * (100% - 18px));
+    width: 1px;
+    height: 4px;
+    background: var(--border-strong);
+}
+
+.mark-tick.is-on {
+    background: var(--accent);
+}
+
+.mark {
+    position: absolute;
+    top: 5px;
+    padding: 1px 3px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--text-faint);
+    font: 500 10.5px/1.2 var(--font-sans);
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color .15s;
+}
+
+.mark:hover,
+.mark.is-on {
+    color: var(--accent);
+}
+
+.mark.off {
+    visibility: hidden;
+}
+
+/* Speeds worth choosing for the followed body */
+.suggestions {
+    display: grid;
+    gap: 4px;
+}
+
+.suggestion {
+    display: grid;
+    gap: 2px;
+    padding: 7px 10px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, .03);
+    color: var(--text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color .15s, border-color .15s;
+}
+
+.suggestion:hover {
+    background: var(--surface-hover);
+    border-color: var(--border-strong);
+}
+
+.suggestion.is-active {
+    border-color: rgba(140, 200, 255, .45);
+    background: var(--accent-soft);
+}
+
+.suggestion-name {
+    font-weight: 600;
+}
+
+.suggestion small {
+    color: var(--text-muted);
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Above the zoom, in the bottom right; the levels scroll */
+.zoom-panel {
+    inset: auto var(--edge-right) var(--panel-bottom) auto;
+    display: none;
+    width: 320px;
+    max-height: min(560px, calc(100% - var(--panel-top) - var(--panel-bottom)));
+}
+
+.zoom-panel:popover-open {
+    display: flex;
+    flex-direction: column;
+}
+
+.zoom-panel .levels {
+    position: relative;   /* the offsetParent of its rows, for scrolling to the view now */
+    flex: 1 1 auto;
+    min-height: 0;
+    margin: 10px -8px 0;
+    padding: 0 4px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+}
+
+.level,
+.level-here {
+    display: grid;
+    grid-template-columns: 8px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 6px 8px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text-muted);
+    font: inherit;
+    text-align: left;
+}
+
+.level {
+    cursor: pointer;
+    transition: background-color .15s, color .15s;
+}
+
+.level:hover {
+    background: var(--surface-hover);
+    color: var(--text);
+}
+
+/* Levels along the scale of the universe get a faint dot; those of the followed body its color */
+.level .dot {
+    width: 6px;
+    height: 6px;
+    justify-self: center;
+    opacity: .55;
+}
+
+.level.is-own {
+    color: var(--text);
+}
+
+.level.is-own .dot {
+    width: 8px;
+    height: 8px;
+    opacity: 1;
+}
+
+.level.is-near {
+    background: var(--accent-soft);
+    color: var(--accent);
+}
+
+/* Long names wrap: "Proxima Centauri out to Proxima Centauri b" */
+.level-name {
+    display: grid;
+    min-width: 0;
+    font-weight: 550;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.level-name small {
+    color: var(--text-faint);
+    font-size: 11px;
+    font-weight: 500;
+}
+
+.level-size {
+    color: var(--text-faint);
+    font: 500 12px/1 var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* Where the view is now, between the levels larger and smaller than it */
+.level-here {
+    position: relative;
+    padding-block: 4px;
+    color: var(--accent);
+    font-size: 11.5px;
+}
+
+.level-here::before {
+    content: "";
+    grid-column: 1;
+    justify-self: center;
+    width: 0;
+    height: 0;
+    border: 4px solid transparent;
+    border-left: 6px solid var(--accent);
+    border-right: 0;
+}
+
+.level-here .level-name {
+    grid-column: 2;
+    font-weight: 650;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+}
+
+.level-here .level-size {
+    color: var(--accent);
+}
+
+.panel-btn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    margin-top: 10px;
+    padding: 6px 8px 6px 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, .03);
+    color: var(--text-muted);
+    font: 550 12.5px/1.2 var(--font-sans);
+    cursor: pointer;
+    transition: background-color .15s, color .15s;
+}
+
+.panel-btn:hover {
+    background: var(--surface-hover);
+    color: var(--text);
 }
 
 /* ---------- Settings popover ---------- */
@@ -1313,20 +1651,24 @@ body.hud-hidden .focus-card {
 
 .zoom-value {
     min-width: 96px;
+    max-width: 190px;
     height: var(--btn);
-    padding: 0 6px;
+    overflow: hidden;
+    padding: 0 10px;
+    text-overflow: ellipsis;
     border: 0;
     border-radius: 999px;
     background: transparent;
     color: var(--text-muted);
-    font: 500 12px/1 var(--font-mono);
+    font: 550 12.5px/1 var(--font-sans);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
     cursor: pointer;
     transition: background-color .15s, color .15s;
 }
 
-.zoom-value:hover {
+.zoom-value:hover,
+.zoom-value.is-active {
     background: var(--surface-hover);
     color: var(--text);
 }
@@ -1498,20 +1840,38 @@ kbd {
         width: auto;
         gap: 0;
         padding: 0 4px;
+        justify-items: center;
+    }
+
+    .speed-menu {
+        height: 24px;
+        padding: 0 6px 0 12px;
     }
 
     .speed-control input {
+        --thumb: 20px;
         height: 26px;
     }
 
-    .speed-control input::-webkit-slider-thumb {
-        width: 20px;
-        height: 20px;
+    .panel input[type="range"] {
+        height: 28px;
     }
 
-    .speed-control input::-moz-range-thumb {
-        width: 20px;
-        height: 20px;
+    /* Under the time bar, over the top of the screen; the zoom panel rises from the bottom */
+    .time-panel {
+        max-height: calc(100% - var(--panel-top) - var(--panel-bottom));
+    }
+
+    .zoom-panel {
+        left: var(--edge-left);
+        width: auto;
+        max-width: none;
+        max-height: min(60vh, calc(100% - var(--panel-top) - var(--panel-bottom)));
+    }
+
+    .level,
+    .level-here {
+        min-height: 40px;
     }
 
     .side-panel {
@@ -1580,7 +1940,8 @@ kbd {
 
     .zoom-value {
         min-width: 80px;
-        font-size: 11px;
+        max-width: 150px;
+        font-size: 12px;
     }
 
     .help-grid {

@@ -60,3 +60,30 @@ test('back to now', () => {
     clock.goLive();
     assert.deepEqual([clock.live, clock.paused, clock.speedIndex, clock.date], [true, false, 0, time.now]);
 });
+
+test('any speed in between, and from there faster and slower go to the next standard speed', () => {
+    const { clock } = clockAt();
+    clock.setRate(5 * 3600);
+    assert.equal(clock.seconds, 5 * 3600);
+    assert.equal(clock.speedIndex, 2);                     // 1 hour / s is the step below
+    assert.equal(clock.speed.label, '5 hours / s');
+    assert.ok(!clock.live);
+    clock.faster();
+    assert.equal(clock.speed, TIME_SPEEDS[3]);             // 1 day / s
+    clock.setRate(5 * 3600);
+    clock.slower();
+    assert.equal(clock.speed, TIME_SPEEDS[2]);
+    // Clamped to the slowest and fastest speed
+    clock.setRate(.1);
+    assert.ok(clock.isSlowest);
+    clock.setRate(1e30);
+    assert.ok(clock.isFastest);
+    assert.equal(clock.speed, TIME_SPEEDS.at(-1));
+});
+
+test('a speed that is a standard one, give or take rounding, is that one', () => {
+    const { clock } = clockAt();
+    clock.setRate(10 ** Math.log10(TIME_SPEEDS[6].seconds));
+    assert.equal(clock.speed, TIME_SPEEDS[6]);
+    assert.equal(clock.speedIndex, 6);
+});

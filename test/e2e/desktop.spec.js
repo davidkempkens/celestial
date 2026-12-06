@@ -11,7 +11,7 @@ const near = (actual, expected, tolerance = 1) => Math.abs(actual - expected) <=
 test('starts without errors and draws the sky', async ({ app, page }) => {
     expect(await app.paintedPixels()).toBeGreaterThan(500);
     await expect(page.locator('#scale-label')).toHaveText('0.5 AU');
-    await expect(page.locator('#zoom-value')).toHaveText('1.00 × 10⁻⁹');
+    await expect(page.locator('#zoom-value')).toHaveText('Inner planets');
     await expect(page.locator('#speed')).toHaveText('Real time');
     await expect(page.locator('#follow-chip')).toHaveText('Solar System');
     await expect(page.locator('#focus-card')).not.toHaveClass(/is-open/);
@@ -167,9 +167,15 @@ test('time controls', async ({ app, page }) => {
     await expect(speed).toHaveText('1 hour / s');
     await page.keyboard.press(',');
     await expect(speed).toHaveText('1 minute / s');
-    await slider.fill('6');
-    await expect(speed).toHaveText('1 year / s');
-    await slider.fill('12');
+    // The slider goes to any speed, and its keys from one standard speed to the next
+    await slider.fill(Math.log10(3 * 3600).toFixed(4));
+    await expect(speed).toHaveText('3 hours / s');
+    await slider.focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(speed).toHaveText('1 day / s');
+    await page.keyboard.press('ArrowLeft');
+    await expect(speed).toHaveText('1 hour / s');
+    await page.keyboard.press('End');
     await expect(speed).toHaveText('1 trillion years / s');
     await expect(page.locator('#faster')).toBeDisabled();
     await expect(page.locator('#date-main')).toHaveText(/T years$/);
@@ -196,6 +202,96 @@ test('the date does not flicker at high speeds', async ({ app, page }) => {
     expect(changes).toBeLessThanOrEqual(4);
 });
 
+test('the time panel suggests speeds for the followed body, and its slider lands on standard speeds', async ({ app, page }) => {
+    const panel = page.locator('#time-panel');
+    await page.locator('#speed-menu').click();
+    await expect(panel).toBeVisible();
+    await expect(page.locator('#speed-menu')).toHaveAttribute('aria-expanded', 'true');
+    // Without a followed body, for the Solar System: the planets' years
+    await expect(page.locator('#time-suggestions-title')).toHaveText('For the Solar System');
+    await expect(page.locator('#time-suggestions .suggestion', { hasText: 'A year on Earth' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(panel).toBeHidden();
+
+    await page.locator('.nav-item', { hasText: 'Jupiter' }).click();
+    await page.keyboard.press('t');
+    await expect(panel).toBeVisible();
+    await expect(page.locator('#time-suggestions-title')).toHaveText('For Jupiter');
+    const year = page.locator('#time-suggestions .suggestion', { hasText: 'A year on Jupiter' });
+    await expect(year).toContainText('in 10 s · 1.19 years / s');
+    // Paused, a suggested speed starts time again
+    await app.run(app => { app.clock.paused = true; });
+    await year.click();
+    const rate = await app.run(app => ({ seconds: app.clock.seconds, period: app.followed.orbit.period, paused: app.clock.paused }));
+    expect(rate.seconds).toBeCloseTo(rate.period / 10, 0);
+    expect(rate.paused).toBe(false);
+    await expect(page.locator('#speed')).toHaveText('1.19 years / s');
+    await expect(year).toHaveClass(/is-active/);
+
+    // Dragged near a standard speed, the slider lands on it exactly; the labels under it set one too
+    const slider = page.locator('#rate-slider');
+    const box = await slider.boundingBox();
+    const max = Number(await slider.getAttribute('max'));
+    const xOf = seconds => box.x + 9 + Math.log10(seconds) / max * (box.width - 18);
+    const day = 86400;
+    const y = box.y + box.height / 2;
+    await page.mouse.move(xOf(rate.seconds), y);
+    await page.mouse.down();
+    await page.mouse.move(xOf(day) + 3, y, { steps: 4 });
+    await page.mouse.up();
+    expect(await app.run(app => app.clock.seconds)).toBe(day);
+    await expect(page.locator('#time-panel-value')).toHaveText('1 day / s');
+    await page.locator('#rate-marks .mark', { hasText: '1 Myr' }).click();
+    await expect(page.locator('#speed')).toHaveText('1 million years / s');
+    await expect(page.locator('#rate-marks .mark', { hasText: '1 Myr' })).toHaveClass(/is-on/);
+});
+
+test('the zoom panel jumps to scale levels around the followed body', async ({ app, page }) => {
+    await page.locator('.nav-item', { hasText: 'Jupiter' }).click();
+    await app.settle();
+    const panel = page.locator('#zoom-panel');
+    await page.keyboard.press('l');
+    await expect(panel).toBeVisible();
+    await expect(page.locator('#zoom-value')).toHaveAttribute('aria-expanded', 'true');
+    // From the largest to the smallest, with the view now among them
+    const sizes = await page.locator('#zoom-levels .level').evaluateAll(rows => rows.map(row => row.textContent));
+    expect(sizes.some(text => text.startsWith('Milky Way'))).toBe(true);
+    expect(sizes.at(-1)).toMatch(/^Jupiter up close/);
+    await expect(page.locator('#zoom-levels .level-here')).toHaveCount(1);
+    await expect(page.locator('#zoom-levels .level.is-own')).not.toHaveCount(0);
+
+    await page.locator('#zoom-levels .level', { hasText: 'Jupiter out to Io' }).click();
+    await app.settle();
+    await expect(page.locator('#zoom-value')).toHaveText('Jupiter out to Io');
+    const fit = await app.run(app => {
+        const io = app.universe.get('Io');
+        const reach = io.orbit.a + io.orbit.c;
+        return { followed: app.followed.name, shown: .9 * Math.min(app.camera.width, app.camera.height) / 2 / app.camera.scale / reach };
+    });
+    expect(fit.followed).toBe('Jupiter');
+    expect(fit.shown).toBeCloseTo(1.1, 2);
+
+    // A level of another body follows it
+    await page.locator('#zoom-levels .level', { hasText: /^Milky Way/ }).click();
+    await app.settle();
+    expect((await app.state()).followed).toBe('Milky Way');
+    await expect(page.locator('#zoom-value')).toHaveText('All of Milky Way');
+
+    // A point between a far star and the Sun keeps its name while the view stays there
+    await page.locator('.nav-item', { hasText: 'Proxima Centauri' }).click();
+    await expect(panel).toBeHidden();
+    await app.settle();
+    await page.keyboard.press('l');
+    await page.locator('#zoom-levels .level', { hasText: 'Proxima Centauri and the Sun' }).click();
+    await app.settle();
+    expect((await app.state()).followed).toBe(null);
+    await expect(page.locator('#zoom-value')).toHaveText('Proxima Centauri and the Sun');
+
+    // The slider zooms anywhere from the smallest to the largest scale
+    await page.locator('#zoom-slider').fill('-3');
+    expect((await app.state()).scale).toBeCloseTo(1e-3, 8);
+});
+
 test('the star list shows how far away the stars are, nearest first', async ({ app, page }) => {
     const stars = page.locator('#list-stars .nav-item');
     await expect(stars.first()).toHaveText('Proxima Centauri4.25 ly');
@@ -210,8 +306,13 @@ test('zoom buttons and keys', async ({ app, page }) => {
     await page.locator('#zoom-out').click();
     await page.locator('#zoom-out').click();
     expect(await scale()).toBeCloseTo(DEFAULT_SCALE / 2, 20);
+    // The zoom opens its panel, which can reset it
     await page.locator('#zoom-value').click();
+    await expect(page.locator('#zoom-panel')).toBeVisible();
+    await page.locator('#zoom-reset').click();
     expect(await scale()).toBe(DEFAULT_SCALE);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#zoom-panel')).toBeHidden();
 
     await page.keyboard.press('d');
     expect(await scale()).toBeCloseTo(10 * DEFAULT_SCALE, 20);
@@ -232,7 +333,8 @@ test('zoom buttons and keys', async ({ app, page }) => {
     await page.keyboard.press('d');
     await app.frames(1);
     await expect(page.locator('#scale-label')).toHaveText('0.05 AU');
-    await expect(page.locator('#zoom-value')).toHaveText('1.00 × 10⁻⁸');
+    // Away from any scale level, the zoom says how wide the view is
+    await expect(page.locator('#zoom-value')).toHaveText('0.541 AU');
 });
 
 test('holding a zoom button keeps zooming', async ({ app, page }) => {
@@ -400,7 +502,7 @@ test('with reduced motion the camera goes there at once', async ({ browser }) =>
 test('dragging pans and stops following', async ({ app, page }) => {
     await page.locator('.nav-item', { hasText: 'Mars' }).click();
     await app.settle();
-    await page.locator('#zoom-value').click();
+    await page.keyboard.press('z');
     // Paused, so Mars doesn't move the camera while we measure
     await page.keyboard.press('s');
     await app.frames(1);

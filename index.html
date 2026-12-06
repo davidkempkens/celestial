@@ -28,6 +28,7 @@
     <link rel="modulepreload" href="src/evolution.js">
     <link rel="modulepreload" href="src/flight.js">
     <link rel="modulepreload" href="src/format.js">
+    <link rel="modulepreload" href="src/levels.js">
     <link rel="modulepreload" href="src/orbit.js">
     <link rel="modulepreload" href="src/quality.js">
     <link rel="modulepreload" href="src/render/Renderer.js">
@@ -88,10 +89,15 @@
                         <path d="m18 17-5-5 5-5M11 17l-5-5 5-5" />
                     </svg>
                 </button>
-                <label class="speed-control">
-                    <output id="speed" for="speed-slider">Real time</output>
-                    <input id="speed-slider" type="range" min="0" step="1" value="0" aria-label="Time speed">
-                </label>
+                <div class="speed-control">
+                    <button id="speed-menu" class="speed-menu" type="button" popovertarget="time-panel" aria-controls="time-panel" aria-expanded="false" data-tip="Speeds to choose from (T)">
+                        <output id="speed">Real time</output>
+                        <svg class="icon chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="m7 10 5 5 5-5" />
+                        </svg>
+                    </button>
+                    <input id="speed-slider" type="range" min="0" step="any" value="0" aria-label="Time speed">
+                </div>
                 <button id="faster" class="icon-btn" type="button" aria-label="Faster" data-tip="Faster (.)">
                     <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="m6 17 5-5-5-5M13 17l5-5-5-5" />
@@ -128,6 +134,20 @@
             </button>
         </div>
     </header>
+
+    <!-- TIME SPEEDS: opened from the speed in the time bar -->
+    <div class="panel time-panel glass" id="time-panel" popover aria-labelledby="time-panel-title">
+        <div class="panel-head">
+            <h2 id="time-panel-title">Time speed</h2>
+            <output id="time-panel-value" for="rate-slider"></output>
+        </div>
+        <div class="marked">
+            <input id="rate-slider" type="range" min="0" step="any" value="0" aria-label="Time speed">
+            <div class="marks" id="rate-marks" aria-hidden="true"></div>
+        </div>
+        <h3 class="panel-sub" id="time-suggestions-title"></h3>
+        <div class="suggestions" id="time-suggestions"></div>
+    </div>
 
     <!-- SETTINGS: opened from the gear in the top right -->
     <div class="settings glass" id="settings" popover aria-labelledby="settings-title">
@@ -263,12 +283,23 @@
                 <path d="M6 12h12" />
             </svg>
         </button>
-        <button id="zoom-value" class="zoom-value" type="button" aria-label="Reset zoom" data-tip="Reset zoom (Z)" data-tip-pos="top">1.00 × 10⁻⁹</button>
+        <button id="zoom-value" class="zoom-value" type="button" popovertarget="zoom-panel" aria-controls="zoom-panel" aria-expanded="false" data-tip="Scale levels to jump to (L)" data-tip-pos="top"></button>
         <button id="zoom-in" class="icon-btn" type="button" aria-label="Zoom in" data-tip="Zoom in (+)" data-tip-pos="top" data-tip-align="end">
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
                 <path d="M12 6v12M6 12h12" />
             </svg>
         </button>
+    </div>
+
+    <!-- SCALE LEVELS: opened from the zoom; views worth jumping to, around where the view is now -->
+    <div class="panel zoom-panel glass" id="zoom-panel" popover aria-labelledby="zoom-panel-title">
+        <div class="panel-head">
+            <h2 id="zoom-panel-title">Scale</h2>
+            <output id="zoom-panel-value" for="zoom-slider"></output>
+        </div>
+        <input id="zoom-slider" type="range" step="0.1" aria-label="Zoom">
+        <div class="levels" id="zoom-levels"></div>
+        <button id="zoom-reset" class="panel-btn" type="button">Reset zoom <kbd>Z</kbd></button>
     </div>
 
     <p class="load-error glass" id="load-error" role="alert" hidden></p>
@@ -296,6 +327,7 @@
                         <dt><kbd>Esc</kbd></dt><dd>Skip the flight, or stop following</dd>
                         <dt><kbd>+</kbd><kbd>−</kbd></dt><dd>Zoom in / out</dd>
                         <dt><kbd>D</kbd><kbd>A</kbd></dt><dd>Zoom in / out ×10</dd>
+                        <dt><kbd>L</kbd></dt><dd>Scale levels to jump to</dd>
                         <dt><kbd>Z</kbd></dt><dd>Reset zoom</dd>
                         <dt><kbd>1</kbd></dt><dd>1 pixel per meter</dd>
                         <dt><kbd>C</kbd></dt><dd>Back to the Solar System</dd>
@@ -307,6 +339,7 @@
                     <dl>
                         <dt><kbd>S</kbd></dt><dd>Pause / resume</dd>
                         <dt><kbd>,</kbd><kbd>.</kbd></dt><dd>Slower / faster</dd>
+                        <dt><kbd>T</kbd></dt><dd>Speeds to choose from</dd>
                         <dt><kbd>N</kbd></dt><dd>Back to now</dd>
                         <dt><kbd>O</kbd></dt><dd>Show all orbits</dd>
                         <dt><kbd>E</kbd></dt><dd>Stellar evolution on / off</dd>

@@ -63,9 +63,12 @@ test('dragging with a finger pans', async ({ app, page }) => {
 test('pinching zooms', async ({ app, page }) => {
     const gestures = await touch(page);
     const { scale } = await app.state();
-    await gestures.pinch([200, 500], 100, 300);
+    // Below the inner planets, where a finger doesn't pick a body
+    const free = await app.run(app => [150, 250, 50, 350].every(x => !app.pick(x, 680)));
+    expect(free).toBe(true);
+    await gestures.pinch([200, 680], 100, 300);
     expect((await app.state()).scale / scale).toBeCloseTo(3, 1);
-    await gestures.pinch([200, 500], 300, 100);
+    await gestures.pinch([200, 680], 300, 100);
     expect((await app.state()).scale / scale).toBeCloseTo(1, 1);
 });
 
@@ -101,4 +104,36 @@ test('with stellar evolution the focus card of a star stays in the lower half', 
     // The rest scrolls inside the card
     await page.locator('#focus-card').evaluate(card => card.scrollTo(0, card.scrollHeight));
     await expect(page.locator('#life-hrd')).toBeInViewport();
+});
+
+test('a followed body stays in the middle of what the bars and its card leave free', async ({ app, page }) => {
+    await page.locator('#toggle-panels').tap();
+    await page.locator('#list-planets .nav-item', { hasText: 'Jupiter' }).tap();
+    await app.settle();
+    await expect(page.locator('#focus-card')).toHaveClass(/is-open/);
+    // Paused, so Jupiter stays put; then the focus has time to glide into place
+    await page.keyboard.press('s');
+    await page.waitForTimeout(800);
+    const place = await app.run(app => {
+        const jupiter = app.followed;
+        const rect = id => document.getElementById(id).getBoundingClientRect();
+        return { x: app.camera.screenX(jupiter.x), y: app.camera.screenY(jupiter.y), top: rect('time').bottom, bottom: rect('focus-card').top, width: app.camera.width, height: app.camera.height };
+    });
+    expect(place.x).toBeCloseTo(place.width / 2, 0);
+    expect(Math.abs(place.y - (place.top + place.bottom) / 2)).toBeLessThan(2);
+    expect(place.y).toBeLessThan(place.height / 2 - 40);
+
+    // A scale level fits into that free part, and choosing one closes the panel
+    await page.locator('#zoom-value').tap();
+    await page.locator('#zoom-levels .level', { hasText: 'Jupiter out to Callisto' }).tap();
+    await expect(page.locator('#zoom-panel')).toBeHidden();
+    await app.settle();
+    const fit = await app.run(app => {
+        const callisto = app.universe.get('Callisto');
+        const reach = callisto.orbit.a + callisto.orbit.c;
+        const rect = id => document.getElementById(id).getBoundingClientRect();
+        return { radius: reach * 1.1 * app.camera.scale, free: rect('focus-card').top - rect('time').bottom };
+    });
+    expect(fit.radius).toBeLessThan(fit.free / 2);
+    expect(fit.radius).toBeGreaterThan(fit.free / 2 * .8);
 });

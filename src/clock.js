@@ -1,29 +1,37 @@
 // Simulated time: how fast it runs, whether it is paused, and which date it is.
 // It starts at the current date and follows the real time until it is paused or sped up.
+import { formatRate } from './format.js';
+
 const MINUTE = 60;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 const YEAR = 365.25 * DAY;
 
 export const TIME_SPEEDS = [
-    { label: 'Real time', seconds: 1 },
-    { label: '1 minute / s', seconds: MINUTE },
-    { label: '1 hour / s', seconds: HOUR },
-    { label: '1 day / s', seconds: DAY },
-    { label: '1 week / s', seconds: 7 * DAY },
-    { label: '1 month / s', seconds: 30 * DAY },
-    { label: '1 year / s', seconds: YEAR },
-    { label: '1 thousand years / s', seconds: 1e3 * YEAR },
-    { label: '1 million years / s', seconds: 1e6 * YEAR },
-    { label: '10 million years / s', seconds: 1e7 * YEAR },
-    { label: '100 million years / s', seconds: 1e8 * YEAR },
-    { label: '1 billion years / s', seconds: 1e9 * YEAR },
-    { label: '1 trillion years / s', seconds: 1e12 * YEAR }
+    { label: 'Real time', short: 'Real', seconds: 1 },
+    { label: '1 minute / s', short: '1 min', seconds: MINUTE },
+    { label: '1 hour / s', short: '1 h', seconds: HOUR },
+    { label: '1 day / s', short: '1 d', seconds: DAY },
+    { label: '1 week / s', short: '1 wk', seconds: 7 * DAY },
+    { label: '1 month / s', short: '1 mo', seconds: 30 * DAY },
+    { label: '1 year / s', short: '1 yr', seconds: YEAR },
+    { label: '1 thousand years / s', short: '1 kyr', seconds: 1e3 * YEAR },
+    { label: '1 million years / s', short: '1 Myr', seconds: 1e6 * YEAR },
+    { label: '10 million years / s', short: '10 Myr', seconds: 1e7 * YEAR },
+    { label: '100 million years / s', short: '100 Myr', seconds: 1e8 * YEAR },
+    { label: '1 billion years / s', short: '1 Gyr', seconds: 1e9 * YEAR },
+    { label: '1 trillion years / s', short: '1 Tyr', seconds: 1e12 * YEAR }
 ];
+
+export const MIN_RATE = TIME_SPEEDS[0].seconds;
+export const MAX_RATE = TIME_SPEEDS.at(-1).seconds;
+
+// The same speed, give or take rounding
+const same = (a, b) => Math.abs(a / b - 1) < 1e-9;
 
 export class SimulationClock {
     elapsed = 0;     // simulated seconds since the start
-    speedIndex = 0;
+    seconds = 1;     // simulated seconds per real second while time runs: any speed, not only TIME_SPEEDS
     paused = false;
     live = true;     // showing the current date and time
 
@@ -38,34 +46,53 @@ export class SimulationClock {
         return this.start + this.elapsed * 1000;
     }
 
+    // The fastest of TIME_SPEEDS that is no faster than the speed
+    get speedIndex() {
+        let index = 0;
+        TIME_SPEEDS.forEach((speed, i) => {
+            if (speed.seconds <= this.seconds || same(speed.seconds, this.seconds)) index = i;
+        });
+        return index;
+    }
+
+    // The speed as { label, seconds }: one of TIME_SPEEDS, or one in between
     get speed() {
-        return TIME_SPEEDS[this.speedIndex];
+        return TIME_SPEEDS.find(speed => same(speed.seconds, this.seconds)) ?? { label: formatRate(this.seconds), seconds: this.seconds };
     }
 
     get isSlowest() {
-        return this.speedIndex === 0;
+        return this.seconds <= MIN_RATE;
     }
 
     get isFastest() {
-        return this.speedIndex === TIME_SPEEDS.length - 1;
+        return this.seconds >= MAX_RATE;
     }
 
+    // One of TIME_SPEEDS, by index
     setSpeed(index) {
-        this.speedIndex = Math.max(0, Math.min(TIME_SPEEDS.length - 1, index));
-        if (this.speedIndex > 0) this.live = false;
+        this.setRate(TIME_SPEEDS[Math.max(0, Math.min(TIME_SPEEDS.length - 1, index))].seconds);
     }
 
+    // Any speed from real time up, in simulated seconds per real second
+    setRate(seconds) {
+        this.seconds = Math.max(MIN_RATE, Math.min(MAX_RATE, seconds));
+        if (this.seconds > MIN_RATE) this.live = false;
+    }
+
+    // The next of TIME_SPEEDS up, also from a speed in between
     faster() {
-        this.setSpeed(this.speedIndex + 1);
+        const next = TIME_SPEEDS.find(speed => speed.seconds > this.seconds && !same(speed.seconds, this.seconds));
+        if (next) this.setRate(next.seconds);
     }
 
     slower() {
-        this.setSpeed(this.speedIndex - 1);
+        const next = TIME_SPEEDS.findLast(speed => speed.seconds < this.seconds && !same(speed.seconds, this.seconds));
+        if (next) this.setRate(next.seconds);
     }
 
     // Simulated seconds per real second right now
     get rate() {
-        return this.paused ? 0 : this.speed.seconds;
+        return this.paused ? 0 : this.seconds;
     }
 
     togglePause() {
@@ -82,7 +109,7 @@ export class SimulationClock {
     // Back to the current date, in real time
     goLive() {
         this.elapsed = (this.now() - this.start) / 1000;
-        this.speedIndex = 0;
+        this.seconds = MIN_RATE;
         this.paused = false;
         this.live = true;
     }
