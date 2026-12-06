@@ -6,6 +6,7 @@ import { QUALITIES, DEFAULT_QUALITY } from '../quality.js';
 import { formatDate, formatLength, formatSolar, scaleBar } from '../format.js';
 import { fittedRadius, levelAt } from '../levels.js';
 import { LabelLayout } from '../render/labels.js';
+import { insetsAround } from '../camera.js';
 import { distanceFromSun, lifeText, stats, subtitle } from '../describe.js';
 import { WINDS, DEFAULT_WIND } from '../evolution.js';
 import { phaseName } from '../stellar.js';
@@ -16,6 +17,9 @@ const ZOOM_HOLD_RATE = 4;     // zoom factor per second while + or − is held
 const HOLD_DELAY = 300;       // ms before a press counts as holding
 const STATS_INTERVAL = 250;   // ms between updates of the focus card's numbers
 const TOAST_SECONDS = 4;      // how long news about a star stays
+// Layouts, as in style.css: where the side panels are a drawer, and phones upright
+const DRAWER = '(max-width: 900px), (max-height: 520px)';
+const PHONE = '(max-width: 720px) and (min-height: 521px)';
 const SNAP_PX = 6;            // a dragged speed slider this close to a standard speed lands on it
 const THUMB = 18;             // px: width of the thumb of the speed slider in the time panel
 // Which labels of the standard speeds the time panel shows first, when not all fit (1 first)
@@ -134,6 +138,8 @@ export class Hud {
             zoomSlider: $('zoom-slider'),
             zoomLevels: $('zoom-levels'),
             zoomReset: $('zoom-reset'),
+            panelLeft: $('panel-left'),
+            panelRight: $('panel-right'),
             brand: doc.querySelector('.brand'),
             actions: doc.querySelector('.actions'),
             zoom: doc.querySelector('.zoom'),
@@ -161,8 +167,9 @@ export class Hud {
                 structures: $('list-structures')
             }
         };
-        // Phones get a compact layout, where the side panels are a drawer
-        this.compact = window.matchMedia('(max-width: 720px)');
+        // Tablets upright and phones get the side panels as a drawer; phones upright also a smaller scale bar
+        this.compact = window.matchMedia(DRAWER);
+        this.phone = window.matchMedia(PHONE);
 
         this.#buildLists();
         this.#bindControls();
@@ -605,25 +612,25 @@ export class Hud {
         return levelAt(this.#scaleLevels(), radius, LEVEL_MATCH)?.label ?? formatLength(2 * radius);
     }
 
-    // ---- Phone layout ----
+    // ---- Room for the view ----
 
-    // On a phone the HUD covers much of the screen: the camera keeps the followed body in the middle of
-    // what is left between the bars at the top and the focus card or zoom at the bottom
+    // The HUD covers much of a phone or tablet, and some of a desktop: the camera keeps the followed body
+    // in the middle of what it leaves free (insetsAround in camera.js), and fits scale levels into that
     #updateInsets(force = false) {
         const now = performance.now();
         if (!force && now - this.#insetsAt < INSETS_INTERVAL) return;
         this.#insetsAt = now;
         const { camera } = this.app;
-        if (!this.isCompact) {
-            camera.setInsets();
-            return;
-        }
         const e = this.el;
-        const rect = node => node.getBoundingClientRect();
-        const top = Math.max(rect(e.brand).bottom, rect(e.actions).bottom, rect(e.time).bottom);
-        const lows = [rect(e.zoom).top, rect(e.scaleBar).top];
-        if (e.focusCard.classList.contains('is-open')) lows.push(rect(e.focusCard).top);
-        camera.setInsets({ top: top + INSET_GAP, bottom: camera.height - Math.min(...lows) + INSET_GAP });
+        const drawer = this.isCompact;
+        const nodes = [e.brand, e.time, e.actions, e.zoom, e.scaleBar];
+        // The focus card hides with the panels, except where they are a drawer
+        if (e.focusCard.classList.contains('is-open') && (drawer || !this.panelsHidden)) nodes.push(e.focusCard);
+        // A drawer is open only for a moment, and the view shouldn't jump for it
+        if (!drawer && !this.panelsHidden) nodes.push(e.panelLeft, e.panelRight);
+        const boxes = nodes.map(node => node.getBoundingClientRect());
+        // With reduced motion the view doesn't glide
+        camera.setInsets(insetsAround(boxes, camera.width, camera.height, INSET_GAP), { instant: this.app.still });
     }
 
     // ---- Every frame ----
@@ -638,11 +645,12 @@ export class Hud {
         const { app, el: e } = this;
         const { clock, camera } = app;
 
-        const layoutChanged = this.#changed('compact', this.isCompact);
-        this.#updateInsets(layoutChanged || this.#shown.followed !== app.followed);
+        const layoutChanged = this.#changed('layout', `${this.isCompact} ${this.phone.matches}`);
+        const panelsChanged = this.#changed('panelsHidden', this.panelsHidden);
+        this.#updateInsets(layoutChanged || panelsChanged || this.#shown.followed !== app.followed);
         const scaleChanged = this.#changed('scale', camera.scale);
         if (scaleChanged || layoutChanged) {
-            const bar = scaleBar(camera.scale, this.isCompact ? 90 : 130);
+            const bar = scaleBar(camera.scale, this.phone.matches ? 90 : 130);
             e.scaleLabel.textContent = bar.label;
             e.scaleLine.style.width = `${bar.width}px`;
             const value = Math.log10(camera.scale);

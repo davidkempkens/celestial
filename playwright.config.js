@@ -23,7 +23,14 @@ export default defineConfig({
             name: 'phone',
             testMatch: 'phone.spec.js',
             use: { ...devices['Pixel 7'] }
-        }
+        },
+        // The smallest phone, a phone lying down, and a tablet both ways: the HUD fits and leaves the
+        // followed body in the open
+        ...['iPhone SE', 'Pixel 7 landscape', 'iPad Mini', 'iPad Mini landscape'].map(device => ({
+            name: device.toLowerCase().replaceAll(' ', '-'),
+            testMatch: 'formats.spec.js',
+            use: { ...devices[device], defaultBrowserType: 'chromium' }
+        }))
     ],
     webServer: {
         command: 'node index.js',

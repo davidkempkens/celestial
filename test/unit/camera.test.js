@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Camera } from '../../src/camera.js';
+import { Camera, insetsAround } from '../../src/camera.js';
 import { MAX_SCALE, MIN_SCALE } from '../../src/constants.js';
 
 function camera() {
@@ -82,4 +82,41 @@ test('isRingOnScreen checks a ring around a point against the viewport', () => {
     // Off a corner, measured to the corner
     assert.ok(!cam.isRingOnScreen(-30, -40, 0, 49));
     assert.ok(cam.isRingOnScreen(-30, -40, 0, 51));
+});
+
+test('the focus is the middle of what the HUD leaves free, and glides there', () => {
+    const cam = camera();
+    cam.setInsets({ top: 100, bottom: 300 });
+    // The first time at once
+    assert.deepEqual([cam.focusX, cam.focusY], [400, 200]);
+    assert.deepEqual(cam.free, { width: 800, height: 200 });
+    close(cam.screenY(cam.y), 200);
+    cam.setInsets({ top: 100, bottom: 100 });
+    cam.update(.05);
+    assert.ok(cam.focusY > 200 && cam.focusY < 300);
+    cam.update(5);
+    assert.equal(cam.focusY, 300);
+    // After flying to a point, it moves with the focus
+    cam.flyTo(0, 0, cam.scale, { instant: true });
+    cam.setInsets({ left: 200 }, { instant: true });
+    assert.equal(cam.focusX, 500);
+    assert.deepEqual([cam.x, cam.y], [0, 0]);
+    // After panning, the view stays put while the focus moves
+    cam.pan(10, 0);
+    const x = cam.x;
+    cam.setInsets({}, { instant: true });
+    close(cam.x, x - 100 / cam.scale, 1);
+    close(cam.screenX(0), 510);
+});
+
+test('insetsAround pushes in the side that leaves the most room', () => {
+    const box = (left, top, right, bottom) => ({ left, top, right, bottom });
+    // A desktop: time bar on top, side panels, a card at the bottom between them
+    const desktop = [box(500, 16, 940, 56), box(16, 68, 248, 800), box(1192, 68, 1424, 800), box(450, 650, 990, 884), box(1224, 844, 1424, 884)];
+    assert.deepEqual(insetsAround(desktop, 1440, 900, 8), { top: 64, right: 256, bottom: 258, left: 256 });
+    // A phone lying down: the card on the right takes the right side, not the bottom
+    const landscape = [box(235, 10, 628, 50), box(513, 62, 853, 298), box(10, 310, 150, 350), box(631, 310, 853, 350)];
+    assert.deepEqual(insetsAround(landscape, 863, 360, 8), { top: 58, right: 358, bottom: 58, left: 0 });
+    // Nothing shown, nothing covered; empty boxes (hidden elements) don't count
+    assert.deepEqual(insetsAround([box(0, 0, 0, 0)], 800, 600), { top: 0, right: 0, bottom: 0, left: 0 });
 });

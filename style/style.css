@@ -1177,7 +1177,7 @@ body.hud-hidden #panel-right {
     left: 50%;
     bottom: var(--edge-bottom);
     z-index: 6;
-    width: min(540px, calc(100% - 2 * (var(--panel-w) + 2 * var(--edge))));
+    width: min(560px, calc(100% - 2 * (var(--panel-w) + 2 * var(--edge))));
     padding: 14px 14px 16px 18px;
     border-radius: var(--radius-lg);
     transform: translateX(-50%);
@@ -1233,8 +1233,8 @@ body.hud-hidden .focus-card {
 
 .stats {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
-    gap: 12px 16px;
+    grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+    gap: 12px;
     margin: 14px 0 0;
     padding-top: 12px;
     border-top: 1px solid var(--border);
@@ -1257,13 +1257,18 @@ body.hud-hidden .focus-card {
     margin: 4px 0 0;
 }
 
+/* A value too long for its column wraps at a space rather than running into the next one */
+.stat {
+    min-width: 0;
+}
+
 .stat-value {
     display: block;
     color: var(--text);
     font-size: 14px;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
-    white-space: nowrap;
+    overflow-wrap: break-word;
 }
 
 .stat-value sup {
@@ -1784,13 +1789,58 @@ kbd {
     }
 }
 
-/* ---------- Compact screens (phones) ---------- */
+/* ---------- Touch-sized screens: tablets in portrait, phones ----------
+   The side panels are a drawer that starts closed and closes when a body is chosen (DRAWER in hud.js
+   must match this query). The focus card stays at the bottom, as wide as it needs to be. */
 
-@media (max-width: 720px) {
+@media (max-width: 900px), (max-height: 520px) {
     :root {
-        --edge: 10px;
         --control-h: 44px;
         --btn: 36px;
+    }
+
+    .side-panel {
+        z-index: 8;
+    }
+
+    .nav-item {
+        min-height: 36px;
+        font-size: 13.5px;
+    }
+
+    .speed-control {
+        width: 112px;
+    }
+
+    /* Above the scale bar and zoom, which it would cover at this width */
+    .focus-card {
+        bottom: var(--panel-bottom);
+        width: min(560px, calc(100% - 2 * var(--edge)));
+        max-height: min(45vh, calc(100% - var(--panel-top) - var(--panel-bottom)));
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+    }
+
+    /* Hiding the drawer leaves the focus card visible */
+    body.hud-hidden .focus-card.is-open {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        transform: translateX(-50%);
+    }
+
+    .level,
+    .level-here {
+        min-height: 40px;
+    }
+}
+
+/* ---------- Phones upright ---------- */
+
+@media (max-width: 720px) and (min-height: 521px) {
+    :root {
+        --edge: 10px;
         --panel-w: calc(50% - var(--edge) - 4px);
         --panel-top: calc(var(--edge-top) + 2 * var(--control-h) + 62px);
     }
@@ -1869,20 +1919,6 @@ kbd {
         max-height: min(60vh, calc(100% - var(--panel-top) - var(--panel-bottom)));
     }
 
-    .level,
-    .level-here {
-        min-height: 40px;
-    }
-
-    .side-panel {
-        z-index: 8;
-    }
-
-    .nav-item {
-        min-height: 36px;
-        font-size: 13.5px;
-    }
-
     /* Distances go below the names, which would be cut off otherwise */
     #panel-right .nav-item {
         flex-wrap: wrap;
@@ -1925,11 +1961,7 @@ kbd {
         transform: translateY(12px);
     }
 
-    /* On phones the panels are a drawer: hiding them leaves the focus card visible */
     body.hud-hidden .focus-card.is-open {
-        opacity: 1;
-        visibility: visible;
-        pointer-events: auto;
         transform: none;
     }
 
@@ -1938,14 +1970,77 @@ kbd {
         gap: 10px 12px;
     }
 
+    /* Beside the scale bar on the narrowest phones too */
+    .scale-bar {
+        padding: 0 12px;
+    }
+
     .zoom-value {
-        min-width: 80px;
-        max-width: 150px;
+        min-width: 64px;
+        max-width: clamp(64px, 100vw - 250px, 150px);
         font-size: 12px;
     }
 
     .help-grid {
         grid-template-columns: 1fr;
+    }
+}
+
+/* ---------- Short screens: phones lying down ----------
+   One row at the top, with the speed as a button (its slider is in the time panel), and the focus card
+   on the right, so the followed body has the middle and the left. */
+
+@media (max-height: 520px) {
+    :root {
+        --edge: 10px;
+        --control-h: 40px;
+        --btn: 34px;
+    }
+
+    .speed-control {
+        width: auto;
+    }
+
+    .speed-control input {
+        display: none;
+    }
+
+    .speed-menu {
+        height: var(--btn);
+        padding: 0 6px 0 10px;
+    }
+
+    .focus-card {
+        left: auto;
+        right: var(--edge-right);
+        top: var(--panel-top);
+        bottom: var(--panel-bottom);
+        width: min(340px, 42%);
+        max-height: none;
+        padding: 12px 12px 14px 14px;
+        transform: none;
+    }
+
+    .focus-card:not(.is-open),
+    body.hud-hidden .focus-card:not(.is-open) {
+        transform: translateX(12px);
+    }
+
+    body.hud-hidden .focus-card.is-open {
+        transform: none;
+    }
+
+    .focus-card .stats,
+    .focus-card.has-life .stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .focus-card .life-about {
+        display: none;
+    }
+
+    .zoom-panel {
+        width: min(320px, 50%);
     }
 }
 

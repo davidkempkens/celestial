@@ -11,6 +11,33 @@ export const clampScale = scale => Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale
 // Real seconds in which the focus glides most of the way to where the free part of the screen moved
 const FOCUS_EASE = .18;
 
+/**
+ * How far the HUD reaches into the screen from each side ({ top, right, bottom, left }, px), given the
+ * boxes ({ left, top, right, bottom }) of what covers it on a `width` × `height` screen, and `gap` px to
+ * keep free besides. Each box pushes in the side that leaves the most free area, the largest box first:
+ * a bar along the top pushes the top down, a side panel the left in, a card on the right the right in,
+ * and a button in a corner whichever costs less. A box already outside the free part counts no more.
+ */
+export function insetsAround(boxes, width, height, gap = 0) {
+    const insets = { top: 0, right: 0, bottom: 0, left: 0 };
+    const area = i => Math.max(0, width - i.left - i.right) * Math.max(0, height - i.top - i.bottom);
+    const size = box => (box.right - box.left) * (box.bottom - box.top);
+    const shown = boxes.filter(box => box.right > box.left && box.bottom > box.top).sort((a, b) => size(b) - size(a));
+    for (const box of shown) {
+        const outside = box.right <= insets.left || box.left >= width - insets.right
+            || box.bottom <= insets.top || box.top >= height - insets.bottom;
+        if (outside) continue;
+        const options = [
+            { ...insets, top: Math.max(insets.top, box.bottom + gap) },
+            { ...insets, bottom: Math.max(insets.bottom, height - box.top + gap) },
+            { ...insets, left: Math.max(insets.left, box.right + gap) },
+            { ...insets, right: Math.max(insets.right, width - box.left + gap) }
+        ];
+        Object.assign(insets, options.reduce((best, option) => area(option) > area(best) ? option : best));
+    }
+    return insets;
+}
+
 export class Camera {
     x = 0;
     y = 0;
@@ -24,6 +51,9 @@ export class Camera {
     offsetY = 0;
     #insets = { top: 0, right: 0, bottom: 0, left: 0 };   // what the HUD covers at each edge (px)
     #placed = false;     // the focus was put somewhere already, so it glides from now on
+    // Following nothing, whether the point at the focus moves with it (after flying there: it stays in
+    // the middle of what the HUD leaves free) or stays put on screen (after panning or stopping)
+    #pinned = true;
 
     resize(width, height) {
         this.width = width;
@@ -31,19 +61,39 @@ export class Camera {
     }
 
     // The part of the screen the HUD leaves free, as how much it covers at each edge in px. The focus
-    // goes to its middle: at once the first time, gliding after.
-    setInsets({ top = 0, right = 0, bottom = 0, left = 0 } = {}) {
+    // goes to its middle: at once the first time or if `instant`, gliding in update() otherwise.
+    setInsets({ top = 0, right = 0, bottom = 0, left = 0 } = {}, { instant = false } = {}) {
         this.#insets = { top, right, bottom, left };
+        const goal = this.#goal;
         if (!this.#placed) {
-            this.offsetX = this.#goal.x;
-            this.offsetY = this.#goal.y;
+            this.offsetX = goal.x;
+            this.offsetY = goal.y;
             this.#placed = true;
+        } else if (instant) {
+            this.#moveFocus(goal.x - this.offsetX, goal.y - this.offsetY);
+        }
+    }
+
+    // Following nothing and not pinned, the view stays where it is: only the focus (where zooming
+    // centers) moves
+    #moveFocus(dx, dy) {
+        this.offsetX += dx;
+        this.offsetY += dy;
+        if (!this.target && !this.flight && !this.#pinned) {
+            this.x += dx / this.scale;
+            this.y += dy / this.scale;
         }
     }
 
     get #goal() {
         const { top, right, bottom, left } = this.#insets;
         return { x: (left - right) / 2, y: (top - bottom) / 2 };
+    }
+
+    // Whether the focus is still on its way to the middle of the free part of the screen
+    get gliding() {
+        const goal = this.#goal;
+        return this.offsetX !== goal.x || this.offsetY !== goal.y;
     }
 
     // Size of the free part of the screen (px), which views are fitted into
@@ -87,6 +137,7 @@ export class Camera {
     zoom(factor, sx = this.focusX, sy = this.focusY) {
         this.land();
         const anchor = this.target ? null : this.toWorld(sx, sy);
+        if (sx !== this.focusX || sy !== this.focusY) this.#pinned = false;
         this.setScale(this.scale * factor);
         if (anchor) {
             this.x = anchor.x - (sx - this.focusX) / this.scale;
@@ -98,6 +149,7 @@ export class Camera {
     pan(dx, dy) {
         this.land();
         this.target = null;
+        this.#pinned = false;
         this.x -= dx / this.scale;
         this.y -= dy / this.scale;
     }
@@ -117,6 +169,7 @@ export class Camera {
     flyTo(x, y, scale = this.scale, { instant = false } = {}) {
         this.#moveTo({ x, y }, scale, instant);
         this.target = null;
+        this.#pinned = true;
     }
 
     #moveTo(anchor, scale, instant) {
@@ -135,6 +188,7 @@ export class Camera {
     unfollow() {
         this.target = null;
         this.flight = null;
+        this.#pinned = false;
     }
 
     // Hurry a flight to its end
@@ -158,15 +212,8 @@ export class Camera {
         if (this.offsetX !== goal.x || this.offsetY !== goal.y) {
             const k = 1 - Math.exp(-seconds / FOCUS_EASE);
             const close = Math.hypot(goal.x - this.offsetX, goal.y - this.offsetY) * (1 - k) < .25;
-            const dx = close ? goal.x - this.offsetX : (goal.x - this.offsetX) * k;
-            const dy = close ? goal.y - this.offsetY : (goal.y - this.offsetY) * k;
-            this.offsetX += dx;
-            this.offsetY += dy;
-            // Following nothing, the view stays where it is: only the focus (where zooming centers) moves
-            if (!this.target && !this.flight) {
-                this.x += dx / this.scale;
-                this.y += dy / this.scale;
-            }
+            this.#moveFocus(close ? goal.x - this.offsetX : (goal.x - this.offsetX) * k,
+                close ? goal.y - this.offsetY : (goal.y - this.offsetY) * k);
         }
         if (this.flight) {
             this.flight.step(seconds);
