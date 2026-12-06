@@ -7,6 +7,7 @@ import { labelColor } from './color.js';
 import { Textures } from './textures.js';
 import { detailLines, reachLines } from '../describe.js';
 import { formatLength } from '../format.js';
+import { habitableZone } from '../evolution.js';
 import { AU, HOVER_DISTANCE, TAU, deg } from '../constants.js';
 
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
@@ -31,6 +32,13 @@ const MOON_ORBITS_FROM = 1e-8;
 const SATELLITE_ORBITS_FROM = 1e-7;
 const MIN_STRUCTURE = 5;             // px: smallest structure circle drawn
 
+// What a dying star throws off, drawn for a few real seconds: a shell that grows from the star
+const EFFECTS = {
+    nebula: { seconds: 4, color: '#7fe0d0', flash: 0 },
+    supernova: { seconds: 3.5, color: '#ffd9a0', flash: 1 }
+};
+const HABITABLE = '#5ee3a1';
+
 // A least-recently-used cache in a Map: a hit moves to the back, and the front is dropped when full
 function cached(map, key) {
     const value = map.get(key);
@@ -54,6 +62,7 @@ export class Renderer {
     motion = 0;       // real seconds that time has been running, for things that move at their own pace
     textures = new Textures();
     labels = [];      // labels queued for this frame
+    effects = [];     // { kind, star, start } for dying stars
     #batch = null;    // shapes being collected by batch(), or null
     #sprites = new Map();   // label pictures: drawing text with a shadow every frame is slow on phones
     #widths = new Map();    // label text -> its width in px
@@ -115,7 +124,7 @@ export class Renderer {
 
     // Is the body drawn at the current zoom, either at its real size or as a dot?
     isShown(body) {
-        return body.radius * this.scale >= MARKER || this.isSeparated(body, MARKER_GAP);
+        return !body.hidden && (body.radius * this.scale >= MARKER || this.isSeparated(body, MARKER_GAP));
     }
 
     isStructureShown(structure) {
@@ -394,7 +403,7 @@ export class Renderer {
 
     // ---- The frame ----
 
-    render({ universe, showOrbits, hovered, pointer, seconds = 0, timeSpeed = 0 }) {
+    render({ universe, showOrbits, hovered, pointer, seconds = 0, timeSpeed = 0, focusStar = null }) {
         const { ctx, camera } = this;
         const g = universe.groups;
         const scale = camera.scale;
@@ -413,19 +422,22 @@ export class Renderer {
         this.starfield.draw(ctx, seconds);
 
         const structures = g.structures.filter(s => this.isStructureShown(s));
+        const there = body => !body.hidden;
+
+        if (focusStar && !focusStar.hidden) this.drawHabitableZone(focusStar);
 
         // Orbits
         if (showOrbits) for (const structure of structures) structure.drawOrbits(this);
-        for (const planet of g.planets) planet.drawOrbit(this);
-        if (showOrbits && scale > BELTS_FROM) for (const dwarf of g.dwarfs) dwarf.drawOrbit(this);
-        if (scale > (showOrbits ? BELTS_FROM : MOON_ORBITS_FROM)) for (const moon of g.moons) moon.drawOrbit(this);
-        if (scale > SATELLITE_ORBITS_FROM) for (const satellite of g.satellites) satellite.drawOrbit(this);
-        hovered?.drawOrbit?.(this, 1);
+        for (const planet of g.planets.filter(there)) planet.drawOrbit(this);
+        if (showOrbits && scale > BELTS_FROM) for (const dwarf of g.dwarfs.filter(there)) dwarf.drawOrbit(this);
+        if (scale > (showOrbits ? BELTS_FROM : MOON_ORBITS_FROM)) for (const moon of g.moons.filter(there)) moon.drawOrbit(this);
+        if (scale > SATELLITE_ORBITS_FROM) for (const satellite of g.satellites.filter(there)) satellite.drawOrbit(this);
+        if (hovered && !hovered.hidden) hovered.drawOrbit?.(this, 1);
 
         // Bodies, back to front
         for (const structure of structures) structure.draw(this);
         for (const blackHole of [...g.blackHoles, g.god]) blackHole.draw(this);
-        for (const star of g.stars) star.draw(this);
+        for (const star of g.stars) if (!star.hidden) star.draw(this);
         this.batch(() => {
             if (scale > BELTS_FROM) {
                 for (const asteroid of g.belts.main) asteroid.draw(this);
@@ -434,10 +446,11 @@ export class Renderer {
                 for (const asteroid of g.belts.oort) asteroid.draw(this);
             }
         });
-        g.sun.draw(this);
+        if (!g.sun.hidden) g.sun.draw(this);
         for (const group of [g.planets, g.dwarfs, g.moons, g.exoplanets, g.satellites, g.craft]) {
-            for (const body of group) body.draw(this);
+            for (const body of group) if (!body.hidden) body.draw(this);
         }
+        this.drawEffects(seconds);
 
         if (hovered) this.drawComparison(hovered, universe);
         this.queueLabels(universe, structures);
@@ -455,7 +468,7 @@ export class Renderer {
         else if (body.type === 'Moon') others = [moon];
         else if (body.type === 'Star') others = [g.sun, ...g.stars, ...g.blackHoles];
         else if (body.type === 'Black Hole') others = [earth, g.sun, ...g.stars, ...g.blackHoles];
-        return others.filter(other => other && other !== body);
+        return others.filter(other => other && other !== body && !other.hidden);
     }
 
     drawComparison(body, universe) {
@@ -483,7 +496,7 @@ export class Renderer {
         const rank = body => (body === camera.target ? Number.MAX_VALUE : body.extent * scale);
 
         for (const body of universe.pickable) {
-            if (body === hovered || body.type === 'Probe' || body.type === 'Photon') continue;
+            if (body === hovered || body.hidden || body.type === 'Probe' || body.type === 'Photon') continue;
             if (!this.isSeparated(body, LABEL_GAP)) continue;
             const r = Math.max(body.extent * scale, MARKER);
             const sx = this.sx(body.x);
@@ -493,13 +506,13 @@ export class Renderer {
 
         // Spacecraft always show how fast they go
         for (const craft of g.craft) {
-            if (craft !== hovered && craft.distance * scale > 5) this.details(craft, { rank: rank(craft) });
+            if (craft !== hovered && !craft.hidden && craft.distance * scale > 5) this.details(craft, { rank: rank(craft) });
         }
 
         for (const structure of structures) this.queueReach(structure, g.sun, rank(structure));
         // How far away the followed and the hovered body are
         for (const body of new Set([camera.target, hovered])) {
-            if (body && ['Star', 'Black Hole'].includes(body.type)) this.drawDistance(g.sun, body, body.color);
+            if (body && !body.hidden && !g.sun.hidden && ['Star', 'Black Hole'].includes(body.type)) this.drawDistance(g.sun, body, body.color);
         }
         if (g.god !== hovered && g.god.radius * scale < camera.width * 10) this.details(g.god, { rank: rank(g.god) });
 
@@ -509,6 +522,61 @@ export class Renderer {
         }
 
         if (hovered) this.details(hovered, { rank: Infinity, backdrop: true });
+    }
+
+    // The habitable zone around a star: where a planet like the Earth would have liquid water
+    drawHabitableZone(star) {
+        const lum = star.life?.state?.lum;
+        if (!(lum > 0)) return;
+        const { inner, outer } = habitableZone(lum);
+        const r1 = inner * this.scale;
+        const r2 = outer * this.scale;
+        const sx = this.sx(star.x);
+        const sy = this.sy(star.y);
+        if (r2 < 12 || r1 > 2e6 || r2 - r1 < 2 || !this.camera.isRingOnScreen(sx, sy, r1, r2)) return;
+        const ctx = this.ctx;
+        ctx.globalAlpha = .07;
+        ctx.fillStyle = HABITABLE;
+        ctx.beginPath();
+        ctx.arc(sx, sy, r2, 0, TAU);
+        ctx.arc(sx, sy, r1, 0, TAU, true);
+        ctx.fill();
+        ctx.setLineDash([3, 6]);
+        for (const r of [r1, r2]) this.strokeCircle(sx, sy, r, HABITABLE, 1, .35);
+        ctx.setLineDash([]);
+        const at = deg(-115);
+        const mid = (r1 + r2) / 2;
+        if (r2 - r1 > 14) this.label('Habitable zone', sx + mid * Math.cos(at), sy + mid * Math.sin(at), HABITABLE, { rank: -1, align: 'right' });
+    }
+
+    // ---- Effects ----
+
+    // A shell thrown off by a dying star: 'nebula' (a white dwarf is left) or 'supernova'
+    addEffect(kind, star) {
+        if (!EFFECTS[kind]) return;
+        this.effects.push({ kind, star, start: null });
+    }
+
+    drawEffects(seconds) {
+        if (this.effects.length === 0) return;
+        const ctx = this.ctx;
+        const { width, height } = this.camera;
+        this.effects = this.effects.filter(effect => {
+            effect.start ??= seconds;
+            const { seconds: length, color, flash } = EFFECTS[effect.kind];
+            const t = (seconds - effect.start) / length;
+            if (t >= 1) return false;
+            const sx = this.sx(effect.star.x);
+            const sy = this.sy(effect.star.y);
+            const size = Math.min(Math.max(width, height) * .35, 260);
+            const r = Math.max(effect.star.radius * this.scale, 2) + size * (1 - (1 - t) ** 3);
+            if (!this.camera.isOnScreen(sx, sy, r + 20)) return true;
+            if (flash && t < .25) this.glow(sx, sy, size * .6 * (1 + t * 2), '#fff6e0', .9 * (1 - t / .25));
+            const fade = (1 - t) ** 1.5;
+            for (const [band, alpha] of [[14, .08], [6, .16], [1.5, .7]]) this.strokeCircle(sx, sy, r, color, band, alpha * fade);
+            ctx.globalAlpha = 1;
+            return true;
+        });
     }
 
     // How far a structure reaches: a dashed line from its center to its edge, with the name and length there.

@@ -27,15 +27,17 @@ There is no linter or bundler.
   - `clock.js`: the simulated date. It starts now and is `live`, following the real time, until time is paused or sped up. `app.goLive()` brings it back, and `universe.seek(seconds)` puts every body where it is at that time.
   - `quality.js`: the graphics quality setting and the `FrameMeter` behind 'auto'.
   - `describe.js` and `format.js`: text for the HUD and labels.
+  - `stellar.js`: a port of SSE (Hurley, Pols & Tout 2000), the life of a star of any mass (0.1–100 M☉) and metallicity as a `Track`. The same file as in the Gravity project (no semicolons).
+  - `evolution.js`: stellar evolution in the universe (see below).
   - `constants.js`.
 
   Keep DOM and canvas calls out of these files.
-- **Rendering** (`src/render/`): `Renderer` draws a frame and is the `view` that bodies draw themselves with. `Starfield` is the screen-space background. `textures.js` paints the pictures of galaxies, larger structures and black holes. `labels.js` and `color.js` handle label placement and readable label colors.
+- **Rendering** (`src/render/`): `Renderer` draws a frame and is the `view` that bodies draw themselves with. `Starfield` is the screen-space background. `textures.js` paints the pictures of galaxies, larger structures and black holes. `labels.js` and `color.js` handle label placement and readable label colors. `hrd.js` draws the HR diagram of the focus card.
 - **UI** (`src/ui/`): `Hud` drives the HTML overlay. `Input` turns pointer, wheel and keyboard events into calls on the app.
 - **`App`** (`src/app.js`): the `requestAnimationFrame` loop, which caps a frame's real time at 0.1 s. `step(seconds)` runs the frame in this order:
   1. resize
-  2. clock tick
-  3. universe update
+  2. clock tick, at most as far as slow motion allows (`evolution.maxStep`)
+  3. universe update, then star events (effects and news for the HUD)
   4. hold-zoom
   5. camera update (advances a flight)
   6. hover pick
@@ -53,7 +55,7 @@ There is no linter or bundler.
 - **Positions are real.** Planets, dwarf planets, Halley and most moons have `longitude` and `periapsisLongitude` (ecliptic degrees at `DATA_EPOCH`, 2026-01-01) and `motion` (degrees per day, negative if retrograde), from which `orbitAt()` in `universe.js` works out where they are at the start date. The Moon also has `precession` of its periapsis. The numbers come from JPL's mean elements; those on inclined orbits (Pluto, Haumea, Makemake, Eris, Halley) are shifted to match NASA Horizons in December 2026. `universe.test.js` checks the planets against Horizons positions.
 - Everything else starts at `phi`, its screen angle in degrees, which is random if left out.
 - Units depend on `type`; `createBody` in `universe.js` is the reference:
-  - `Star`: radius in solar radii, distance in light-years, mass in solar masses
+  - `Star`: radius in solar radii, distance in light-years, mass in solar masses. For stellar evolution also `age` (Myr, today), and optionally `birthMass` (solar masses, default `mass`) and `metallicity` (Z, default 0.02). The ages are chosen so that the model's radius today is close to `radius`; `evolution.test.js` checks it.
   - `Black Hole` and `God`: distance in ly, mass in solar masses; the radius is the Schwarzschild radius
   - `Galaxy`: meters and kg
   - `Planet`, `Exoplanet`, `Dwarf`, `Moon`: radius, `periapsis` and `apoapsis` in meters, mass in kg
@@ -87,6 +89,17 @@ Pass a seeded `random` for repeatable tests.
 - `pickable`: what can be hovered and followed
 - `bodies`: everything that updates, sorted by depth so a parent is always updated before its children
 - `get(name)` and `orbitersOf(body)`
+
+### Stellar evolution (`evolution.js`)
+
+Off by default; the settings popover and `E` turn it on (`universe.setEvolution({ enabled, wind })`), and `Hud` remembers it. Every star with an `age` has a `StarLife`; `Evolution` works out its track (within 8 ms per frame, the Sun first) and puts each star where its life is at `universe.elapsed`, a pure function of the date, so `seek` works as for orbits:
+
+- Mass, radius, luminosity, temperature and color follow the track. Near today the radius and color of bodies.json count, and the model's take over as the star changes (`ANCHOR_FADE`, `COLOR_FADE`), so turning it on changes nothing today. Stars above 100 M☉ follow the 100 M☉ track with their masses scaled.
+- What orbits a star (`orbit` and the star as `parent`: planets, dwarfs, asteroids, exoplanets) moves out as it loses mass: `KeplerOrbit.resize(k)` with a·M constant. A body whose periapsis the star's radius has reached (at its largest so far, `life.reach`) is `gone`; tides are left out.
+- `body.hidden` is `gone` or a hidden parent: unborn stars, swallowed planets and their moons, a probe before its launch. The renderer, `pick` and labels skip hidden bodies.
+- Slow motion: `maxStep` lets the star in focus (`app.starInFocus`: the followed star, or the one the followed body belongs to, or the Sun) change only a little per frame, and stops just past each change of type.
+- Changes of type become `evolution.events`; `App` turns them into effects (`Renderer.addEffect`: nebula, supernova) and `news`, which `Hud` shows as a toast.
+- The focus card of a star shows its life: a bar that moves the time (`app.setStarAge`), and the HR diagram.
 
 ### Coordinates and rendering
 
@@ -125,7 +138,7 @@ Pass a seeded `random` for repeatable tests.
   - `+`/`-` zoom, `a`/`d` zoom ×10
   - `z` reset zoom, `1` sets 1 px per meter
   - `,`/`.` slower and faster, `s` pause, `n` back to now
-  - `o` orbits, `h` panels
+  - `o` orbits, `h` panels, `e` stellar evolution
   - `c` back to the Solar System, `f` random planet
   - `Space` skip a flight, `Esc` skip a flight or stop following, `?` help
 
@@ -133,7 +146,7 @@ Pass a seeded `random` for repeatable tests.
 
 ### Tests
 
-- **Unit** (`test/unit/`): the model modules plus label layout and colors. The `universe.test.js` tests use the real `data/bodies.json` with a seeded random.
+- **Unit** (`test/unit/`): the model modules plus label layout and colors. The `universe.test.js` and `evolution.test.js` tests use the real `data/bodies.json` with a seeded random.
 - **E2E** (`test/e2e/`): `fixtures.js` fails any test whose page logs an error, and its `app` fixture gives:
   - `state()`
   - `run(fn, arg)`, which runs a function with the page's `app`

@@ -28,6 +28,17 @@
 
 ![Snapshot of Galaxies](img/fancy-galaxies.png)
 
+#### Watch stars live and die
+
+Turn on **stellar evolution** in the settings (or press `E`) and speed up time. The stars age with the
+date: the Sun brightens, swells into a red giant that swallows Mercury, blows off its envelope and cools
+as a white dwarf, while the planets drift out as it loses mass. Massive stars explode as supernovae
+within a few million years and leave neutron stars or black holes. Follow a star to see its stage, mass,
+radius, luminosity and temperature, a bar of its whole life that moves the time when dragged, and a
+Hertzsprung–Russell diagram; planets show their sunlight, temperature and year. Time slows down while
+the star in focus changes fast. The stars follow SSE, the single-star evolution formulae of Hurley, Pols
+& Tout (2000).
+
 ## Run it
 
 Requires Node 20 or newer.

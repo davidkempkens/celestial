@@ -4,20 +4,27 @@ import { SimulationClock } from './clock.js';
 import { Renderer } from './render/Renderer.js';
 import { DEFAULT_SCALE, FOLLOW_SIZE, HOVER_DISTANCE } from './constants.js';
 import { DEFAULT_QUALITY, FrameMeter } from './quality.js';
+import { MYR, describeChange } from './evolution.js';
 
 // Longest wall-clock step, so the simulation doesn't jump after the tab was in the background
 const MAX_FRAME_SECONDS = .1;
+// Real seconds that 'slow motion' stays shown after the last frame that was held back
+const SLOW_MOTION_HOLD = .6;
 
 export class App {
     showOrbits = false;
     pointer = null;     // mouse position on the canvas in CSS px, or null
     hovered = null;     // pickable body under the pointer
     zoomRate = 1;       // zoom factor per second while a zoom button is held
+    slowMotion = false; // time is held back while the star in focus changes fast
+    timeRate = 0;       // simulated seconds per real second, as time actually ran
+    news = [];          // what happened to stars, for the HUD to tell: { text, star }
     onFrame = null;     // called after every frame, to sync the HUD
     quality = DEFAULT_QUALITY;   // 'auto', 'high' or 'low' (see quality.js)
     #meter = new FrameMeter();
     #lastTime = null;
     #seconds = 0;       // wall-clock seconds since start, for the starfield
+    #slowUntil = 0;
 
     constructor({ canvas, universe, images, still = false }) {
         this.universe = universe;
@@ -59,8 +66,16 @@ export class App {
         this.renderer.resize(window.innerWidth, window.innerHeight, window.devicePixelRatio);
         this.#seconds += seconds;
 
-        const dt = this.clock.tick(seconds);
-        if (dt > 0) this.universe.update(dt);
+        // Slow motion: time runs slower while the star in focus changes fast
+        const { clock, universe } = this;
+        const want = clock.live ? 0 : seconds * clock.rate;
+        const cap = want > 0 ? universe.evolution.maxStep(this.starInFocus?.life, universe.elapsed, want) : Infinity;
+        if (cap < want * .5) this.#slowUntil = this.#seconds + SLOW_MOTION_HOLD;
+        this.slowMotion = this.#seconds < this.#slowUntil;
+        const dt = clock.tick(seconds, cap);
+        if (seconds > 0) this.timeRate = clock.live ? 1 : dt / seconds;
+        if (dt !== 0) universe.update(dt);
+        this.#takeStarEvents();
         if (this.zoomRate !== 1) this.camera.zoom(this.zoomRate ** seconds);
         this.camera.update(seconds);
 
@@ -71,7 +86,8 @@ export class App {
             hovered: this.hovered,
             pointer: this.pointer,
             seconds: this.#seconds,
-            timeSpeed: this.clock.rate
+            timeSpeed: this.slowMotion ? this.timeRate : this.clock.rate,
+            focusStar: universe.evolution.enabled ? this.starInFocus : null
         });
         this.onFrame?.();
     }
@@ -82,7 +98,7 @@ export class App {
         let best = null;
         let bestDistance = HOVER_DISTANCE;
         for (const body of this.universe.pickable) {
-            if (!renderer.isShown(body)) continue;
+            if (body.hidden || !renderer.isShown(body)) continue;
             const radius = Math.max(body.radius * camera.scale, 1.5);
             const distance = Math.hypot(sx - camera.screenX(body.x), sy - camera.screenY(body.y)) - radius;
             if (distance < bestDistance) {
@@ -112,6 +128,53 @@ export class App {
     goLive() {
         this.clock.goLive();
         this.universe.seek(this.clock.elapsed);
+    }
+
+    // ---- Stellar evolution ----
+
+    // The star whose life is shown and slowed down for: the followed body if it is a star, else the
+    // star it belongs to, else the Sun
+    get starInFocus() {
+        for (let body = this.followed; body; body = body.parent) if (body.life) return body;
+        return this.universe.groups.sun;
+    }
+
+    setEvolution(on) {
+        this.universe.setEvolution({ enabled: on });
+        this.news = [];
+    }
+
+    toggleEvolution() {
+        this.setEvolution(!this.universe.evolution.enabled);
+    }
+
+    // How strong the winds of giants are: an index of WINDS
+    setWind(index) {
+        this.universe.setEvolution({ wind: index });
+    }
+
+    setSlowMotion(on) {
+        this.universe.evolution.slowMotion = on;
+    }
+
+    // Move the time to when `star` is `age` Myr old; every other body goes along
+    setStarAge(star, age) {
+        const elapsed = (age - star.life.ageNow) * MYR;
+        this.clock.seek(elapsed);
+        this.universe.seek(elapsed);
+    }
+
+    // Supernovae and nebulae get an effect, and the HUD tells what happened to the star in focus and
+    // which stars died
+    #takeStarEvents() {
+        const events = this.universe.evolution.takeEvents();
+        if (events.length === 0) return;
+        const focus = this.starInFocus;
+        for (const event of events) {
+            const { text, effect } = describeChange(event);
+            if (effect) this.renderer.addEffect(effect, event.star);
+            if (text && (event.star === focus || effect)) this.news.push({ text, star: event.star, rank: (event.star === focus) + (effect ? 2 : 0) });
+        }
     }
 
     // For view changes from user input: while flying, they hurry the flight to its end instead

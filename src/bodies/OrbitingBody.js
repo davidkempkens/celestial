@@ -49,6 +49,11 @@ export class OrbitingBody extends Body {
         this.update(seconds);
     }
 
+    // `k` times as wide as the orbit it was made with, from now on (see KeplerOrbit.resize)
+    resizeOrbit(k) {
+        this.orbit.resize(k);
+    }
+
     // Angle of the body on its ellipse as canvas arcs count it: around the center from the periapsis,
     // as if it were a circle
     get ellipseAngle() {

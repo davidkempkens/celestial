@@ -108,6 +108,7 @@ export class Input {
             'n': () => app.goLive(),
             's': () => app.clock.togglePause(),
             'o': () => app.toggleOrbits(),
+            'e': () => hud.toggleEvolution(),
             'h': () => hud.togglePanels(),
             'c': () => app.resetView(),
             'z': () => app.steer(() => app.resetZoom()),

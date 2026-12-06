@@ -6,6 +6,7 @@
     "distance": 0,
     "velocity": 0,
     "mass": 1,
+    "age": 4570,
     "color": "#F2A516",
     "type": "Star",
     "symbol": "☉︎"
@@ -542,6 +543,8 @@
     "distance": 4.37,
     "velocity": 0,
     "mass": 1.1,
+    "age": 5300,
+    "metallicity": 0.03,
     "color": "#F2B05E",
     "type": "Star",
     "phi": 210
@@ -553,6 +556,8 @@
     "distance": 5.660877935e-4,
     "velocity": 0,
     "mass": 0.9092,
+    "age": 5300,
+    "metallicity": 0.03,
     "color": "#D98F4E",
     "type": "Star",
     "phi": 210
@@ -564,6 +569,8 @@
     "distance": 0.2,
     "velocity": 0,
     "mass": 0.122,
+    "age": 4850,
+    "metallicity": 0.03,
     "color": "#ffd870",
     "type": "Star",
     "phi": 339
@@ -595,6 +602,8 @@
     "distance": 5.958,
     "velocity": 0,
     "mass": 0.144,
+    "age": 10000,
+    "metallicity": 0.008,
     "color": "#D9042B",
     "type": "Star",
     "phi": 180
@@ -606,6 +615,7 @@
     "distance": 8.611,
     "velocity": 0,
     "mass": 2.063,
+    "age": 242,
     "color": "#52CBD9",
     "type": "Star",
     "phi": 340
@@ -617,6 +627,7 @@
     "distance": 391.4,
     "velocity": 0,
     "mass": 12.02,
+    "age": 15,
     "color": "#3037BF",
     "type": "Star"
   },
@@ -627,6 +638,9 @@
     "distance": 163000,
     "velocity": 0,
     "mass": 215,
+    "age": 1.5,
+    "birthMass": 250,
+    "metallicity": 0.008,
     "color": "#79DCF2",
     "type": "Star"
   },
@@ -637,6 +651,7 @@
     "distance": 88.71,
     "velocity": 0,
     "mass": 1.5,
+    "age": 3097.7,
     "color": "#D91438",
     "type": "Star"
   },
@@ -647,6 +662,8 @@
     "distance": 26090,
     "velocity": 0,
     "mass": 27.5,
+    "age": 3.6869,
+    "birthMass": 80,
     "color": "#0597F2",
     "type": "Star"
   },
@@ -657,6 +674,8 @@
     "distance": 3400,
     "velocity": 0,
     "mass": 40,
+    "age": 4.34,
+    "birthMass": 50,
     "color": "#F5EFC8",
     "type": "Star"
   },
@@ -667,6 +686,8 @@
     "distance": 19570,
     "velocity": 0,
     "mass": 1000,
+    "age": 5.147,
+    "birthMass": 40,
     "color": "#F21905",
     "type": "Star"
   },

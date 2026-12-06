@@ -35,6 +35,19 @@ export class KeplerOrbit {
         this.c = this.a * this.e;                   // distance from the center of the ellipse to the focus
         this.p = this.a * (1 - this.e ** 2);        // semi-latus rectum
         this.n = Math.sqrt(mu / this.a ** 3);       // mean motion (rad/s)
+        this.base = null;                           // the orbit as made, once it was resized
+    }
+
+    // Resize the orbit to `k` times the one it was made with, as when the parent slowly loses mass and
+    // a·M stays the same: the shape stays, the parent's pull goes down by k, and the mean motion by k².
+    resize(k) {
+        const base = this.base ??= { a: this.a, b: this.b, c: this.c, p: this.p, n: this.n, mu: this.mu };
+        this.a = base.a * k;
+        this.b = base.b * k;
+        this.c = base.c * k;
+        this.p = base.p * k;
+        this.n = base.n / k ** 2;
+        this.mu = base.mu / k;
     }
 
     get period() {

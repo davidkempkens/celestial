@@ -8,6 +8,7 @@ import { BlackHole } from './bodies/BlackHole.js';
 import { Galaxy } from './bodies/Galaxy.js';
 import { Probe, Photon } from './bodies/FlyingBody.js';
 import { Satellite } from './bodies/Satellite.js';
+import { Evolution } from './evolution.js';
 import { AU, C, LY, SOLAR_MASS, SOLAR_RADIUS, deg } from './constants.js';
 
 const ASTEROID_COLORS = ['#5E574F'];
@@ -37,7 +38,8 @@ function orbitAt({ longitude, motion, periapsisLongitude, precession = 0 }, days
 
 /**
  * Create the body for one entry of bodies.json. Units differ by type:
- * - Star: radius in solar radii, distance in light-years, mass in solar masses
+ * - Star: radius in solar radii, distance in light-years, mass in solar masses; for stellar evolution
+ *   also its age today in Myr, and optionally its birth mass (solar masses) and metallicity
  * - Black Hole, God: distance in light-years, mass in solar masses (the radius follows from the mass)
  * - Galaxy: radius and distance in meters, mass in kg
  * - Planet, Exoplanet, Dwarf, Moon: radius, periapsis and apoapsis in meters, mass in kg
@@ -58,7 +60,8 @@ function createBody(entry, parent, random, days) {
                 ...common,
                 radius: entry.radius * SOLAR_RADIUS,
                 distance: entry.distance * LY,
-                mass: entry.mass * SOLAR_MASS
+                mass: entry.mass * SOLAR_MASS,
+                life: entry.age === undefined ? null : { age: entry.age, birthMass: entry.birthMass ?? entry.mass, z: entry.metallicity }
             });
         case 'Black Hole':
         case 'God':
@@ -109,19 +112,36 @@ export class Universe {
             ...belts.main, ...belts.kuiper, ...belts.oort]
             .sort((a, b) => a.depth - b.depth);
         this.byName = new Map([...this.pickable, ...structures, god].map(body => [body.name, body]));
+        this.elapsed = 0;   // simulated seconds since the start
+        // Stars that age with the time, when it is on
+        this.evolution = new Evolution(this.bodies);
     }
 
     get(name) {
         return this.byName.get(name);
     }
 
+    // The stars first, so what orbits them follows the mass they have now
     update(dt) {
+        this.elapsed += dt;
+        if (this.evolution.enabled) this.evolution.apply(this.elapsed);
         for (const body of this.bodies) body.update(dt);
     }
 
     // Put everything where it is `seconds` of simulated time after the start
     seek(seconds) {
+        this.elapsed = seconds;
+        if (this.evolution.enabled) this.evolution.apply(seconds, { quiet: true });
         for (const body of this.bodies) body.seek(seconds);
+    }
+
+    // Turn stellar evolution on or off, or change how strong the winds are (an index of WINDS).
+    // Everything stays where it is on its orbit.
+    setEvolution({ enabled = this.evolution.enabled, wind = this.evolution.wind }) {
+        const evolution = this.evolution;
+        if (wind !== evolution.wind) evolution.setWind(wind, this.elapsed);
+        if (enabled !== evolution.enabled) evolution.setEnabled(enabled, this.elapsed);
+        for (const body of this.bodies) body.update(0);
     }
 
     // What orbits a body: its moons and satellites

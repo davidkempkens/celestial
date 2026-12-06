@@ -31,6 +31,11 @@ export class Asteroid extends OrbitingBody {
     get distance() { this.sync(); return this._distance; }
     set distance(value) { this._distance = value; }
 
+    resizeOrbit(k) {
+        super.resizeOrbit(k);
+        this._stale = true;
+    }
+
     // Radius on screen (px)
     screenRadius(view) {
         return this.radius * view.scale;
@@ -44,6 +49,7 @@ export class Asteroid extends OrbitingBody {
     }
 
     draw(view) {
+        if (this.gone || this.parent.gone) return;
         let r = this.screenRadius(view);
         if (!this.mayBeOnScreen(view, r * 2 + 1)) return;
         const sx = view.sx(this.x);

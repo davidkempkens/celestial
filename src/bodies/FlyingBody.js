@@ -13,6 +13,11 @@ export class FlyingBody extends Body {
         this.place();
     }
 
+    // Before it left, back in the past
+    get hidden() {
+        return this.distance < 0 || super.hidden;
+    }
+
     seek(seconds) {
         this.distance = this.startDistance;
         this.update(seconds);

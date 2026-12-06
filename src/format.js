@@ -8,6 +8,7 @@ const compact = new Intl.NumberFormat('en-US', {
 });
 
 const short = new Intl.NumberFormat('en-US', { notation: 'compact', maximumSignificantDigits: 3 });
+const plain = new Intl.NumberFormat('en-US', { maximumSignificantDigits: 3 });
 
 // 1234567 -> "1.23 million"
 export function formatNumber(n) {
@@ -35,11 +36,33 @@ export function formatSpeed(metersPerSecond) {
 
 const SUPERSCRIPT = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
 
+// An integer in superscript digits: -3 -> "⁻³"
+export function superscript(n) {
+    return String(n).replace(/[-\d]/g, ch => SUPERSCRIPT[ch]);
+}
+
 // Scientific notation with superscript digits: 1.9e27 -> "1.90 × 10²⁷"
 export function formatSci(n, unit = '') {
     const [mantissa, exponent] = n.toExponential(2).split('e');
-    const power = String(Number(exponent)).replace(/[-\d]/g, ch => SUPERSCRIPT[ch]);
+    const power = superscript(Number(exponent));
     return `${mantissa} × 10${power}${unit ? ' ' + unit : ''}`;
+}
+
+// A value in solar units (or any value near 1): 3 digits, scientific when far from 1. 0.00169 -> "1.69 × 10⁻³"
+export function formatSolar(x) {
+    return x !== 0 && (x >= 1e5 || x < 1e-2) ? formatSci(x) : plain.format(x);
+}
+
+// Millions of years as a readable time: 4570 -> "4.57 billion years"
+export function formatAge(myr) {
+    const years = myr * 1e6;
+    if (years < 1) return `${formatNumber(years * 365.25)} days`;
+    return years >= 1 && years < 1.005 ? '1 year' : `${formatNumber(years)} years`;
+}
+
+// A temperature in kelvin as degrees Celsius
+export function formatCelsius(kelvin) {
+    return `${Math.round(kelvin - 273.15)} °C`.replace('-', '−');
 }
 
 const MINUTE = 60;
@@ -58,9 +81,9 @@ const relative = new Intl.RelativeTimeFormat('en-US', { numeric: 'auto' });
 
 function formatFromNow(seconds, step) {
     const days = Math.round(seconds / DAY);
-    if (step < MONTH && days < 60) return relative.format(days, 'day');
-    if (step < YEAR && days < 730) return relative.format(Math.floor(seconds / MONTH), 'month');
-    return relative.format(Math.floor(seconds / YEAR), 'year');
+    if (step < MONTH && Math.abs(days) < 60) return relative.format(days, 'day');
+    if (step < YEAR && Math.abs(days) < 730) return relative.format(Math.trunc(seconds / MONTH), 'month');
+    return relative.format(Math.trunc(seconds / YEAR), 'year');
 }
 
 /**
@@ -71,10 +94,11 @@ function formatFromNow(seconds, step) {
 export function formatDate(start, elapsed, step = 1) {
     if (step < DAY) {
         const date = Math.floor((start / 1000 + elapsed) / step) * step * 1000;
-        if (elapsed < 1e4 * YEAR) return [DATE.format(date), (step < MINUTE ? TIME : TIME_SHORT).format(date)];
+        if (Math.abs(elapsed) < 1e4 * YEAR) return [DATE.format(date), (step < MINUTE ? TIME : TIME_SHORT).format(date)];
     }
     const seconds = Math.floor(elapsed / step) * step;
     if (seconds >= 1e4 * YEAR) return [`${formatShort(seconds / YEAR)} years`, 'from now'];
+    if (seconds <= -1e4 * YEAR) return [`${formatShort(-seconds / YEAR)} years`, 'ago'];
     const format = step >= YEAR ? YEAR_ONLY : step >= MONTH ? MONTH_ONLY : DATE;
     return [format.format(start + seconds * 1000), formatFromNow(seconds, step)];
 }

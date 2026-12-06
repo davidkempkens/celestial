@@ -15,6 +15,8 @@ export const TIME_SPEEDS = [
     { label: '1 year / s', seconds: YEAR },
     { label: '1 thousand years / s', seconds: 1e3 * YEAR },
     { label: '1 million years / s', seconds: 1e6 * YEAR },
+    { label: '10 million years / s', seconds: 1e7 * YEAR },
+    { label: '100 million years / s', seconds: 1e8 * YEAR },
     { label: '1 billion years / s', seconds: 1e9 * YEAR },
     { label: '1 trillion years / s', seconds: 1e12 * YEAR }
 ];
@@ -71,6 +73,12 @@ export class SimulationClock {
         this.live = false;
     }
 
+    // Jump to `elapsed` simulated seconds after the start, keeping the speed
+    seek(elapsed) {
+        this.elapsed = elapsed;
+        this.live = false;
+    }
+
     // Back to the current date, in real time
     goLive() {
         this.elapsed = (this.now() - this.start) / 1000;
@@ -79,10 +87,11 @@ export class SimulationClock {
         this.live = true;
     }
 
-    // Advance by `realSeconds` of wall-clock time; returns the simulated seconds that passed.
-    // While live it catches up with the real time, also after the tab was in the background.
-    tick(realSeconds) {
-        const dt = this.live ? Math.max(0, (this.now() - this.start) / 1000 - this.elapsed) : realSeconds * this.rate;
+    // Advance by `realSeconds` of wall-clock time, but by at most `cap` simulated seconds (slow motion);
+    // returns the simulated seconds that passed. While live it catches up with the real time, also after
+    // the tab was in the background.
+    tick(realSeconds, cap = Infinity) {
+        const dt = this.live ? Math.max(0, (this.now() - this.start) / 1000 - this.elapsed) : Math.min(realSeconds * this.rate, cap);
         this.elapsed += dt;
         return dt;
     }

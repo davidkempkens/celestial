@@ -169,7 +169,7 @@ test('time controls', async ({ app, page }) => {
     await expect(speed).toHaveText('1 minute / s');
     await slider.fill('6');
     await expect(speed).toHaveText('1 year / s');
-    await slider.fill('10');
+    await slider.fill('12');
     await expect(speed).toHaveText('1 trillion years / s');
     await expect(page.locator('#faster')).toBeDisabled();
     await expect(page.locator('#date-main')).toHaveText(/T years$/);
@@ -509,6 +509,60 @@ test('the settings set the camera speed and remember it', async ({ app, page }) 
     await expect(settings).toBeHidden();
 });
 
+test('stellar evolution: the Sun ages with the time, and its life bar moves the time', async ({ app, page }) => {
+    const sub = page.locator('#focus-sub');
+    await page.locator('#toggle-settings').click();
+    await expect(page.locator('#evolution-options')).toBeHidden();
+    await page.locator('#evolution').check();
+    await expect(page.locator('#evolution-options')).toBeVisible();
+    await page.keyboard.press('Escape');
+
+    await page.locator('#list-planets .nav-item', { hasText: 'Sun' }).click();
+    await expect(sub).toHaveText('Star · Main sequence');
+    await expect(page.locator('#focus-life')).toBeVisible();
+    await expect(page.locator('.stat', { hasText: 'Luminosity' })).toBeVisible();
+
+    // Near the end of its life bar the Sun is a white dwarf: Mercury is gone, the Earth is farther out
+    await page.locator('#life-age').fill('900');
+    await expect(sub).toHaveText('Star · White dwarf');
+    await expect(page.locator('#date-detail')).toHaveText('from now');
+    await expect(page.locator('#list-planets .nav-item', { hasText: 'Mercury' })).toHaveClass(/is-gone/);
+    const earth = await app.run(app => app.universe.get('Earth').orbit.a / 1.495978707e11);
+    expect(earth).toBeGreaterThan(1.7);
+
+    await page.locator('#life-chart-toggle').click();
+    await expect(page.locator('#life-hrd')).toBeVisible();
+    await expect(page.locator('#life-legend')).toContainText('Red giant');
+
+    // Back to now, and evolution off again: the Sun as it is in the data
+    await page.keyboard.press('n');
+    await expect(sub).toHaveText('Star · Main sequence');
+    await page.keyboard.press('e');
+    await expect(page.locator('#focus-life')).toBeHidden();
+    await expect(sub).toHaveText('Star');
+    expect(await app.run(app => app.universe.get('Sun').radius)).toBe(6.96342e8);
+
+    // The setting is remembered
+    await page.keyboard.press('e');
+    await page.reload();
+    await page.waitForFunction(() => window.celestial);
+    expect(await app.run(app => app.universe.evolution.enabled)).toBe(true);
+});
+
+test('slow motion holds time back while the Sun becomes a red giant, and the news is told', async ({ app, page }) => {
+    await page.keyboard.press('e');
+    await app.run(app => {
+        const sun = app.universe.get('Sun');
+        app.follow(sun);
+        app.setStarAge(sun, sun.life.track.phases.find(p => p.kw === 3).start - 30);
+        app.clock.setSpeed(11);   // 1 billion years per second
+    });
+    await expect(page.locator('#toast')).toHaveText(/The Sun is swelling into a red giant/, { timeout: 8000 });
+    await expect(page.locator('#speed')).toHaveText('Slow motion');
+    await expect(page.locator('#time')).toHaveClass(/is-slow/);
+    expect(await app.run(app => app.universe.get('Sun').life.state.kw)).toBeGreaterThanOrEqual(3);
+});
+
 test('every zoom level renders', async ({ app }) => {
     for (let exponent = 3; exponent >= -28; exponent--) {
         await app.run((app, scale) => app.setScale(scale), 10 ** exponent);
@@ -523,7 +577,7 @@ test('every zoom level renders', async ({ app }) => {
 });
 
 test('the fastest time keeps every body in place', async ({ app, page }) => {
-    await app.run(app => app.clock.setSpeed(10));
+    await app.run(app => app.clock.setSpeed(Infinity));
     await page.waitForTimeout(1000);
     const broken = await app.run(app => {
         const { structures } = app.universe.groups;

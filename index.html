@@ -25,6 +25,7 @@
     <link rel="modulepreload" href="src/clock.js">
     <link rel="modulepreload" href="src/constants.js">
     <link rel="modulepreload" href="src/describe.js">
+    <link rel="modulepreload" href="src/evolution.js">
     <link rel="modulepreload" href="src/flight.js">
     <link rel="modulepreload" href="src/format.js">
     <link rel="modulepreload" href="src/orbit.js">
@@ -32,8 +33,10 @@
     <link rel="modulepreload" href="src/render/Renderer.js">
     <link rel="modulepreload" href="src/render/Starfield.js">
     <link rel="modulepreload" href="src/render/color.js">
+    <link rel="modulepreload" href="src/render/hrd.js">
     <link rel="modulepreload" href="src/render/labels.js">
     <link rel="modulepreload" href="src/render/textures.js">
+    <link rel="modulepreload" href="src/stellar.js">
     <link rel="modulepreload" href="src/ui/hud.js">
     <link rel="modulepreload" href="src/ui/input.js">
     <link rel="modulepreload" href="src/universe.js">
@@ -150,6 +153,27 @@
             </div>
         </div>
         <p class="setting-hint" id="quality-hint">Low draws fewer pixels, for older phones and longer battery life. Auto switches to it when the animation runs slowly.</p>
+        <div class="setting">
+            <label class="switch-row" for="evolution">
+                <span>Stellar evolution</span>
+                <input id="evolution" type="checkbox" role="switch" aria-describedby="evolution-hint">
+            </label>
+        </div>
+        <p class="setting-hint" id="evolution-hint">Stars age with the time: they swell into giants, lose mass and die, and their planets drift out. Speed time up to watch it (E).</p>
+        <div class="evolution-options" id="evolution-options" hidden>
+            <label class="setting" for="wind">
+                <span class="setting-head">
+                    <span>Winds of giants</span>
+                    <output id="wind-value" for="wind">Normal</output>
+                </span>
+                <input id="wind" type="range" min="0" max="4" step="1" value="2" aria-describedby="wind-hint">
+            </label>
+            <p class="setting-hint" id="wind-hint">How much mass red giants blow away. Stronger winds leave lighter white dwarfs and push the planets farther out.</p>
+            <label class="check-row" for="slow-motion">
+                <input id="slow-motion" type="checkbox" checked>
+                <span>Slow motion while the star in focus changes fast</span>
+            </label>
+        </div>
     </div>
 
     <!-- LEFT PANEL: our solar system -->
@@ -199,6 +223,28 @@
             </button>
         </header>
         <dl class="stats" id="focus-stats"></dl>
+        <!-- With stellar evolution: the star's life, which moves the time when dragged -->
+        <div class="focus-life" id="focus-life" hidden>
+            <div class="life-main">
+                <div class="life-stage">
+                    <span class="life-stage-name" id="life-stage"></span>
+                    <span class="life-stage-time" id="life-stage-time"></span>
+                </div>
+                <p class="life-about" id="life-about"></p>
+                <div class="life-bar">
+                    <div class="life-phases" id="life-phases"></div>
+                    <input id="life-age" type="range" min="0" max="1000" step="1" aria-label="Age of the star; moving it moves the time">
+                </div>
+                <div class="life-scale"><span id="life-born"></span><span id="life-end"></span></div>
+                <p class="life-note" id="life-note" hidden></p>
+                <button class="life-toggle" id="life-chart-toggle" type="button" aria-expanded="false" aria-controls="life-chart">Stages &amp; HR diagram</button>
+            </div>
+            <div class="life-chart" id="life-chart" hidden>
+                <div class="life-legend" id="life-legend"></div>
+                <canvas class="hrd" id="life-hrd" role="img" aria-label="Hertzsprung–Russell diagram: luminosity against surface temperature"></canvas>
+                <p class="life-caption">Luminosity against surface temperature: its path through life, with the other stars as dots. Stars start on the band, the main sequence.</p>
+            </div>
+        </div>
         <div class="focus-orbiters" id="focus-orbiters">
             <h3><span id="focus-orbiters-title">Orbiting</span> <span class="count" id="focus-orbiters-count"></span></h3>
             <div class="chips" id="focus-orbiters-list"></div>
@@ -226,6 +272,7 @@
     </div>
 
     <p class="load-error glass" id="load-error" role="alert" hidden></p>
+    <p class="toast glass" id="toast" role="status" aria-live="polite"></p>
 
     <!-- KEYBOARD & MOUSE HELP -->
     <dialog class="help glass" id="help" aria-labelledby="help-title">
@@ -262,6 +309,7 @@
                         <dt><kbd>,</kbd><kbd>.</kbd></dt><dd>Slower / faster</dd>
                         <dt><kbd>N</kbd></dt><dd>Back to now</dd>
                         <dt><kbd>O</kbd></dt><dd>Show all orbits</dd>
+                        <dt><kbd>E</kbd></dt><dd>Stellar evolution on / off</dd>
                         <dt><kbd>H</kbd></dt><dd>Show / hide panels</dd>
                         <dt><kbd>?</kbd></dt><dd>This help</dd>
                     </dl>

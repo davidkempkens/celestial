@@ -18,9 +18,15 @@ export class Body {
         this.startAngle = angle;
         this.velocity = velocity;  // m/s around the parent
         this.depth = parent ? parent.depth + 1 : 0;
+        this.gone = false;         // not there at this time: not born yet, swallowed or destroyed
         this.x = 0;
         this.y = 0;
         this.place();
+    }
+
+    // Gone, or what it belongs to is: a moon of a swallowed planet goes with it
+    get hidden() {
+        return this.gone || (this.parent !== null && this.parent.hidden);
     }
 
     // Current speed relative to the parent (m/s)

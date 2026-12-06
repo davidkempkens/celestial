@@ -85,3 +85,20 @@ test('the layout fits the screen', async ({ app, page }) => {
         expect(box.x + box.width, selector).toBeLessThanOrEqual(width);
     }
 });
+
+test('with stellar evolution the focus card of a star stays in the lower half', async ({ app, page }) => {
+    await page.locator('#toggle-settings').tap();
+    await page.locator('#evolution').tap();
+    await page.locator('#toggle-settings').tap();
+    await page.locator('#toggle-panels').tap();
+    await page.locator('#list-planets .nav-item', { hasText: 'Sun' }).tap();
+    await expect(page.locator('#focus-life')).toBeVisible();
+    await page.locator('#life-chart-toggle').tap();
+    await expect(page.locator('#life-hrd')).toBeAttached();
+    const { height } = page.viewportSize();
+    const card = await page.locator('#focus-card').boundingBox();
+    expect(card.y).toBeGreaterThan(height / 2);
+    // The rest scrolls inside the card
+    await page.locator('#focus-card').evaluate(card => card.scrollTo(0, card.scrollHeight));
+    await expect(page.locator('#life-hrd')).toBeInViewport();
+});

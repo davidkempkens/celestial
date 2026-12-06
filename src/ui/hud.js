@@ -2,16 +2,27 @@
 import { TIME_SPEEDS } from '../clock.js';
 import { FLIGHT_SPEEDS, DEFAULT_FLIGHT_SPEED } from '../flight.js';
 import { QUALITIES, DEFAULT_QUALITY } from '../quality.js';
-import { formatDate, formatSci, scaleBar } from '../format.js';
-import { distanceFromSun, parentName, stats, subtitle } from '../describe.js';
+import { formatDate, formatSci, formatSolar, scaleBar } from '../format.js';
+import { distanceFromSun, lifeText, stats, subtitle } from '../describe.js';
+import { WINDS, DEFAULT_WIND } from '../evolution.js';
+import { phaseName } from '../stellar.js';
+import { drawHrd } from '../render/hrd.js';
 
 const ZOOM_STEP = 2;          // zoom factor of one click on + or −
 const ZOOM_HOLD_RATE = 4;     // zoom factor per second while + or − is held
 const HOLD_DELAY = 300;       // ms before a press counts as holding
 const STATS_INTERVAL = 250;   // ms between updates of the focus card's numbers
+const TOAST_SECONDS = 4;      // how long news about a star stays
 // localStorage keys for the settings
 const FLIGHT_SPEED_KEY = 'celestial.flightSpeed';
 const QUALITY_KEY = 'celestial.quality';
+const EVOLUTION_KEY = 'celestial.evolution';
+const WIND_KEY = 'celestial.wind';
+const SLOW_MOTION_KEY = 'celestial.slowMotion';
+
+// Colors of the stages of a star's life on its life bar, by SSE type
+const PHASE_COLORS = ['#ffd86b', '#ffd86b', '#ffb35c', '#ff7a5c', '#ffa86b', '#ff5c7a', '#ff7aa8', '#c4a5ff', '#c4a5ff', '#c4a5ff',
+    '#e9eef6', '#e9eef6', '#e9eef6', '#6be4ff', '#7a6a99', '#666'];
 
 const formatMultiplier = speed => `${speed}×`;
 
@@ -33,8 +44,12 @@ function el(tag, className, text) {
 export class Hud {
     #shown = {};                 // last values written to the DOM
     #navButtons = new Map();     // body -> its button in the side panels
-    #liveStats = new Map();      // stat label -> element, for numbers that change
+    #liveStats = new Map();      // stat label -> [value, note] elements, for numbers that change
     #statsAt = 0;
+    #lifeTrack = null;           // the track the life bar shows
+    #draggingAge = false;
+    #toastUntil = 0;
+    #toastRank = 0;
     panelsHidden = false;
 
     constructor(doc, app) {
@@ -65,6 +80,25 @@ export class Hud {
             flightSpeedValue: $('flight-speed-value'),
             qualityValue: $('quality-value'),
             qualityInputs: [...doc.querySelectorAll('input[name="quality"]')],
+            evolution: $('evolution'),
+            evolutionOptions: $('evolution-options'),
+            wind: $('wind'),
+            windValue: $('wind-value'),
+            slowMotion: $('slow-motion'),
+            focusLife: $('focus-life'),
+            lifeStage: $('life-stage'),
+            lifeStageTime: $('life-stage-time'),
+            lifeAbout: $('life-about'),
+            lifePhases: $('life-phases'),
+            lifeAge: $('life-age'),
+            lifeBorn: $('life-born'),
+            lifeEnd: $('life-end'),
+            lifeNote: $('life-note'),
+            lifeChartToggle: $('life-chart-toggle'),
+            lifeChart: $('life-chart'),
+            lifeLegend: $('life-legend'),
+            lifeHrd: $('life-hrd'),
+            toast: $('toast'),
             zoomOut: $('zoom-out'),
             zoomValue: $('zoom-value'),
             zoomIn: $('zoom-in'),
@@ -139,11 +173,50 @@ export class Hud {
         if (save) storage()?.setItem(QUALITY_KEY, quality);
     }
 
+    // Stellar evolution on or off, remembered between visits
+    setEvolution(on, { save = true } = {}) {
+        this.app.setEvolution(on);
+        if (save) storage()?.setItem(EVOLUTION_KEY, on ? '1' : '0');
+    }
+
+    toggleEvolution() {
+        this.setEvolution(!this.app.universe.evolution.enabled);
+    }
+
+    // How strong the winds of giants are: an index of WINDS
+    setWind(index, { save = true } = {}) {
+        if (!WINDS[index]) return;
+        this.app.setWind(index);
+        this.el.wind.value = String(index);
+        this.el.wind.setAttribute('aria-valuetext', WINDS[index].label);
+        this.el.windValue.textContent = WINDS[index].label;
+        if (save) storage()?.setItem(WIND_KEY, String(index));
+    }
+
+    setSlowMotion(on, { save = true } = {}) {
+        this.app.setSlowMotion(on);
+        this.el.slowMotion.checked = on;
+        if (save) storage()?.setItem(SLOW_MOTION_KEY, on ? '1' : '0');
+    }
+
+    // Show or hide the stages and the HR diagram of the followed star
+    setLifeChart(open) {
+        const e = this.el;
+        e.lifeChart.hidden = !open;
+        e.lifeChartToggle.setAttribute('aria-expanded', String(open));
+        e.focusCard.classList.toggle('chart-open', open);
+        this.#renderLife(this.app.followed);
+    }
+
     #loadSettings() {
         const saved = Number(storage()?.getItem(FLIGHT_SPEED_KEY));
         this.setFlightSpeed(FLIGHT_SPEEDS.includes(saved) ? saved : DEFAULT_FLIGHT_SPEED, { save: false });
         const quality = storage()?.getItem(QUALITY_KEY);
         this.setQuality(QUALITIES.includes(quality) ? quality : DEFAULT_QUALITY, { save: false });
+        const wind = storage()?.getItem(WIND_KEY);
+        this.setWind(wind !== null && WINDS[Number(wind)] ? Number(wind) : DEFAULT_WIND, { save: false });
+        this.setSlowMotion(storage()?.getItem(SLOW_MOTION_KEY) !== '0', { save: false });
+        if (storage()?.getItem(EVOLUTION_KEY) === '1') this.setEvolution(true, { save: false });
     }
 
     // ---- Panels ----
@@ -227,6 +300,24 @@ export class Hud {
         });
         e.flightSpeed.addEventListener('input', () => this.setFlightSpeed(FLIGHT_SPEEDS[Number(e.flightSpeed.value)]));
         for (const input of e.qualityInputs) input.addEventListener('change', () => this.setQuality(input.value));
+        e.evolution.addEventListener('change', () => this.setEvolution(e.evolution.checked));
+        // Every life is worked out again for other winds: only once the slider is let go
+        e.wind.addEventListener('input', () => { e.windValue.textContent = WINDS[Number(e.wind.value)].label; });
+        e.wind.addEventListener('change', () => this.setWind(Number(e.wind.value)));
+        e.slowMotion.addEventListener('change', () => this.setSlowMotion(e.slowMotion.checked));
+
+        // The life bar moves the time to an age of the followed star
+        e.lifeAge.addEventListener('input', () => {
+            const star = app.followed;
+            if (!star?.life?.track) return;
+            app.setStarAge(star, star.life.track.lifeline().toAge(Number(e.lifeAge.value) / 1000));
+        });
+        e.lifeAge.addEventListener('pointerdown', () => { this.#draggingAge = true; });
+        for (const type of ['pointerup', 'pointercancel', 'change']) {
+            e.lifeAge.addEventListener(type, () => { this.#draggingAge = false; });
+        }
+        e.lifeAge.addEventListener('pointerup', () => e.lifeAge.blur());
+        e.lifeChartToggle.addEventListener('click', () => this.setLifeChart(e.lifeChart.hidden));
 
         e.zoomValue.addEventListener('click', () => app.steer(() => app.resetZoom()));
         this.#bindZoomButton(e.zoomIn, ZOOM_STEP, ZOOM_HOLD_RATE);
@@ -290,7 +381,7 @@ export class Hud {
 
         if (this.#changed('speed', clock.speedIndex)) {
             const { label } = clock.speed;
-            e.speed.textContent = label;
+            e.speed.textContent = app.slowMotion ? 'Slow motion' : label;
             e.speedSlider.value = clock.speedIndex;
             e.speedSlider.setAttribute('aria-valuetext', label);
             e.speedSlider.style.setProperty('--filled', clock.speedIndex / (TIME_SPEEDS.length - 1));
@@ -315,14 +406,29 @@ export class Hud {
             e.toggleOrbits.setAttribute('aria-pressed', String(app.showOrbits));
         }
 
+        const evolution = app.universe.evolution;
+        if (this.#changed('evolution', evolution.enabled)) {
+            e.evolution.checked = evolution.enabled;
+            e.evolutionOptions.hidden = !evolution.enabled;
+            this.doc.body.classList.toggle('evolution-on', evolution.enabled);
+            if (app.followed) this.#renderFocus(app.followed);
+            this.#refreshLists();
+        }
+        if (this.#changed('slowMotion', app.slowMotion)) {
+            e.time.classList.toggle('is-slow', app.slowMotion);
+            e.speed.textContent = app.slowMotion ? 'Slow motion' : clock.speed.label;
+        }
+        this.#updateToast();
+
         if (this.#changed('live', clock.live)) {
             e.goLive.classList.toggle('is-live', clock.live);
             e.goLive.textContent = clock.live ? 'Live' : 'Now';
             e.goLive.disabled = clock.live;
         }
 
-        // While paused the date is exact; otherwise it changes about once a second
-        const step = clock.paused ? 1 : clock.speed.seconds;
+        // While paused the date is exact; otherwise it changes about once a second. In slow motion it
+        // goes by how fast time really runs.
+        const step = clock.paused ? 1 : app.slowMotion ? Math.max(1, 10 ** Math.floor(Math.log10(Math.max(app.timeRate, 1)))) : clock.speed.seconds;
         if (this.#changed('date', Math.floor(clock.date / 1000 / Math.min(step, 3600))) | this.#changed('dateStep', step)) {
             const [main, detail] = formatDate(clock.start, clock.elapsed, step);
             if (this.#changed('dateMain', main)) e.dateMain.textContent = main;
@@ -338,9 +444,37 @@ export class Hud {
         if (this.#changed('followed', app.followed)) {
             this.#statsAt = now;
             this.#renderFocus(app.followed);
-        } else if (app.followed && now - this.#statsAt > STATS_INTERVAL) {
+        } else if (now - this.#statsAt > STATS_INTERVAL) {
             this.#statsAt = now;
-            this.#refreshStats(app.followed);
+            if (app.followed) this.#refreshStats(app.followed);
+            if (evolution.enabled) this.#refreshLists();
+        }
+    }
+
+    // News about stars: the most important of what happened since the last frame
+    #updateToast() {
+        const { app, el: e } = this;
+        const now = performance.now();
+        if (app.news.length > 0) {
+            const news = app.news.sort((a, b) => b.rank - a.rank);
+            app.news = [];
+            // Less important news doesn't push away what is still shown
+            if (now < this.#toastUntil && news[0].rank < this.#toastRank) return;
+            e.toast.textContent = news.length === 1 ? news[0].text : `${news[0].text}, and ${news.length - 1} more`;
+            e.toast.classList.add('is-shown');
+            this.#toastUntil = now + TOAST_SECONDS * 1000;
+            this.#toastRank = news[0].rank;
+        } else if (this.#toastUntil && now > this.#toastUntil) {
+            this.#toastUntil = 0;
+            e.toast.classList.remove('is-shown');
+        }
+    }
+
+    // Star colors change with their age, and bodies come and go
+    #refreshLists() {
+        for (const [body, button] of this.#navButtons) {
+            if (body.life) button.style.setProperty('--c', body.color);
+            button.classList.toggle('is-gone', body.hidden);
         }
     }
 
@@ -353,6 +487,7 @@ export class Hud {
         e.focusCard.classList.toggle('is-open', body !== null);
         if (body === null) {
             e.followChip.querySelector('.chip-label').textContent = 'Solar System';
+            this.#lifeTrack = null;
             return;   // the card fades out with its last content
         }
 
@@ -366,18 +501,9 @@ export class Hud {
         e.focusSub.textContent = sub;
         e.focusSub.hidden = !sub;
 
-        e.focusStats.replaceChildren();
-        this.#liveStats.clear();
-        for (const [label, value] of stats(body)) {
-            const valueEl = el('span', 'stat-value', value);
-            const dd = el('dd');
-            dd.append(valueEl);
-            if (label === 'Distance') dd.append(el('small', '', `from ${parentName(body)}`));
-            const stat = el('div', 'stat');
-            stat.append(el('dt', '', label), dd);
-            e.focusStats.append(stat);
-            this.#liveStats.set(label, valueEl);
-        }
+        this.#renderStats(stats(body));
+        this.#lifeTrack = null;
+        this.#renderLife(body);
 
         // What orbits the body; for a moon or satellite, its siblings
         let parent = body;
@@ -392,10 +518,98 @@ export class Hud {
         e.orbiters.hidden = orbiters.length === 0;
     }
 
+    #renderStats(rows) {
+        const e = this.el;
+        e.focusStats.replaceChildren();
+        this.#liveStats.clear();
+        for (const [label, value, note = ''] of rows) {
+            const valueEl = el('span', 'stat-value', value);
+            const noteEl = el('small', '', note);
+            noteEl.hidden = !note;
+            const dd = el('dd');
+            dd.append(valueEl, noteEl);
+            const stat = el('div', 'stat');
+            stat.append(el('dt', '', label), dd);
+            e.focusStats.append(stat);
+            this.#liveStats.set(label, [valueEl, noteEl]);
+        }
+    }
+
     #refreshStats(body) {
-        for (const [label, value] of stats(body)) {
-            const valueEl = this.#liveStats.get(label);
-            if (valueEl && valueEl.textContent !== value) valueEl.textContent = value;
+        const e = this.el;
+        const rows = stats(body);
+        // Other rows (a star was born or died, a planet swallowed): build them anew
+        if (rows.map(([label]) => label).join() !== [...this.#liveStats.keys()].join()) this.#renderStats(rows);
+        for (const [label, value, note = ''] of rows) {
+            const [valueEl, noteEl] = this.#liveStats.get(label);
+            if (valueEl.textContent !== value) valueEl.textContent = value;
+            if (noteEl.textContent !== note) {
+                noteEl.textContent = note;
+                noteEl.hidden = !note;
+            }
+        }
+        const sub = subtitle(body);
+        if (e.focusSub.textContent !== sub) {
+            e.focusSub.textContent = sub;
+            e.focusSub.hidden = !sub;
+        }
+        if (body.life) {
+            e.focusCard.style.setProperty('--c', body.color);
+            e.followChip.style.setProperty('--c', body.color);
+        }
+        this.#renderLife(body);
+    }
+
+    // The life of the followed star: its stage, a bar of its life that moves the time, and the HR diagram
+    #renderLife(body) {
+        const e = this.el;
+        const life = body?.life;
+        const text = life ? lifeText(life) : null;
+        e.focusLife.hidden = !text;
+        e.focusCard.classList.toggle('has-life', !!text);
+        if (!text) return;
+        const set = (node, value) => {
+            if (node.textContent !== value) node.textContent = value;
+        };
+        const track = life.track;
+        const line = track.lifeline();
+        if (this.#lifeTrack !== track) {
+            this.#lifeTrack = track;
+            e.lifePhases.replaceChildren(...line.segments.map(segment => {
+                const part = el('span');
+                part.style.width = `${(segment.to - segment.from) * 100}%`;
+                part.style.setProperty('--c', PHASE_COLORS[segment.kw]);
+                part.title = phaseName(segment.kw);
+                return part;
+            }));
+            const names = [...new Set(line.segments.map(segment => phaseName(segment.kw)))];
+            e.lifeLegend.replaceChildren(...names.map(name => {
+                const kw = line.segments.find(segment => phaseName(segment.kw) === name).kw;
+                const item = el('span', '', name);
+                item.style.setProperty('--c', PHASE_COLORS[kw]);
+                return item;
+            }));
+            const note = life.beyondModel
+                ? `Heavier than the model goes (100 M☉): it lives the life of a 100 M☉ star, ${formatSolar(life.scale)} times as heavy.`
+                : '';
+            set(e.lifeNote, note);
+            e.lifeNote.hidden = !note;
+        }
+        set(e.lifeStage, text.stage);
+        set(e.lifeStageTime, text.stageTime);
+        set(e.lifeAbout, text.about);
+        set(e.lifeBorn, text.born);
+        set(e.lifeEnd, text.end);
+        e.lifeStage.style.setProperty('--c', life.state.kw >= 0 ? PHASE_COLORS[life.state.kw] : 'var(--text-faint)');
+        if (!this.#draggingAge) {
+            const value = String(Math.round(line.toPos(life.state.age) * 1000));
+            if (e.lifeAge.value !== value) e.lifeAge.value = value;
+        }
+        e.lifeAge.setAttribute('aria-valuetext', `${text.stage}, ${text.born}`);
+        if (!e.lifeChart.hidden) {
+            const evolution = this.app.universe.evolution;
+            const others = evolution.lives.filter(other => other !== life && other.state?.kw >= 0).map(other => other.state);
+            drawHrd(e.lifeHrd, { model: evolution.model(life.z), track, age: life.state.age, others });
         }
     }
 
