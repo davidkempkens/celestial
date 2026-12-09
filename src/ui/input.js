@@ -113,7 +113,7 @@ export class Input {
             'o': () => app.toggleOrbits(),
             'e': () => hud.toggleEvolution(),
             'h': () => hud.togglePanels(),
-            'c': () => app.resetView(),
+            'c': () => app.goHome(),
             'z': () => app.steer(() => app.resetZoom()),
             '1': () => app.steer(() => app.setScale(1)),
             'f': () => app.followRandomPlanet(),

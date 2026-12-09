@@ -83,9 +83,7 @@ function createBody(entry, parent, random, days) {
                 radius: entry.radius,
                 distance: entry.distance,
                 mass: entry.mass,
-                look: entry.look,
-                count: entry.count,
-                random
+                look: entry.look
             });
         case 'Planet':
         case 'Exoplanet':

@@ -57,7 +57,7 @@
             </svg>
             <span class="brand-name">Celestial</span>
             <span class="brand-sep" aria-hidden="true"></span>
-            <button id="follow-chip" class="chip" type="button" data-tip="Back to the Solar System (C)">
+            <button id="follow-chip" class="chip" type="button" data-tip="Back to the inner planets (C)">
                 <svg class="icon i-target" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
                     <circle cx="12" cy="12" r="7" />
                     <circle cx="12" cy="12" r="2" />
@@ -203,23 +203,19 @@
         <button type="button" role="tab" id="tab-right" aria-controls="panel-right" aria-selected="false">Stars &amp; beyond</button>
     </div>
 
-    <!-- LEFT PANEL: our solar system -->
+    <!-- THE TWO PANELS: one ladder of regions around the Sun, from the inner planets out (REGIONS in
+         src/levels.js). The left panel is the Solar System, the right one goes on beyond it. -->
     <aside class="side-panel glass" id="panel-left" aria-label="Solar System">
-        <details class="group" open>
-            <summary>Sun &amp; planets <span class="count"></span></summary>
-            <div class="nav-list" id="list-planets"></div>
-        </details>
-        <details class="group" open>
-            <summary>Dwarf planets <span class="count"></span></summary>
-            <div class="nav-list" id="list-dwarfs"></div>
-        </details>
-        <details class="group" open>
-            <summary>Spacecraft &amp; light <span class="count"></span></summary>
-            <div class="nav-list" id="list-craft"></div>
-        </details>
+        <div class="ladder" id="ladder-near"></div>
+        <button class="ladder-next" id="ladder-next" type="button">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 4v13M6 11l6 6 6-6" />
+            </svg>
+            <span>On out to the stars</span>
+        </button>
     </aside>
 
-    <!-- RIGHT PANEL: everything beyond, with a search for any body by name -->
+    <!-- Beyond the Solar System, with a search for any body by name -->
     <aside class="side-panel glass" id="panel-right" aria-label="Stars and beyond">
         <div class="finder-bar">
             <div class="finder" role="search">
@@ -235,18 +231,7 @@
             <p class="found-note" id="found-note" role="status"></p>
             <div class="nav-list" id="found-list"></div>
         </div>
-        <details class="group" open>
-            <summary>Stars <span class="count"></span></summary>
-            <div class="bands" id="list-stars"></div>
-        </details>
-        <details class="group" open>
-            <summary>Black holes <span class="count"></span></summary>
-            <div class="nav-list" id="list-black-holes"></div>
-        </details>
-        <details class="group" open>
-            <summary>Galaxies &amp; beyond <span class="count"></span></summary>
-            <div class="nav-list" id="list-structures"></div>
-        </details>
+        <div class="ladder" id="ladder-far"></div>
     </aside>
 
     <!-- FOCUS CARD: details of the followed body and what orbits it -->
@@ -299,6 +284,13 @@
     </div>
 
     <div class="zoom glass">
+        <!-- Shown while the view is away from where it starts -->
+        <button id="zoom-home" class="icon-btn zoom-home" type="button" aria-label="Back to the inner planets" data-tip="Back to the inner planets (C)" data-tip-pos="top">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 11.2 12 4.5l8 6.7" />
+                <path d="M6.5 9.5V19.5h4v-5h3v5h4V9.5" />
+            </svg>
+        </button>
         <button id="zoom-out" class="icon-btn" type="button" aria-label="Zoom out" data-tip="Zoom out (−)" data-tip-pos="top">
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
                 <path d="M6 12h12" />
@@ -351,7 +343,7 @@
                         <dt><kbd>L</kbd></dt><dd>Scale levels to jump to</dd>
                         <dt><kbd>Z</kbd></dt><dd>Reset zoom</dd>
                         <dt><kbd>1</kbd></dt><dd>1 pixel per meter</dd>
-                        <dt><kbd>C</kbd></dt><dd>Back to the Solar System</dd>
+                        <dt><kbd>C</kbd></dt><dd>Back to the inner planets</dd>
                         <dt><kbd>F</kbd></dt><dd>Follow a random planet</dd>
                         <dt><kbd>/</kbd></dt><dd>Find a body by name</dd>
                     </dl>

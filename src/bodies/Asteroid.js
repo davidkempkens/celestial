@@ -2,7 +2,7 @@ import { OrbitingBody } from './OrbitingBody.js';
 import { TAU } from '../constants.js';
 
 /**
- * A small decorative body: asteroids and stars in galaxies.
+ * A small decorative body: the asteroids of the belts and the Oort cloud.
  * It grows when the pointer is near it, but can't be followed.
  *
  * There are thousands of these and most are off screen, so update() only advances the mean
@@ -60,32 +60,13 @@ export class Asteroid extends OrbitingBody {
     }
 }
 
-const MAX_STAR = 2.5;   // px: galaxy stars stay points of light however far you zoom in
-
-// A star in a galaxy, with a soft glow
-export class GalaxyStar extends Asteroid {
-    screenRadius(view) {
-        return Math.min(super.screenRadius(view), MAX_STAR);
-    }
-
-    draw(view) {
-        const r = this.screenRadius(view);
-        const glow = r * 8;
-        if (!this.mayBeOnScreen(view, glow)) return;
-        const sx = view.sx(this.x);
-        const sy = view.sy(this.y);
-        if (r > .2 && view.camera.isOnScreen(sx, sy, glow)) view.glow(sx, sy, glow, this.color, .3);
-        super.draw(view);
-    }
-}
-
 /**
  * Create `count` asteroids on random orbits around `parent`.
  * Radii are scaled up so the belts stay visible.
  */
-export function asteroidBelt({ count, name, parent, minRadius, maxRadius, minDistance, maxDistance, mass, colors, type = 'Asteroid', BodyClass = Asteroid, random = Math.random }) {
+export function asteroidBelt({ count, name, parent, minRadius, maxRadius, minDistance, maxDistance, mass, colors, type = 'Asteroid', random = Math.random }) {
     const between = (min, max) => min + random() * (max - min);
-    return Array.from({ length: count }, (_, i) => new BodyClass({
+    return Array.from({ length: count }, (_, i) => new Asteroid({
         name: `${i}. ${name}`,
         type,
         parent,

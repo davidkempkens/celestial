@@ -70,3 +70,31 @@ test('a trail that does not cross the screen is not drawn', () => {
     const body = planet();
     assert.equal(trail(body, { scale: 1e-8 }).arcs.length, 0, 'the orbit runs around the screen');
 });
+
+test('a body too fast to follow dissolves into its orbit, and its name says how often it goes round', () => {
+    const body = planet();
+    const camera = new Camera();
+    camera.resize(1200, 800);
+    camera.setScale(1e-10);
+    const view = timeSpeed => ({ camera, scale: camera.scale, timeSpeed, sx: x => camera.screenX(x), sy: y => camera.screenY(y) });
+    const year = body.orbit.period;
+
+    // A point while it can be followed by eye
+    assert.equal(body.smear(view(year / 100)), 0);
+    assert.equal(body.labelAnchor(view(year / 100)), null);
+
+    // Ten times round a second: all orbit, with the rate at the top of it
+    const fast = view(10 * year);
+    assert.equal(body.smear(fast), 1);
+    const anchor = body.labelAnchor(fast);
+    assert.equal(anchor.rate, '10 orbits a second');
+    const { cx, cy, rx, ry } = body.screenEllipse(fast);
+    assert.ok(anchor.y < cy - .9 * ry, 'the name sits on top of the orbit');
+    assert.ok(Math.abs(anchor.x - cx) < .3 * rx);
+    assert.equal(body.labelAnchor(view(12345 * year)).rate, '12K orbits a second');
+
+    // Followed, it stays a point, since the view goes round with it
+    camera.target = body;
+    assert.equal(body.smear(fast), 0);
+    assert.equal(body.labelAnchor(fast), null);
+});

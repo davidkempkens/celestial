@@ -437,7 +437,6 @@ export class Renderer {
         if (!g.sun.hidden) this.drawRings(g.sun);
 
         // Orbits
-        if (showOrbits) for (const structure of structures) structure.drawOrbits(this);
         for (const planet of g.planets.filter(there)) planet.drawOrbit(this);
         if (showOrbits && scale > BELTS_FROM) for (const dwarf of g.dwarfs.filter(there)) dwarf.drawOrbit(this);
         if (scale > (showOrbits ? BELTS_FROM : MOON_ORBITS_FROM)) for (const moon of g.moons.filter(there)) moon.drawOrbit(this);
@@ -519,6 +518,12 @@ export class Renderer {
 
         for (const body of universe.pickable) {
             if (body === hovered || body.hidden || body.type === 'Probe' || body.type === 'Photon') continue;
+            // Too fast to follow by eye: its name stays in one place on its orbit, with how often it goes round
+            const anchor = body.labelAnchor?.(this);
+            if (anchor) {
+                if (camera.isOnScreen(anchor.x, anchor.y, 0)) this.label([body.name, anchor.rate], anchor.x + 8, anchor.y, body.color, { rank: rank(body) });
+                continue;
+            }
             if (!this.isSeparated(body, LABEL_GAP)) continue;
             const r = Math.max(body.extent * scale, marker(body));
             const sx = this.sx(body.x);

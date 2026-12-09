@@ -15,32 +15,98 @@ const MAX_CHILD_LEVELS = 3;
 const FAR_TYPES = ['Star', 'Black Hole', 'Galaxy'];
 
 /**
- * How far the stars are, in bands from the nearest out, for the star list and the scale levels:
- * { label, to (m, the far edge), level (the name of the view out to it, if it gets one) }
+ * The universe as a ladder of regions around the Sun, from the inner planets out, each many times the
+ * size of the one before: what the side panels list, as one system. `to` is how far it reaches from the
+ * Sun (m). The first ones are the Solar System (`near`: the left panel), the rest are beyond it. Where
+ * there are many stars, they are listed in `bands` by how far they are.
  */
-export const STAR_BANDS = [
-    { label: 'Within 10 ly', to: 10 * LY },
-    { label: '10 to 20 ly', to: 20 * LY, level: 'Stars within 20 ly' },
-    { label: '20 to 50 ly', to: 50 * LY },
-    { label: '50 to 100 ly', to: 100 * LY, level: 'Stars within 100 ly' },
-    { label: '100 to 1,000 ly', to: 1e3 * LY, level: 'Stars within 1,000 ly' },
-    { label: '1,000 to 10,000 ly', to: 1e4 * LY },
-    { label: 'Farther', to: Infinity }
+export const REGIONS = [
+    { name: 'Inner planets', to: 2 * AU, near: true },
+    { name: 'Asteroid belt', to: 4 * AU, near: true },
+    { name: 'Outer planets', to: 32 * AU, near: true },
+    { name: 'Kuiper belt', to: 120 * AU, near: true },     // out to the heliopause
+    { name: 'Oort cloud', to: 3 * LY, near: true },        // out to where the Sun's gravity ends
+    {
+        name: 'Nearest stars', to: 20 * LY,
+        bands: [{ label: 'Within 10 ly', to: 10 * LY }, { label: '10–20 ly', to: 20 * LY }]
+    },
+    {
+        name: 'Solar neighborhood', to: 1e3 * LY,
+        bands: [{ label: '20–50 ly', to: 50 * LY }, { label: '50–100 ly', to: 100 * LY }, { label: '100–1,000 ly', to: 1e3 * LY }]
+    },
+    {
+        name: 'Milky Way', to: 1e5 * LY,
+        bands: [{ label: '1,000–10,000 ly', to: 1e4 * LY }, { label: '10,000–100,000 ly', to: 1e5 * LY }]
+    },
+    { name: 'Local Group', to: 1e7 * LY },
+    { name: 'Superclusters', to: 1e9 * LY },
+    { name: 'Observable Universe', to: Infinity }
 ];
 
-// The stars by band, nearest first: [{ band, stars }], without empty bands
-export function starBands(stars, sun) {
-    const sorted = [...stars].sort((a, b) => a.distanceTo(sun) - b.distanceTo(sun));
-    return STAR_BANDS
-        .map((band, i) => ({
-            band,
-            stars: sorted.filter(star => {
-                const d = star.distanceTo(sun);
-                return d < band.to && d >= (STAR_BANDS[i - 1]?.to ?? 0);
-            })
-        }))
-        .filter(({ stars }) => stars.length > 0);
+const REGION_GAP = 1.5;   // a region is a scale level of its own only this factor from the other levels
+const isStructure = body => body.type === 'Galaxy';
+
+// Does a structure hold the Sun (the heliosphere, the Milky Way...), rather than lie somewhere out there?
+export const holdsSun = (structure, sun) => structure.distanceTo(sun) < structure.radius;
+
+/**
+ * How far out a body is, for the region it is listed in (m): the Solar System's bodies by their mean
+ * distance from the Sun, spacecraft and light as leaving it, a structure the Sun is in by its size,
+ * anything else by how far away it is.
+ */
+export function ladderDistance(body, sun) {
+    if (body === sun) return 0;
+    if (isFlying(body)) return REGIONS.find(region => region.name === 'Oort cloud').to;
+    if (body.orbit && body.parent === sun) return body.orbit.a;
+    if (isStructure(body) && holdsSun(body, sun)) return body.radius;
+    return body.distanceTo(sun);
 }
+
+/**
+ * Everything the panels list, region by region:
+ * [{ region, from, rows: [{ body, inner }], bands: [{ band, stars }] }]. Rows come first the Sun and
+ * the structures the Sun is in, then the rest from the nearest out; a black hole follows the galaxy
+ * around it, as `inner`. The stars of a region with bands are in those, nearest first, without empty
+ * bands.
+ */
+export function ladder(universe) {
+    const { sun, planets, dwarfs, craft, stars, blackHoles, structures, god } = universe.groups;
+    const entries = REGIONS.map((region, i) => ({ region, from: REGIONS[i - 1]?.to ?? 0, bodies: [] }));
+    for (const body of [sun, ...planets, ...dwarfs, ...craft, ...stars, ...blackHoles, ...structures, god]) {
+        const distance = ladderDistance(body, sun);
+        (entries.find(({ region }) => distance <= region.to) ?? entries.at(-1)).bodies.push({ body, distance });
+    }
+    return entries.map(({ region, from, bodies }) => {
+        bodies.sort((a, b) => a.distance - b.distance);
+        const banded = region.bands ? bodies.filter(({ body }) => body.type === 'Star') : [];
+        const first = ({ body }) => body === sun || (isStructure(body) && holdsSun(body, sun));
+        const listed = bodies.filter(item => !banded.includes(item));
+        const ordered = [...listed.filter(first), ...listed.filter(item => !first(item))].map(({ body }) => body);
+        // A black hole right under the galaxy it is the heart of
+        const rows = [];
+        for (const body of ordered) {
+            if (body.type === 'Black Hole' && ordered.some(other => other.parent === body && isStructure(other))) continue;
+            rows.push({ body, inner: false });
+            if (isStructure(body) && body.parent?.type === 'Black Hole' && ordered.includes(body.parent)) rows.push({ body: body.parent, inner: true });
+        }
+        const bands = (region.bands ?? []).map((band, i) => ({
+            band,
+            stars: banded.filter(({ distance }) => distance <= band.to && distance > (region.bands[i - 1]?.to ?? from)).map(({ body }) => body)
+        })).filter(({ stars }) => stars.length > 0);
+        return { region, from, rows, bands };
+    });
+}
+
+// The region the view shows, for a view `radius` (m) around the Sun: the largest one the view reaches
+// well into, past its inner edge (its index in REGIONS)
+export function regionInView(radius) {
+    let index = 0;
+    REGIONS.forEach((region, i) => {
+        if (i > 0 && radius > REGIONS[i - 1].to * REGION_VIEW) index = i;
+    });
+    return index;
+}
+const REGION_VIEW = 1.5;   // how far past its inner edge the view must reach for a region to be in view
 
 const isFlying = body => body.type === 'Probe' || body.type === 'Photon';
 const isRoot = body => !body || body.type === 'Root';
@@ -78,12 +144,18 @@ export function zoomLevels(universe, focus = null) {
     const neptune = universe.get('Neptune');
     if (mars && !mars.hidden) add({ label: 'Inner planets', radius: 1.05 * reach(mars), target: sun });
     if (neptune && !neptune.hidden) add({ label: 'All planets', radius: 1.05 * reach(neptune), target: sun });
-    const nearest = stars.map(star => star.distanceTo(sun)).sort((a, b) => a - b).slice(0, 3);
-    if (nearest.length) add({ label: 'Nearest stars', radius: 1.1 * nearest.at(-1), target: sun });
-    for (const band of STAR_BANDS) if (band.level) add({ label: band.level, radius: band.to, target: sun });
+    const nearest = stars.filter(star => !star.hidden).sort((a, b) => a.distanceTo(sun) - b.distanceTo(sun))[0];
+    if (nearest) add({ label: `Out to ${nearest.name}`, radius: 1.1 * nearest.distanceTo(sun), target: sun });
     for (const structure of structures) {
-        if (structure === focus || structure.hidden || structure.distanceTo(sun) >= structure.radius) continue;
+        if (structure === focus || structure.hidden || !holdsSun(structure, sun)) continue;
         add({ label: structure.name, radius: 1.05 * structure.radius, target: structure });
+    }
+    // The regions of the side panels, where no view above is about as large or has their name
+    const along = [...levels];
+    for (const region of REGIONS) {
+        if (!Number.isFinite(region.to)) continue;
+        const near = along.some(level => level.label === region.name || Math.abs(Math.log(level.radius / region.to)) < Math.log(REGION_GAP));
+        if (!near) add({ label: region.name, radius: region.to, target: sun });
     }
 
     if (focus) {

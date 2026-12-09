@@ -3,8 +3,8 @@ import { TIME_SPEEDS, MIN_RATE, MAX_RATE } from '../clock.js';
 import { MIN_SCALE, MAX_SCALE } from '../constants.js';
 import { FLIGHT_SPEEDS, DEFAULT_FLIGHT_SPEED } from '../flight.js';
 import { QUALITIES, DEFAULT_QUALITY } from '../quality.js';
-import { formatDate, formatLength, formatSolar, scaleBar } from '../format.js';
-import { fittedRadius, levelAt, starBands } from '../levels.js';
+import { formatDate, formatLength, formatShort, formatSolar, scaleBar } from '../format.js';
+import { REGIONS, fittedRadius, holdsSun, ladder, ladderDistance, levelAt, regionInView } from '../levels.js';
 import { findBodies } from '../search.js';
 import { LabelLayout } from '../render/labels.js';
 import { insetsAround } from '../camera.js';
@@ -58,6 +58,20 @@ function el(tag, className, text) {
     return node;
 }
 
+// What kind of thing a body is, for the mark beside its name in the panels (.dot.is-<kind>)
+function kindOf(body) {
+    switch (body.type) {
+        case 'Star': return 'star';
+        case 'Planet': return 'planet';
+        case 'Probe':
+        case 'Photon': return 'craft';
+        case 'Black Hole':
+        case 'God': return 'hole';
+        case 'Galaxy': return ['spiral', 'elliptical'].includes(body.look) ? 'galaxy' : 'region';
+        default: return 'small';
+    }
+}
+
 export class Hud {
     #shown = {};                 // last values written to the DOM
     #navButtons = new Map();     // body -> its button in the side panels
@@ -75,7 +89,8 @@ export class Hud {
     #levelRows = [];             // its rows, one per level: { button, size }
     #here = null;                // the zoom panel's row for the view now
     #insetsAt = -Infinity;
-    #bands = new Map();          // star -> the band of the star list it is in: { details }
+    #bands = new Map();          // star -> the <details> of the band of stars it is listed in
+    #regions = [];               // the <section> of each of REGIONS in the panels
     #drawerSide = 'left';        // which panel the drawer shows on a phone upright
     panelsHidden = false;
 
@@ -135,6 +150,8 @@ export class Hud {
             toast: $('toast'),
             zoomOut: $('zoom-out'),
             zoomValue: $('zoom-value'),
+            zoomHome: $('zoom-home'),
+            zoom: document.querySelector('.zoom'),
             zoomIn: $('zoom-in'),
             zoomPanel: $('zoom-panel'),
             zoomPanelValue: $('zoom-panel-value'),
@@ -168,20 +185,15 @@ export class Hud {
             orbitersList: $('focus-orbiters-list'),
             help: $('help'),
             helpClose: $('help-close'),
-            lists: {
-                planets: $('list-planets'),
-                dwarfs: $('list-dwarfs'),
-                craft: $('list-craft'),
-                stars: $('list-stars'),
-                blackHoles: $('list-black-holes'),
-                structures: $('list-structures')
-            }
+            ladderNear: $('ladder-near'),
+            ladderFar: $('ladder-far'),
+            ladderNext: $('ladder-next')
         };
         // Tablets upright and phones get the side panels as a drawer; phones upright also a smaller scale bar
         this.compact = window.matchMedia(DRAWER);
         this.phone = window.matchMedia(PHONE);
 
-        this.#buildLists();
+        this.#buildLadder();
         this.#bindControls();
         this.#loadSettings();
         this.setDrawerSide('left');
@@ -342,16 +354,88 @@ export class Hud {
         else this.el.help.showModal();
     }
 
-    #buildLists() {
-        const g = this.app.universe.groups;
-        const lists = this.el.lists;
-        const distance = body => distanceFromSun(body, g.sun);
-        this.#fillList(lists.planets, [g.sun, ...g.planets]);
-        this.#fillList(lists.dwarfs, g.dwarfs);
-        this.#fillList(lists.craft, g.craft, body => body.type);
-        this.#fillBands(lists.stars, g.stars, distance);
-        this.#fillList(lists.blackHoles, g.blackHoles, distance);
-        this.#fillList(lists.structures, [...g.structures, g.god], distance);
+    // The panels as one ladder of regions from the inner planets out (REGIONS in levels.js): each a
+    // section with its name, how far it reaches and a button that zooms out to it, then what is in it, of
+    // any kind. Where there are many stars they are in bands by distance; the nearest band is open.
+    #buildLadder() {
+        const { sun } = this.app.universe.groups;
+        const { ladderNear, ladderFar } = this.el;
+        let firstBand = true;
+        for (const { region, rows, bands } of ladder(this.app.universe)) {
+            const section = el('section', 'region');
+            section.style.setProperty('--step', String(this.#regions.length));
+            const bodies = [...rows.map(row => row.body), ...bands.flatMap(band => band.stars)];
+            // How far it reaches; the last one, as far as anything can be seen
+            const reach = Number.isFinite(region.to)
+                ? region.to
+                : Math.max(...bodies.filter(body => body.type === 'Galaxy' && holdsSun(body, sun)).map(body => body.radius));
+            const size = formatLength(reach, formatShort);
+            const head = el('div', 'region-head');
+            // How far it reaches from the Sun, which zooms out to it
+            const zoom = this.#zoomButton(`Zoom out to the ${region.name.toLowerCase()}, ${size} from the Sun`,
+                { label: region.name, radius: reach * (Number.isFinite(region.to) ? 1 : 1.05) }, 'region-zoom');
+            zoom.prepend(el('span', '', size));
+            zoom.title = `Out to ${size} from the Sun: zoom out to see all of it`;
+            head.append(el('span', 'region-node'), el('h3', 'region-name', region.name), zoom);
+            section.append(head);
+            if (rows.length) {
+                const list = el('div', 'nav-list');
+                for (const { body, inner } of rows) {
+                    const button = this.#navButton(body, this.#meta(body));
+                    if (inner) button.classList.add('is-inner');
+                    list.append(button);
+                    this.#navButtons.set(body, button);
+                }
+                section.append(list);
+            }
+            for (const { band, stars } of bands) {
+                const box = el('div', 'band');
+                const details = el('details');
+                details.open = firstBand;
+                firstBand = false;
+                const summary = el('summary');
+                summary.append(el('span', 'band-name', band.label), el('span', 'count', String(stars.length)));
+                const list = el('div', 'nav-list');
+                details.append(summary, list);
+                const zoom = this.#zoomButton(`Zoom out to the stars ${/^Within/.test(band.label) ? band.label.replace(/^Within/, 'within') : `${band.label} away`}`, { label: `Stars ${band.label.toLowerCase()}`, radius: band.to });
+                zoom.addEventListener('click', () => { details.open = true; });
+                box.append(details, zoom);
+                section.append(box);
+                for (const star of stars) {
+                    const button = this.#navButton(star, this.#meta(star));
+                    list.append(button);
+                    this.#navButtons.set(star, button);
+                    this.#bands.set(star, details);
+                }
+            }
+            (region.near ? ladderNear : ladderFar).append(section);
+            this.#regions.push(section);
+        }
+    }
+
+    // A button that flies out to `radius` around the Sun, without following it, so no card covers the view
+    #zoomButton(label, { label: name, radius }, className = 'band-zoom') {
+        const { sun } = this.app.universe.groups;
+        const button = el('button', className);
+        button.type = 'button';
+        button.setAttribute('aria-label', label);
+        // A title rather than a tooltip, which the scrolling panel would cut off
+        button.title = 'Zoom out to see all of it';
+        button.innerHTML = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" stroke-dasharray="2 3"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><path d="M12 3.5v-2M12 22.5v-2M3.5 12h-2M22.5 12h-2"/></svg>';
+        button.addEventListener('click', () => {
+            this.#goTo({ label: name, radius, x: sun.x, y: sun.y, color: '#8cc8ff' });
+            if (this.isCompact) this.setPanelsHidden(true);
+        });
+        return button;
+    }
+
+    // The faint text right of a body in the panels: how far out it is, or how large a region it is
+    #meta(body) {
+        const { sun } = this.app.universe.groups;
+        if (body === sun) return body.symbol;
+        if (body.type === 'Probe' || body.type === 'Photon') return typeLabel(body);
+        if (body.type === 'Galaxy' && holdsSun(body, sun)) return `⌀ ${formatLength(2 * body.radius, formatShort)}`;
+        return formatLength(ladderDistance(body, sun), formatShort);
     }
 
     // A button that follows a body; `meta` is the faint text on the right
@@ -360,7 +444,7 @@ export class Hud {
         button.type = 'button';
         button.title = body.aka ? `${body.name} (${body.aka})` : body.name;
         button.style.setProperty('--c', body.color);
-        button.append(el('span', 'dot'), el('span', 'nav-name', body.name));
+        button.append(el('span', `dot is-${kindOf(body)}`), el('span', 'nav-name', body.name));
         if (meta) button.append(el('span', 'nav-meta', meta));
         button.addEventListener('click', () => {
             this.app.follow(body, { zoom: true });
@@ -368,55 +452,6 @@ export class Hud {
             if (this.isCompact) this.setPanelsHidden(true);
         });
         return button;
-    }
-
-    // A button per body; `meta` gives the faint text on the right
-    #fillList(list, bodies, meta = body => body.symbol) {
-        for (const body of bodies) {
-            const button = this.#navButton(body, meta(body));
-            list.append(button);
-            this.#navButtons.set(body, button);
-        }
-        const count = list.closest('details')?.querySelector('.count');
-        if (count) count.textContent = bodies.length;
-    }
-
-    // The stars by how far they are (STAR_BANDS in levels.js), each band a group that opens, with a
-    // button that zooms out to it. The nearest band is open.
-    #fillBands(list, stars, meta) {
-        const { sun } = this.app.universe.groups;
-        starBands(stars, sun).forEach(({ band, stars: inBand }, i) => {
-            const box = el('div', 'band');
-            const details = el('details');
-            details.open = i === 0;
-            const summary = el('summary');
-            summary.append(el('span', 'band-name', band.label), el('span', 'count', String(inBand.length)));
-            const rows = el('div', 'nav-list');
-            details.append(summary, rows);
-            const far = Number.isFinite(band.to) ? band.to : 1.05 * inBand.at(-1).distanceTo(sun);
-            const zoom = el('button', 'band-zoom');
-            zoom.type = 'button';
-            zoom.setAttribute('aria-label', `Zoom out to the stars ${band.label.replace(/^Within/, 'within').replace(/^Farther$/, 'farther away')}`);
-            // A title rather than a tooltip, which the scrolling panel would cut off
-            zoom.title = 'Zoom out to them';
-            zoom.innerHTML = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" stroke-dasharray="2 3"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><path d="M12 3.5v-2M12 22.5v-2M3.5 12h-2M22.5 12h-2"/></svg>';
-            zoom.addEventListener('click', () => {
-                details.open = true;
-                // To the Sun without following it, so no card covers the view of the stars
-                this.#goTo({ label: band.level ?? `Stars ${band.label.toLowerCase()}`, radius: far, x: sun.x, y: sun.y, color: '#8cc8ff' });
-                if (this.isCompact) this.setPanelsHidden(true);
-            });
-            box.append(details, zoom);
-            list.append(box);
-            for (const star of inBand) {
-                const button = this.#navButton(star, meta(star));
-                rows.append(button);
-                this.#navButtons.set(star, button);
-                this.#bands.set(star, details);
-            }
-        });
-        const count = list.closest('details')?.querySelector('.count');
-        if (count) count.textContent = stars.length;
     }
 
     // ---- Search ----
@@ -468,7 +503,8 @@ export class Hud {
 
     #bindControls() {
         const { app, el: e } = this;
-        e.followChip.addEventListener('click', () => app.resetView());
+        e.followChip.addEventListener('click', () => app.goHome());
+        e.zoomHome.addEventListener('click', () => app.goHome());
         e.focusClose.addEventListener('click', () => app.unfollow());
 
         e.playPause.addEventListener('click', () => app.clock.togglePause());
@@ -505,6 +541,16 @@ export class Hud {
         e.togglePanels.addEventListener('click', () => this.togglePanels());
         e.tabLeft.addEventListener('click', () => this.setDrawerSide('left'));
         e.tabRight.addEventListener('click', () => this.setDrawerSide('right'));
+        // The end of the Solar System's list leads on to the regions beyond it
+        e.ladderNext.addEventListener('click', () => {
+            this.#clearSearch();
+            this.setDrawerSide('right');
+            e.panelRight.scrollTo({ top: 0, behavior: this.app.still ? 'auto' : 'smooth' });
+            const first = this.#regions.find(section => e.ladderFar.contains(section));
+            first?.classList.remove('is-flash');
+            void first?.offsetWidth;   // restart the animation
+            first?.classList.add('is-flash');
+        });
         e.drawerTabs.addEventListener('keydown', event => {
             if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
             const side = this.#drawerSide === 'left' ? 'right' : 'left';
@@ -835,6 +881,18 @@ export class Hud {
         }
         if (this.zoomPanelOpen) this.#renderLevels();
 
+        // The region of the panels the view shows out to; on a phone upright, the tab it is under
+        const inView = regionInView(fittedRadius(camera.scale, camera.free));
+        if (this.#changed('region', inView)) {
+            this.#regions.forEach((section, i) => {
+                section.classList.toggle('is-here', i === inView);
+                if (i === inView) section.setAttribute('aria-current', 'location');
+                else section.removeAttribute('aria-current');
+            });
+            e.tabLeft.classList.toggle('has-view', REGIONS[inView].near === true);
+            e.tabRight.classList.toggle('has-view', REGIONS[inView].near !== true);
+        }
+
         if (this.#changed('speed', clock.seconds)) {
             const { label } = clock.speed;
             e.speed.textContent = app.slowMotion ? 'Slow motion' : label;
@@ -881,6 +939,14 @@ export class Hud {
             e.speed.textContent = app.slowMotion ? 'Slow motion' : clock.speed.label;
         }
         this.#updateToast();
+
+        // The way back home shows while the view is away from where it starts
+        const away = !app.isHome;
+        if (this.#changed('away', away)) {
+            e.zoom.classList.toggle('is-away', away);
+            e.zoomHome.tabIndex = away ? 0 : -1;
+            e.zoomHome.setAttribute('aria-hidden', String(!away));
+        }
 
         if (this.#changed('live', clock.live)) {
             e.goLive.classList.toggle('is-live', clock.live);

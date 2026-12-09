@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createUniverse } from '../../src/universe.js';
-import { FIT, SHOW_SECONDS, STAR_BANDS, fitScale, fittedRadius, levelAt, reach, starBands, timeSuggestions, zoomLevels } from '../../src/levels.js';
+import { FIT, REGIONS, SHOW_SECONDS, fitScale, fittedRadius, ladder, levelAt, reach, regionInView, timeSuggestions, zoomLevels } from '../../src/levels.js';
 import { AU, C, LY } from '../../src/constants.js';
 
 const data = JSON.parse(readFileSync(new URL('../../data/bodies.json', import.meta.url), 'utf8'));
@@ -32,7 +32,7 @@ test('a scale fits a circle into the free part of the screen, and back', () => {
 test('the scale levels run along the universe from the inner planets out, largest first', () => {
     const levels = zoomLevels(universe);
     const names = labels(levels);
-    for (const name of ['Inner planets', 'All planets', 'Nearest stars', 'Heliosphere', 'Milky Way', 'Observable Universe']) {
+    for (const name of ['Inner planets', 'All planets', 'Out to Proxima Centauri', 'Heliosphere', 'Milky Way', 'Observable Universe']) {
         assert.ok(names.includes(name), name);
     }
     // Only structures the Sun is in: not Andromeda
@@ -44,37 +44,90 @@ test('the scale levels run along the universe from the inner planets out, larges
     assert.ok(Math.abs(level(levels, 'All planets').radius / reach(get('Neptune')) - 1.05) < 1e-9);
 });
 
-test('the stars come in bands by distance, nearest first, each star in one', () => {
-    const tos = STAR_BANDS.map(band => band.to);
+test('the panels list everything once, region by region out from the Sun', () => {
+    const tos = REGIONS.map(region => region.to);
     assert.deepEqual(tos, [...tos].sort((a, b) => a - b));
     assert.equal(tos.at(-1), Infinity);
-    const { stars, sun } = universe.groups;
-    const bands = starBands(stars, sun);
-    const banded = bands.flatMap(item => item.stars);
-    assert.equal(banded.length, stars.length);
-    assert.equal(new Set(banded).size, stars.length);
-    assert.equal(bands[0].band.label, 'Within 10 ly');
-    assert.equal(bands[0].stars[0], get('Proxima Centauri'));
-    for (const { band, stars: inBand } of bands) {
-        assert.ok(inBand.length > 0, band.label);
-        const from = STAR_BANDS[STAR_BANDS.indexOf(band) - 1]?.to ?? 0;
-        const distances = inBand.map(star => star.distanceTo(sun));
-        assert.deepEqual(distances, [...distances].sort((a, b) => a - b), band.label);
-        assert.ok(distances.every(d => d >= from && d < band.to), band.label);
-    }
-    assert.ok(bands.find(item => item.band.label === '100 to 1,000 ly').stars.includes(get('Betelgeuse')));
+    const { sun, planets, dwarfs, craft, stars, blackHoles, structures, god } = universe.groups;
+    const regions = ladder(universe);
+    assert.deepEqual(regions.map(({ region }) => region), REGIONS);
+    const listed = regions.flatMap(({ rows, bands }) => [...rows.map(row => row.body), ...bands.flatMap(item => item.stars)]);
+    const all = [sun, ...planets, ...dwarfs, ...craft, ...stars, ...blackHoles, ...structures, god];
+    assert.equal(listed.length, all.length);
+    assert.equal(new Set(listed).size, all.length);
+    assert.ok(all.every(body => listed.includes(body)));
+
+    const regionOf = body => regions.find(({ rows, bands }) => rows.some(row => row.body === body) || bands.some(item => item.stars.includes(body))).region.name;
+    assert.equal(regions[0].rows[0].body, sun);
+    assert.equal(regionOf(get('Earth')), 'Inner planets');
+    assert.equal(regionOf(get('Ceres')), 'Asteroid belt');
+    assert.equal(regionOf(get('Jupiter')), 'Outer planets');
+    assert.equal(regionOf(get('Pluto')), 'Kuiper belt');
+    assert.equal(regionOf(get('Voyager 1')), 'Oort cloud');
+    assert.equal(regionOf(get('Hill Sphere')), 'Oort cloud');
+    assert.equal(regionOf(get('Betelgeuse')), 'Solar neighborhood');
+    assert.equal(regionOf(get('Andromeda')), 'Local Group');
+    assert.equal(regionOf(god), 'Observable Universe');
+
+    // A structure the Sun is in comes first, and a black hole right under the galaxy it is the heart of
+    const milkyWay = regions.find(({ region }) => region.name === 'Milky Way').rows;
+    const at = milkyWay.findIndex(row => row.body === get('Milky Way'));
+    assert.deepEqual(milkyWay[at + 1], { body: get('Sagittarius A*'), inner: true });
+    assert.equal(regionOf(get('Sagittarius A*')), 'Milky Way');
 });
 
-test('some bands of stars are scale levels around the Sun', () => {
+test('the stars of a region come in bands by distance, nearest first, none empty', () => {
+    const { sun } = universe.groups;
+    const regions = ladder(universe);
+    const nearest = regions.find(({ region }) => region.name === 'Nearest stars');
+    assert.equal(nearest.bands[0].band.label, 'Within 10 ly');
+    assert.equal(nearest.bands[0].stars[0], get('Proxima Centauri'));
+    for (const { region, from, rows, bands } of regions) {
+        if (!region.bands) {
+            assert.equal(bands.length, 0, region.name);
+            continue;
+        }
+        assert.ok(rows.every(row => row.body.type !== 'Star'), region.name);
+        for (const { band, stars } of bands) {
+            assert.ok(stars.length > 0, band.label);
+            const inner = region.bands[region.bands.indexOf(band) - 1]?.to ?? from;
+            const distances = stars.map(star => star.distanceTo(sun));
+            assert.deepEqual(distances, [...distances].sort((a, b) => a - b), band.label);
+            assert.ok(distances.every(d => d > inner && d <= band.to), band.label);
+        }
+    }
+    const neighborhood = regions.find(({ region }) => region.name === 'Solar neighborhood');
+    assert.ok(neighborhood.bands.find(item => item.band.label === '100–1,000 ly').stars.includes(get('Betelgeuse')));
+});
+
+test('the region in view is the largest one the view reaches well into', () => {
+    assert.equal(REGIONS[regionInView(0)].name, 'Inner planets');
+    assert.equal(REGIONS[regionInView(1.5 * AU)].name, 'Inner planets');
+    assert.equal(REGIONS[regionInView(2.5 * AU)].name, 'Inner planets');
+    assert.equal(REGIONS[regionInView(10 * AU)].name, 'Outer planets');
+    assert.equal(REGIONS[regionInView(100 * LY)].name, 'Solar neighborhood');
+    assert.equal(REGIONS[regionInView(1e12 * LY)].name, 'Observable Universe');
+    // From the inner planets out, every view is in some region, and a larger view never in a smaller one
+    let last = 0;
+    for (let radius = AU; radius < 1e12 * LY; radius *= 1.3) {
+        const index = regionInView(radius);
+        assert.ok(index >= last);
+        last = index;
+    }
+});
+
+test('the regions are scale levels around the Sun where no other level is about as large', () => {
     const levels = zoomLevels(universe);
-    for (const band of STAR_BANDS.filter(item => item.level)) {
-        const item = level(levels, band.level);
-        assert.ok(item, band.level);
-        assert.equal(item.radius, band.to);
+    for (const name of ['Asteroid belt', 'Solar neighborhood', 'Superclusters']) {
+        const item = level(levels, name);
+        assert.ok(item, name);
+        assert.equal(item.radius, REGIONS.find(region => region.name === name).to);
         assert.equal(item.target, get('Sun'));
     }
-    assert.ok(level(levels, 'Stars within 20 ly'));
-    assert.ok(level(levels, 'Stars within 1,000 ly'));
+    // Not twice, and not where a structure is about as large
+    assert.equal(labels(levels).filter(label => label === 'Inner planets').length, 1);
+    assert.equal(level(levels, 'Milky Way').target, get('Milky Way'));
+    assert.equal(level(levels, 'Observable Universe').target, get('Observable Universe'));
 });
 
 test('the followed body adds its own levels: up close, out to its moons, its orbit', () => {

@@ -11,6 +11,9 @@ import { fitScale, timeSuggestions, zoomLevels } from './levels.js';
 const MAX_FRAME_SECONDS = .1;
 // Real seconds that 'slow motion' stays shown after the last frame that was held back
 const SLOW_MOTION_HOLD = .6;
+// How close the view must be to where it starts to count as there (isHome): in scale (e-folds) and in px
+const HOME_SCALE = Math.log(1.25);
+const HOME_PX = 40;
 
 export class App {
     showOrbits = false;
@@ -209,8 +212,22 @@ export class App {
     }
 
     // Back to the Sun, keeping the zoom
-    resetView() {
-        this.camera.flyTo(0, 0, this.camera.scale, { instant: this.still });
+    // Back to where the app starts: the inner planets around the Sun, following nothing
+    goHome() {
+        const { sun } = this.universe.groups;
+        this.camera.flyTo(sun.x, sun.y, DEFAULT_SCALE, { instant: this.still });
+    }
+
+    // Whether the view is there, or on its way: around the Sun near the scale it starts at
+    get isHome() {
+        const { camera } = this;
+        const { sun } = this.universe.groups;
+        const to = camera.flight?.to;
+        const scale = to?.scale ?? camera.scale;
+        const target = camera.flight ? null : camera.target;
+        if (target && target !== sun) return false;
+        const at = to?.anchor ?? target ?? camera;
+        return Math.abs(Math.log(scale / DEFAULT_SCALE)) < HOME_SCALE && Math.hypot(at.x - sun.x, at.y - sun.y) * scale < HOME_PX;
     }
 
     zoom(factor, sx, sy) {

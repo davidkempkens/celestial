@@ -17,22 +17,51 @@ test('starts without errors and draws the sky', async ({ app, page }) => {
     await expect(page.locator('#focus-card')).not.toHaveClass(/is-open/);
 });
 
-test('the panels list every body by group', async ({ app, page }) => {
-    const count = list => page.locator(`#${list} .nav-item`).count();
-    expect(await count('list-planets')).toBe(1 + countOf('Planet'));
-    expect(await count('list-dwarfs')).toBe(countOf('Dwarf'));
-    expect(await count('list-craft')).toBe(2);
-    expect(await count('list-stars')).toBe(countOf('Star') - 1);
-    expect(await count('list-black-holes')).toBe(countOf('Black Hole'));
-    expect(await count('list-structures')).toBe(countOf('Galaxy') + 1);
-    await expect(page.locator('#panel-left summary .count').first()).toHaveText(String(1 + countOf('Planet')));
+test('the panels are one ladder of regions out from the Sun, listing every body once', async ({ app, page }) => {
+    // The Solar System's regions on the left, and on from there on the right
+    await expect(page.locator('#ladder-near .region-name')).toHaveText(['Inner planets', 'Asteroid belt', 'Outer planets', 'Kuiper belt', 'Oort cloud']);
+    await expect(page.locator('#ladder-far .region-name')).toHaveText(['Nearest stars', 'Solar neighborhood', 'Milky Way', 'Local Group', 'Superclusters', 'Observable Universe']);
+    const names = await page.locator('.ladder .nav-name').allTextContents();
+    expect(names.length).toBe(countOf('Star') + countOf('Planet') + countOf('Dwarf') + 2 + countOf('Black Hole') + countOf('Galaxy') + countOf('God'));
+    expect(new Set(names).size).toBe(names.length);
+    await expect(page.locator('#ladder-near .nav-name').first()).toHaveText('Sun');
+    await expect(page.locator('.region', { hasText: 'Outer planets' }).locator('.nav-item').first()).toContainText('Jupiter');
+    // A black hole sits under the galaxy it is the heart of
+    await expect(page.locator('.nav-item.is-inner', { hasText: 'Sagittarius A*' })).toHaveCount(1);
+    await expect(page.locator('.nav-item', { hasText: 'Milky Way' }).locator('xpath=following-sibling::*[1]')).toContainText('Sagittarius A*');
 
-    // Long names are cut short inside their panel instead of running out of it
+    // Long names go on to a second line inside their panel instead of running out of it or being cut
     await page.locator('.band details').evaluateAll(list => list.forEach(details => { details.open = true; }));
-    const overflowing = await page.evaluate(() => [...document.querySelectorAll('.nav-item')]
-        .filter(item => item.getBoundingClientRect().right > item.closest('.side-panel').getBoundingClientRect().right)
+    const overflowing = await page.evaluate(() => [...document.querySelectorAll('.nav-item, .region-head, .band summary')]
+        .filter(item => item.getBoundingClientRect().right > item.closest('.side-panel').getBoundingClientRect().right + .5)
         .map(item => item.textContent));
     expect(overflowing).toEqual([]);
+    const cut = await page.evaluate(() => [...document.querySelectorAll('.nav-name, .region-name, .band-name')]
+        .filter(name => name.scrollWidth > name.clientWidth + 1).map(name => name.textContent));
+    expect(cut).toEqual([]);
+});
+
+test('the region the view shows is marked on the ladder, and each region zooms out to itself', async ({ app, page }) => {
+    const here = page.locator('.region.is-here .region-name');
+    await expect(here).toHaveText('Inner planets');
+    await expect(page.locator('.region[aria-current="location"]')).toHaveCount(1);
+    await page.locator('.region', { hasText: 'Asteroid belt' }).locator('.region-zoom').click();
+    await app.run(app => app.camera.land());
+    await app.frames(2);
+    await expect(page.locator('#zoom-value')).toHaveText('Asteroid belt');
+    await expect(here).toHaveText('Asteroid belt');
+    await page.locator('.region', { hasText: 'Superclusters' }).locator('.region-zoom').click();
+    await app.run(app => app.camera.land());
+    await app.frames(2);
+    await expect(page.locator('#zoom-value')).toHaveText('Superclusters');
+    await expect(here).toHaveText('Superclusters');
+    expect((await app.state()).followed).toBe(null);
+});
+
+test('the end of the Solar System leads on to the stars', async ({ app, page }) => {
+    await page.locator('#ladder-next').click();
+    await expect(page.locator('#ladder-far .region').first()).toHaveClass(/is-flash/);
+    await expect(page.locator('#ladder-far .region-name').first()).toBeInViewport();
 });
 
 test('following a planet from the panel', async ({ app, page }) => {
@@ -125,7 +154,7 @@ test('ways to stop following', async ({ app, page }) => {
     await app.frames(1);
     expect((await app.state()).followed).toBe(null);
 
-    // Back to the Sun flies there too
+    // Back to the inner planets flies there too, at the zoom the app starts with
     await followMars();
     await page.locator('#follow-chip').click();
     await app.frames(1);
@@ -134,6 +163,7 @@ test('ways to stop following', async ({ app, page }) => {
     let state = await app.state();
     expect(state.followed).toBe(null);
     expect(state.camera).toEqual({ x: 0, y: 0 });
+    expect(state.scale).toBeCloseTo(DEFAULT_SCALE, 20);
 
     await followMars();
     await page.keyboard.press('c');
@@ -141,6 +171,38 @@ test('ways to stop following', async ({ app, page }) => {
     state = await app.state();
     expect(state.followed).toBe(null);
     expect(state.camera).toEqual({ x: 0, y: 0 });
+    expect(state.scale).toBeCloseTo(DEFAULT_SCALE, 20);
+});
+
+test('away from the inner planets, a button by the zoom goes back to them', async ({ app, page }) => {
+    const zoom = page.locator('.zoom');
+    const home = page.locator('#zoom-home');
+    await expect(zoom).not.toHaveClass(/is-away/);
+    await expect(home).toHaveAttribute('aria-hidden', 'true');
+
+    // Away by following something
+    await page.locator('.nav-item', { hasText: 'Saturn' }).click();
+    await expect(zoom).toHaveClass(/is-away/);
+    await expect(home).toBeVisible();
+    await home.click();
+    await app.settle();
+    let state = await app.state();
+    expect(state.followed).toBe(null);
+    expect(state.camera).toEqual({ x: 0, y: 0 });
+    expect(state.scale).toBeCloseTo(DEFAULT_SCALE, 20);
+    await expect(zoom).not.toHaveClass(/is-away/);
+
+    // And by zooming out, but not by a small step
+    await page.keyboard.press('-');
+    await app.frames(2);
+    await expect(zoom).not.toHaveClass(/is-away/);
+    await page.keyboard.press('a');
+    await app.frames(2);
+    await expect(zoom).toHaveClass(/is-away/);
+    await home.click();
+    await app.settle();
+    state = await app.state();
+    expect(state.scale).toBeCloseTo(DEFAULT_SCALE, 20);
 });
 
 test('time controls', async ({ app, page }) => {
@@ -299,27 +361,29 @@ test('the zoom panel jumps to scale levels around the followed body', async ({ a
     expect((await app.state()).scale).toBeCloseTo(1e-3, 8);
 });
 
-test('the star list shows how far away the stars are, nearest first, in bands', async ({ app, page }) => {
-    const stars = page.locator('#list-stars .nav-item');
+test('the stars of a region are in bands by how far they are, nearest first', async ({ app, page }) => {
+    const stars = page.locator('.band .nav-item');
     await expect(stars.first()).toHaveText('Proxima Centauri4.25 ly');
-    await expect(stars.last()).toHaveText('R136a1163K ly');
     // Only the nearest band is open
     const bands = page.locator('.band details');
-    await expect(page.locator('.band-name')).toHaveText(['Within 10 ly', '10 to 20 ly', '20 to 50 ly', '50 to 100 ly',
-        '100 to 1,000 ly', '1,000 to 10,000 ly', 'Farther']);
+    await expect(page.locator('.band-name')).toHaveText(['Within 10 ly', '10–20 ly', '20–50 ly', '50–100 ly',
+        '100–1,000 ly', '1,000–10,000 ly', '10,000–100,000 ly']);
     expect(await bands.evaluateAll(list => list.map(details => details.open))).toEqual([true, false, false, false, false, false, false]);
-    await expect(stars.last()).toBeHidden();
-    await page.locator('.band summary', { hasText: '100 to 1,000 ly' }).click();
-    await expect(page.locator('.band .nav-item', { hasText: 'Betelgeuse' })).toBeVisible();
+    const betelgeuse = page.locator('.band .nav-item', { hasText: 'Betelgeuse' });
+    await expect(betelgeuse).toBeHidden();
+    await page.locator('.band summary', { hasText: '100–1,000 ly' }).click();
+    await expect(betelgeuse).toBeVisible();
+    // R136a1, in another galaxy, is listed with it, not with the stars nearby
+    await expect(page.locator('.region', { hasText: 'Local Group' }).locator('.nav-item', { hasText: 'R136a1' })).toHaveText('R136a1163K ly');
 });
 
 test('a band of stars zooms out to them around the Sun', async ({ app, page }) => {
-    await page.locator('.band', { hasText: '100 to 1,000 ly' }).locator('.band-zoom').click();
+    await page.locator('.band', { hasText: '100–1,000 ly' }).locator('.band-zoom').click();
     await app.run(app => app.camera.land());
     await app.frames(2);
     const state = await app.state();
     expect(state.followed).toBe(null);
-    await expect(page.locator('#zoom-value')).toHaveText('Stars within 1,000 ly');
+    await expect(page.locator('#zoom-value')).toHaveText('Solar neighborhood');
     expect(await app.run(app => Math.hypot(app.camera.x, app.camera.y))).toBeLessThan(1e15);
 });
 
@@ -329,7 +393,7 @@ test('the search finds bodies by name, other name and constellation', async ({ a
     await page.keyboard.type('vega');
     await expect(page.locator('#found-note')).toContainText('found');
     await expect(page.locator('#found-list .nav-item').first()).toContainText('Vega');
-    await expect(page.locator('#list-stars')).toBeHidden();
+    await expect(page.locator('#ladder-far')).toBeHidden();
     // Arrow keys go through the results, Enter follows
     await page.keyboard.press('Enter');
     await app.frames(2);
@@ -341,7 +405,7 @@ test('the search finds bodies by name, other name and constellation', async ({ a
     // Escape clears the search, and the lists are back
     await page.locator('#find').press('Escape');
     await expect(page.locator('#find')).toHaveValue('');
-    await expect(page.locator('#list-stars')).toBeVisible();
+    await expect(page.locator('#ladder-far')).toBeVisible();
     // Keys typed into the field don't drive the app
     await page.locator('#find').press('s');
     await expect(page.locator('#find')).toHaveValue('s');
@@ -676,7 +740,7 @@ test('stellar evolution: the Sun ages with the time, and its life bar moves the 
     await expect(page.locator('#evolution-options')).toBeVisible();
     await page.keyboard.press('Escape');
 
-    await page.locator('#list-planets .nav-item', { hasText: 'Sun' }).click();
+    await page.locator('#ladder-near .nav-item', { hasText: 'Sun' }).click();
     await expect(sub).toHaveText('Star · Main sequence');
     await expect(page.locator('#focus-life')).toBeVisible();
     await expect(page.locator('.stat', { hasText: 'Luminosity' })).toBeVisible();
@@ -685,7 +749,7 @@ test('stellar evolution: the Sun ages with the time, and its life bar moves the 
     await page.locator('#life-age').fill('900');
     await expect(sub).toHaveText('Star · White dwarf');
     await expect(page.locator('#date-detail')).toHaveText('from now');
-    await expect(page.locator('#list-planets .nav-item', { hasText: 'Mercury' })).toHaveClass(/is-gone/);
+    await expect(page.locator('#ladder-near .nav-item', { hasText: 'Mercury' })).toHaveClass(/is-gone/);
     const earth = await app.run(app => app.universe.get('Earth').orbit.a / 1.495978707e11);
     expect(earth).toBeGreaterThan(1.7);
 
@@ -739,8 +803,7 @@ test('the fastest time keeps every body in place', async ({ app, page }) => {
     await app.run(app => app.clock.setSpeed(Infinity));
     await page.waitForTimeout(1000);
     const broken = await app.run(app => {
-        const { structures } = app.universe.groups;
-        return [...app.universe.bodies, ...structures.flatMap(s => s.stars)]
+        return app.universe.bodies
             .filter(body => !Number.isFinite(body.x) || !Number.isFinite(body.y))
             .map(body => body.name);
     });

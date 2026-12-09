@@ -56,7 +56,7 @@ test('a star is found by name and followed from the search field', async ({ app,
     await page.locator('#tab-right').tap();
     await page.locator('#find').fill('rigel');
     await expect(page.locator('#found-list .nav-item').first()).toContainText('Rigel');
-    await expect(page.locator('#panel-right > .group').first()).toBeHidden();
+    await expect(page.locator('#ladder-far')).toBeHidden();
     await page.locator('#found-list .nav-item').first().tap();
     await app.frames(2);
     expect((await app.state()).followed).toBe('Rigel');
@@ -123,7 +123,7 @@ test('with stellar evolution the focus card of a star stays in the lower half', 
     await page.locator('#evolution').tap();
     await page.locator('#toggle-settings').tap();
     await page.locator('#toggle-panels').tap();
-    await page.locator('#list-planets .nav-item', { hasText: 'Sun' }).tap();
+    await page.locator('#ladder-near .nav-item', { hasText: 'Sun' }).tap();
     await expect(page.locator('#focus-life')).toBeVisible();
     await page.locator('#life-chart-toggle').tap();
     await expect(page.locator('#life-hrd')).toBeAttached();
@@ -137,7 +137,7 @@ test('with stellar evolution the focus card of a star stays in the lower half', 
 
 test('a followed body stays in the middle of what the bars and its card leave free', async ({ app, page }) => {
     await page.locator('#toggle-panels').tap();
-    await page.locator('#list-planets .nav-item', { hasText: 'Jupiter' }).tap();
+    await page.locator('#ladder-near .nav-item', { hasText: 'Jupiter' }).tap();
     await app.settle();
     await expect(page.locator('#focus-card')).toHaveClass(/is-open/);
     // Paused, so Jupiter stays put; then the focus has time to glide into place

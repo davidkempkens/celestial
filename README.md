@@ -16,6 +16,10 @@
 ![Snapshot of Stop Button](img/stop.png)
 ![Snapshot of Time HUD](img/hud.png)
 
+When time runs so fast that a planet or moon goes round quicker than the eye can follow, it is drawn as
+its motion: first a streak along its orbit, the longer the faster, and at a few orbits a second a band
+of dashes that flow the way it goes, labeled with how many times it goes round each second.
+
 #### Jump between scales and speeds
 
 The zoom names the scale you are looking at. Open it (or press `L`) for scale levels to jump to, from the
@@ -23,7 +27,8 @@ followed body up close, out to its moons and along its orbit, to where it sits i
 planets, the nearest stars, the Milky Way, the observable universe. The speed opens the time panel (or
 press `T`): a slider for any speed from real time to a trillion years a second, which lands on the
 standard speeds as you drag it, and speeds that fit the followed body, such as one of its years or one
-orbit of its quickest moon in ten seconds, or the light from a star on its way to us.
+orbit of its quickest moon in ten seconds, or the light from a star on its way to us. Away from the
+inner planets, the house button by the zoom (or `C`) flies back to them.
 
 It works on phones and tablets, upright and lying down: the followed body stays in the middle of the
 part of the screen that the bars, the panels and its card leave free.
@@ -38,10 +43,16 @@ the direction of the vernal equinox to the right, so the zodiac runs around the 
 lie together. A star's color follows its temperature and its dot grows with its luminosity; dashed rings
 mark 1 to 50,000 light-years.
 
-The right panel lists the stars in bands by distance, each with a button that zooms out to it, and a
-search field (press `/`) finds any body by its name, another name ("North Star"), its cluster or the
-constellation it is seen in. Follow a star for its type, size, mass, luminosity, temperature and
-constellation. On a phone held upright, tabs switch between the Solar System and the stars.
+The two side panels are one ladder of regions out from the Sun: the inner planets, the asteroid belt,
+the outer planets, the Kuiper belt and the Oort cloud on the left, and on from there on the right the
+nearest stars, the solar neighborhood, the Milky Way, the Local Group, the superclusters and the
+observable universe. Each region says how far it reaches and zooms out to it, the one in view lights up
+on the rail, and its bodies are listed with how far out they are: the planets by their mean distance
+from the Sun, a structure the Sun is in by its size, a black hole under its galaxy, the stars in bands
+by distance. The mark beside a name tells stars, planets, small bodies, spacecraft, black holes,
+galaxies and regions apart. A search field (press `/`) finds any body by its name, another name
+("North Star"), its cluster or the constellation it is seen in. Follow a star for its type, size, mass,
+luminosity, temperature and constellation. On a phone held upright, tabs switch between the two panels.
 
 #### Explore all moons of each planet in the solar system
 

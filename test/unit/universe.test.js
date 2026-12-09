@@ -21,9 +21,9 @@ function seeded(seed = 1) {
 const build = date => createUniverse(data, { random: seeded(), date });
 const countOf = type => data.filter(entry => entry.type === type).length;
 
-// Every moving thing, including galaxy stars
+// Every moving thing
 function everything(universe) {
-    return [...universe.bodies, ...universe.groups.structures.flatMap(s => s.stars)];
+    return universe.bodies;
 }
 
 test('groups match the data', () => {
