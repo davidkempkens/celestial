@@ -2,7 +2,7 @@
 import { formatAge, formatCelsius, formatLength, formatNumber, formatSci, formatShort, formatSolar, formatSpeed } from './format.js';
 import { L_SUN, SOLAR_CONSTANT, equilibriumTemperature, hostStar, irradiance } from './evolution.js';
 import { TYPES, phaseName } from './stellar.js';
-import { SOLAR_MASS } from './constants.js';
+import { SOLAR_MASS, SOLAR_RADIUS } from './constants.js';
 
 const TYPE_LABELS = {
     'Dwarf': 'Dwarf planet',
@@ -37,11 +37,39 @@ function orbitsParent(body) {
     return 'orbit' in body || (body.type === 'Star' && body.parent?.type !== 'Root');
 }
 
-// e.g. "Planet · orbits the Sun", or with stellar evolution "Star · Red giant"
+const STAR_COLORS = { O: 'Blue', B: 'Blue-white', A: 'White', F: 'Yellow-white', G: 'Yellow', K: 'Orange', M: 'Red' };
+
+/**
+ * What kind of star a spectral type says it is, in words: 'G2V' is a yellow dwarf, 'M2Iab' a red
+ * supergiant, 'DA2' a white dwarf.
+ */
+export function starKind(spectral = '') {
+    const type = spectral.trim();
+    if (/^D[ABCOQZ]/.test(type)) return 'White dwarf';
+    if (/^LBV/.test(type)) return 'Luminous blue variable';
+    if (/^W[NCO]/.test(type)) return 'Wolf–Rayet star';
+    const m = /^(sd)?([OBAFGKM])[\d.]*(?:-[OBAFGKM]?[\d.]*)?([IV0ab/+-]*)/.exec(type);
+    if (!m) return 'Star';
+    const [, subdwarf, letter, size] = m;
+    const color = STAR_COLORS[letter];
+    const dwarf = 'FGKM'.includes(letter) ? `${color} dwarf` : `${color} main-sequence star`;
+    if (subdwarf) return `${color} subdwarf`;
+    if (/Ia0|^0|Ia\+/.test(size)) return `${color} hypergiant`;
+    if (/^I(?!I|V)/.test(size)) return `${color} supergiant`;
+    if (/^II(?!I)/.test(size)) return `${color} bright giant`;
+    if (/^III/.test(size)) return `${color} giant`;
+    if (/^IV/.test(size)) return `${color} subgiant`;
+    if (/^V/.test(size)) return dwarf;
+    // Without a size class, a red or orange star near us is a dwarf
+    return 'KM'.includes(letter) ? dwarf : `${color} star`;
+}
+
+// e.g. "Planet · orbits the Sun", "Red dwarf · orbits Alpha Centauri A", or with stellar evolution
+// "Star · Red giant"
 export function subtitle(body) {
     const state = body.life?.state;
     if (state) return state.kw < 0 ? 'Star · not born yet' : `Star · ${phaseName(state.kw)}`;
-    const parts = [typeLabel(body)];
+    const parts = [body.type === 'Star' ? starKind(body.spectral) : typeLabel(body)];
     if (body.hidden) parts.push(whyHidden(body));
     else if (orbitsParent(body)) parts.push(`orbits ${parentName(body)}`);
     return parts.filter(Boolean).join(' · ');
@@ -69,7 +97,8 @@ export function distanceFromSun(body, sun) {
  */
 export function stats(body) {
     const state = body.life?.state;
-    if (state) return starStats(body, state);
+    if (state) return [...starStats(body, state), ...skyStats(body)];
+    if (body.type === 'Star') return [...plainStarStats(body), ...skyStats(body)];
     const rows = [];
     // A flying body's radius is only its drawing size
     if (body.radius > 0 && body.type !== 'Probe' && body.type !== 'Photon') rows.push(['Diameter', formatLength(body.radius * 2)]);
@@ -100,6 +129,28 @@ function starStats(body, s) {
         if (s.kw >= 2 && s.kw <= 9 && s.coreMass > 0) rows.push(['Core', `${formatSolar(s.coreMass)} M☉`]);
     }
     if (body.distance > 0) rows.push(['Distance', formatLength(body.distance), `from ${parentName(body)}`]);
+    return rows;
+}
+
+// A star as bodies.json has it
+function plainStarStats(body) {
+    const rows = [['Diameter', formatLength(body.radius * 2), `${formatSolar(body.radius / SOLAR_RADIUS)} R☉`]];
+    if (body.mass > 0) rows.push(['Mass', formatSci(body.mass, 'kg'), `${formatSolar(body.mass / SOLAR_MASS)} M☉`]);
+    if (body.temperature > 0) {
+        rows.push(['Luminosity', `${formatSolar(body.luminosity)} L☉`, `${formatSci(body.luminosity * L_SUN, 'W')}`]);
+        rows.push(['Temperature', `${Math.round(body.temperature).toLocaleString('en-US')} K`, body.spectral ? `type ${body.spectral}` : 'at the surface']);
+    }
+    if (body.distance > 0) rows.push(['Distance', formatLength(body.distance), `from ${parentName(body)}`]);
+    return rows;
+}
+
+// Where to look for a star in the sky, and what else it is called
+function skyStats(body) {
+    const rows = [];
+    // A star of a system goes around the one it belongs to; the Sun is at the origin of the world
+    if (body.parent && body.parent.type !== 'Root') rows.push(['From the Sun', formatLength(Math.hypot(body.x, body.y))]);
+    if (body.constellation) rows.push(['Seen in', body.constellation, body.group ? `in the ${body.group}` : '']);
+    if (body.aka) rows.push(['Also called', body.aka]);
     return rows;
 }
 
@@ -148,7 +199,7 @@ export function reachLines(structure) {
 // Lines for the label next to a hovered body: a title, then its numbers
 export function detailLines(body) {
     const state = body.life?.state;
-    const kind = state && state.kw >= 0 ? phaseName(state.kw) : typeLabel(body);
+    const kind = state && state.kw >= 0 ? phaseName(state.kw) : body.type === 'Star' ? starKind(body.spectral) : typeLabel(body);
     const title = [body.name, body.symbol, kind].filter(Boolean).join(' ');
     const values = stats(body).filter(([label]) => DETAIL_ROWS.includes(label)).map(([label, value]) =>
         label === 'Diameter' ? `⌀ ${value}` : label === 'Distance' ? `→ ${value}` : value);

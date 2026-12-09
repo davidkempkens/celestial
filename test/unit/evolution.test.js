@@ -54,7 +54,7 @@ test('every star has an age, and today the model has it about as big as bodies.j
         // Heavier than the model goes, R136a1 follows a 100 M☉ star, which is smaller
         const within = life.beyondModel ? 2.5 : 2;
         assert.ok(Math.abs(Math.log(life.base.radius / SOLAR_RADIUS / model.r)) < Math.log(within), `${life.star.name}: ${model.r} R☉`);
-        assert.ok(Math.abs(Math.log(life.massNow * SOLAR_MASS / life.base.mass)) < Math.log(2) || life.star.name === 'Stephenson 2-18', `${life.star.name}: ${life.massNow} M☉`);
+        assert.ok(Math.abs(Math.log(life.massNow * SOLAR_MASS / life.base.mass)) < Math.log(2), `${life.star.name}: ${life.massNow} M☉`);
     }
 });
 

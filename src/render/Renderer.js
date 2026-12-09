@@ -8,7 +8,7 @@ import { Textures } from './textures.js';
 import { detailLines, reachLines } from '../describe.js';
 import { formatLength } from '../format.js';
 import { habitableZone } from '../evolution.js';
-import { AU, HOVER_DISTANCE, TAU, deg } from '../constants.js';
+import { AU, HOVER_DISTANCE, LY, TAU, deg } from '../constants.js';
 
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
 const TITLE_FONT = `600 13px ${FONT}`;
@@ -22,7 +22,8 @@ const MAX_GLOW = 1e5;        // px: glows bigger than this would cover the whole
 const RULER_ANGLE = deg(65); // direction of the lines that show how far structures reach
 const SQRT_PI = Math.sqrt(Math.PI);
 const SPRITE_PAD = 6;        // px around a label's cached picture, room for its shadow
-const MAX_CACHED = 400;      // label pictures and widths kept, the least recently used dropped first
+const MAX_SPRITES = 400;     // label pictures kept, the least recently used dropped first
+const MAX_WIDTHS = 3000;     // label widths kept: every star queues its label, if not every one is drawn
 const NEW_SPRITES = 8;       // label pictures made per frame at most, so a frame with many new labels doesn't stall
 
 // Zoom levels (px per meter) above which some things are drawn
@@ -31,6 +32,14 @@ const OORT_FROM = 5e-14;
 const MOON_ORBITS_FROM = 1e-8;
 const SATELLITE_ORBITS_FROM = 1e-7;
 const MIN_STRUCTURE = 5;             // px: smallest structure circle drawn
+
+// Rings around the Sun at round distances, among the stars: 1, 2 and 5 light-years times a power of ten
+const RINGS = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1e3, 2e3, 5e3, 1e4, 2e4, 5e4].map(ly => ly * LY);
+const MIN_RING = 60;                 // px: smallest ring drawn
+const MAX_RINGS = 3;
+const RING_COLOR = '#8cc8ff';
+const RING_ANGLE = deg(-58);         // where their distances are written, clear of the rulers of structures
+const COMPARE = 6;                   // stars a hovered star is compared with, the nearest in size
 
 // What a dying star throws off, drawn for a few real seconds: a shell that grows from the star
 const EFFECTS = {
@@ -49,9 +58,9 @@ function cached(map, key) {
     return value;
 }
 
-function store(map, key, value) {
+function store(map, key, value, max) {
     map.set(key, value);
-    if (map.size > MAX_CACHED) map.delete(map.keys().next().value);
+    if (map.size > max) map.delete(map.keys().next().value);
 }
 
 export class Renderer {
@@ -234,12 +243,12 @@ export class Renderer {
         }
     }
 
-    // A body as a filled circle, at least a small dot if it is shown at all
-    disc(body) {
+    // A body as a filled circle, at least a small dot (`marker` px in radius) if it is shown at all
+    disc(body, marker = MARKER) {
         let r = body.radius * this.scale;
-        if (r < MARKER) {
+        if (r < marker) {
             if (!this.isSeparated(body, MARKER_GAP)) return;
-            r = MARKER;
+            r = marker;
         }
         const sx = this.sx(body.x);
         const sy = this.sy(body.y);
@@ -305,7 +314,7 @@ export class Renderer {
                 this.ctx.font = this.font(lines, i);
                 width = Math.max(width, this.ctx.measureText(line).width);
             });
-            store(this.#widths, key, width);
+            store(this.#widths, key, width, MAX_WIDTHS);
         }
         return width;
     }
@@ -370,7 +379,7 @@ export class Renderer {
         g.shadowColor = 'rgba(0, 0, 0, .85)';
         g.shadowBlur = 4;
         this.drawLines(g, lines, align === 'right' ? SPRITE_PAD + width : SPRITE_PAD, SPRITE_PAD + LINE_HEIGHT / 2, color, align);
-        store(this.#sprites, key, sprite);
+        store(this.#sprites, key, sprite, MAX_SPRITES);
         return sprite;
     }
 
@@ -425,6 +434,7 @@ export class Renderer {
         const there = body => !body.hidden;
 
         if (focusStar && !focusStar.hidden) this.drawHabitableZone(focusStar);
+        if (!g.sun.hidden) this.drawRings(g.sun);
 
         // Orbits
         if (showOrbits) for (const structure of structures) structure.drawOrbits(this);
@@ -466,9 +476,19 @@ export class Renderer {
         if (body === g.sun) others = g.planets;
         else if (['Planet', 'Dwarf', 'Exoplanet'].includes(body.type)) others = [earth, moon];
         else if (body.type === 'Moon') others = [moon];
-        else if (body.type === 'Star') others = [g.sun, ...g.stars, ...g.blackHoles];
-        else if (body.type === 'Black Hole') others = [earth, g.sun, ...g.stars, ...g.blackHoles];
+        else if (body.type === 'Star') others = [g.sun, ...this.nearestInSize(body, [...g.stars, ...g.blackHoles])];
+        else if (body.type === 'Black Hole') others = [earth, g.sun, ...this.nearestInSize(body, [...g.stars, ...g.blackHoles])];
         return others.filter(other => other && other !== body && !other.hidden);
+    }
+
+    // The few of `bodies` nearest in size to `body`, largest first
+    nearestInSize(body, bodies) {
+        const size = other => Math.abs(Math.log(other.radius / body.radius));
+        return bodies
+            .filter(other => other !== body && !other.hidden && other.radius > 0)
+            .sort((a, b) => size(a) - size(b))
+            .slice(0, COMPARE)
+            .sort((a, b) => b.radius - a.radius);
     }
 
     drawComparison(body, universe) {
@@ -493,12 +513,14 @@ export class Renderer {
         const g = universe.groups;
         const scale = this.scale;
         const { hovered, camera } = this;
-        const rank = body => (body === camera.target ? Number.MAX_VALUE : body.extent * scale);
+        // Stars too small to see by the size of their dot, so the brighter ones are named first
+        const marker = body => body.dot ?? MARKER;
+        const rank = body => (body === camera.target ? Number.MAX_VALUE : Math.max(body.extent * scale, body.dot ?? 0));
 
         for (const body of universe.pickable) {
             if (body === hovered || body.hidden || body.type === 'Probe' || body.type === 'Photon') continue;
             if (!this.isSeparated(body, LABEL_GAP)) continue;
-            const r = Math.max(body.extent * scale, MARKER);
+            const r = Math.max(body.extent * scale, marker(body));
             const sx = this.sx(body.x);
             const sy = this.sy(body.y);
             if (camera.isOnScreen(sx, sy, r)) this.label(body.name, sx + r + 8, sy, body.color, { rank: rank(body) });
@@ -522,6 +544,25 @@ export class Renderer {
         }
 
         if (hovered) this.details(hovered, { rank: Infinity, backdrop: true });
+    }
+
+    // Rings around the Sun at round distances while stars are in view, so how far they are can be read
+    drawRings(sun) {
+        const { width, height } = this.camera;
+        const sx = this.sx(sun.x);
+        const sy = this.sy(sun.y);
+        const far = Math.hypot(width, height);
+        const rings = RINGS.filter(r => r * this.scale >= MIN_RING && r * this.scale < far
+            && this.camera.isRingOnScreen(sx, sy, r * this.scale - 1, r * this.scale + 1)).slice(-MAX_RINGS);
+        if (rings.length === 0) return;
+        const ctx = this.ctx;
+        ctx.setLineDash([2, 6]);
+        for (const r of rings) {
+            const px = r * this.scale;
+            this.strokeCircle(sx, sy, px, RING_COLOR, 1, .16);
+            this.label(`${(r / LY).toLocaleString('en-US')} ly`, sx + px * Math.cos(RING_ANGLE) + 6, sy + px * Math.sin(RING_ANGLE), RING_COLOR, { rank: -2 });
+        }
+        ctx.setLineDash([]);
     }
 
     // The habitable zone around a star: where a planet like the Earth would have liquid water

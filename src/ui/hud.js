@@ -4,10 +4,11 @@ import { MIN_SCALE, MAX_SCALE } from '../constants.js';
 import { FLIGHT_SPEEDS, DEFAULT_FLIGHT_SPEED } from '../flight.js';
 import { QUALITIES, DEFAULT_QUALITY } from '../quality.js';
 import { formatDate, formatLength, formatSolar, scaleBar } from '../format.js';
-import { fittedRadius, levelAt } from '../levels.js';
+import { fittedRadius, levelAt, starBands } from '../levels.js';
+import { findBodies } from '../search.js';
 import { LabelLayout } from '../render/labels.js';
 import { insetsAround } from '../camera.js';
-import { distanceFromSun, lifeText, stats, subtitle } from '../describe.js';
+import { distanceFromSun, lifeText, stats, subtitle, typeLabel } from '../describe.js';
 import { WINDS, DEFAULT_WIND } from '../evolution.js';
 import { phaseName } from '../stellar.js';
 import { drawHrd } from '../render/hrd.js';
@@ -74,6 +75,8 @@ export class Hud {
     #levelRows = [];             // its rows, one per level: { button, size }
     #here = null;                // the zoom panel's row for the view now
     #insetsAt = -Infinity;
+    #bands = new Map();          // star -> the band of the star list it is in: { details }
+    #drawerSide = 'left';        // which panel the drawer shows on a phone upright
     panelsHidden = false;
 
     constructor(doc, app) {
@@ -140,6 +143,13 @@ export class Hud {
             zoomReset: $('zoom-reset'),
             panelLeft: $('panel-left'),
             panelRight: $('panel-right'),
+            drawerTabs: $('drawer-tabs'),
+            tabLeft: $('tab-left'),
+            tabRight: $('tab-right'),
+            find: $('find'),
+            found: $('found'),
+            foundNote: $('found-note'),
+            foundList: $('found-list'),
             brand: doc.querySelector('.brand'),
             actions: doc.querySelector('.actions'),
             zoom: doc.querySelector('.zoom'),
@@ -174,6 +184,7 @@ export class Hud {
         this.#buildLists();
         this.#bindControls();
         this.#loadSettings();
+        this.setDrawerSide('left');
         this.setPanelsHidden(this.compact.matches);
 
         // A button clicked with a pointer gives up focus, so a shortcut pressed next
@@ -288,16 +299,42 @@ export class Hud {
     // ---- Panels ----
 
     setPanelsHidden(hidden) {
+        // Opened on a phone, the drawer shows the panel the followed body is in
+        const opening = !hidden && this.panelsHidden;
+        if (opening && this.phone.matches && this.app.followed) {
+            this.setDrawerSide(this.el.panelLeft.contains(this.#navButtons.get(this.app.followed) ?? null) ? 'left' : 'right');
+        }
         this.panelsHidden = hidden;
         this.doc.body.classList.toggle('hud-hidden', hidden);
         const button = this.el.togglePanels;
         button.classList.toggle('is-active', !hidden);
         button.setAttribute('aria-pressed', String(!hidden));
         button.setAttribute('aria-label', hidden ? 'Show panels' : 'Hide panels');
+        // A body followed while they were closed is in view in its list
+        if (opening && this.app.followed) this.#reveal(this.app.followed);
     }
 
     togglePanels() {
         this.setPanelsHidden(!this.panelsHidden);
+    }
+
+    // On a phone upright the drawer shows one panel at a time: 'left' (the Solar System) or 'right'
+    setDrawerSide(side) {
+        this.#drawerSide = side;
+        this.doc.body.classList.toggle('drawer-right', side === 'right');
+        const { tabLeft, tabRight } = this.el;
+        tabLeft.setAttribute('aria-selected', String(side === 'left'));
+        tabRight.setAttribute('aria-selected', String(side === 'right'));
+        tabLeft.tabIndex = side === 'left' ? 0 : -1;
+        tabRight.tabIndex = side === 'right' ? 0 : -1;
+    }
+
+    // The search field, with the panels shown (the key /)
+    focusSearch() {
+        if (this.panelsHidden) this.setPanelsHidden(false);
+        this.setDrawerSide('right');
+        this.el.find.focus();
+        this.el.find.select();
     }
 
     toggleHelp() {
@@ -312,30 +349,119 @@ export class Hud {
         this.#fillList(lists.planets, [g.sun, ...g.planets]);
         this.#fillList(lists.dwarfs, g.dwarfs);
         this.#fillList(lists.craft, g.craft, body => body.type);
-        this.#fillList(lists.stars, [...g.stars].sort((a, b) => a.distanceTo(g.sun) - b.distanceTo(g.sun)), distance);
+        this.#fillBands(lists.stars, g.stars, distance);
         this.#fillList(lists.blackHoles, g.blackHoles, distance);
         this.#fillList(lists.structures, [...g.structures, g.god], distance);
+    }
+
+    // A button that follows a body; `meta` is the faint text on the right
+    #navButton(body, meta) {
+        const button = el('button', 'nav-item');
+        button.type = 'button';
+        button.title = body.aka ? `${body.name} (${body.aka})` : body.name;
+        button.style.setProperty('--c', body.color);
+        button.append(el('span', 'dot'), el('span', 'nav-name', body.name));
+        if (meta) button.append(el('span', 'nav-meta', meta));
+        button.addEventListener('click', () => {
+            this.app.follow(body, { zoom: true });
+            // On phones, close the drawer so the body can be seen
+            if (this.isCompact) this.setPanelsHidden(true);
+        });
+        return button;
     }
 
     // A button per body; `meta` gives the faint text on the right
     #fillList(list, bodies, meta = body => body.symbol) {
         for (const body of bodies) {
-            const button = el('button', 'nav-item');
-            button.type = 'button';
-            button.title = body.name;
-            button.style.setProperty('--c', body.color);
-            button.append(el('span', 'dot'), el('span', 'nav-name', body.name));
-            if (meta(body)) button.append(el('span', 'nav-meta', meta(body)));
-            button.addEventListener('click', () => {
-                this.app.follow(body, { zoom: true });
-                // On phones, close the drawer so the body can be seen
-                if (this.isCompact) this.setPanelsHidden(true);
-            });
+            const button = this.#navButton(body, meta(body));
             list.append(button);
             this.#navButtons.set(body, button);
         }
         const count = list.closest('details')?.querySelector('.count');
         if (count) count.textContent = bodies.length;
+    }
+
+    // The stars by how far they are (STAR_BANDS in levels.js), each band a group that opens, with a
+    // button that zooms out to it. The nearest band is open.
+    #fillBands(list, stars, meta) {
+        const { sun } = this.app.universe.groups;
+        starBands(stars, sun).forEach(({ band, stars: inBand }, i) => {
+            const box = el('div', 'band');
+            const details = el('details');
+            details.open = i === 0;
+            const summary = el('summary');
+            summary.append(el('span', 'band-name', band.label), el('span', 'count', String(inBand.length)));
+            const rows = el('div', 'nav-list');
+            details.append(summary, rows);
+            const far = Number.isFinite(band.to) ? band.to : 1.05 * inBand.at(-1).distanceTo(sun);
+            const zoom = el('button', 'band-zoom');
+            zoom.type = 'button';
+            zoom.setAttribute('aria-label', `Zoom out to the stars ${band.label.replace(/^Within/, 'within').replace(/^Farther$/, 'farther away')}`);
+            // A title rather than a tooltip, which the scrolling panel would cut off
+            zoom.title = 'Zoom out to them';
+            zoom.innerHTML = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" stroke-dasharray="2 3"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><path d="M12 3.5v-2M12 22.5v-2M3.5 12h-2M22.5 12h-2"/></svg>';
+            zoom.addEventListener('click', () => {
+                details.open = true;
+                // To the Sun without following it, so no card covers the view of the stars
+                this.#goTo({ label: band.level ?? `Stars ${band.label.toLowerCase()}`, radius: far, x: sun.x, y: sun.y, color: '#8cc8ff' });
+                if (this.isCompact) this.setPanelsHidden(true);
+            });
+            box.append(details, zoom);
+            list.append(box);
+            for (const star of inBand) {
+                const button = this.#navButton(star, meta(star));
+                rows.append(button);
+                this.#navButtons.set(star, button);
+                this.#bands.set(star, details);
+            }
+        });
+        const count = list.closest('details')?.querySelector('.count');
+        if (count) count.textContent = stars.length;
+    }
+
+    // ---- Search ----
+
+    // The bodies whose names match what is typed in the search field, in place of the lists
+    #renderFound() {
+        const e = this.el;
+        const query = e.find.value.trim();
+        const searching = query.length > 0;
+        e.panelRight.classList.toggle('is-searching', searching);
+        e.found.hidden = !searching;
+        if (!searching) {
+            e.foundList.replaceChildren();
+            return;
+        }
+        const { sun } = this.app.universe.groups;
+        const far = ['Star', 'Black Hole', 'Galaxy', 'God'];
+        const found = findBodies(this.app.universe, query);
+        e.foundNote.textContent = found.length === 0 ? `Nothing is called “${query}”` : found.length === 1 ? '1 found' : `${found.length} found`;
+        e.foundList.replaceChildren(...found.map(body => {
+            const meta = far.includes(body.type) && body !== sun ? distanceFromSun(body, sun) || typeLabel(body) : typeLabel(body);
+            const button = this.#navButton(body, meta);
+            button.classList.toggle('is-active', body === this.app.followed);
+            button.addEventListener('click', () => this.#clearSearch());
+            return button;
+        }));
+    }
+
+    #clearSearch() {
+        if (!this.el.find.value) return;
+        this.el.find.value = '';
+        this.#renderFound();
+    }
+
+    // Open the band of the star list the body is in, and bring its button into view
+    #reveal(body) {
+        const details = this.#bands.get(body);
+        if (details) details.open = true;
+        const button = this.#navButtons.get(body);
+        if (!button || this.panelsHidden || this.el.find.value) return;
+        const panel = button.closest('.side-panel');
+        const box = button.getBoundingClientRect();
+        const view = panel.getBoundingClientRect();
+        if (view.height === 0) return;
+        if (box.top < view.top + 60 || box.bottom > view.bottom - 20) panel.scrollTop += box.top - view.top - view.height / 3;
     }
 
     // ---- Controls ----
@@ -377,6 +503,37 @@ export class Hud {
         e.toggleOrbits.addEventListener('click', () => app.toggleOrbits());
         e.toggleHelp.addEventListener('click', () => this.toggleHelp());
         e.togglePanels.addEventListener('click', () => this.togglePanels());
+        e.tabLeft.addEventListener('click', () => this.setDrawerSide('left'));
+        e.tabRight.addEventListener('click', () => this.setDrawerSide('right'));
+        e.drawerTabs.addEventListener('keydown', event => {
+            if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+            const side = this.#drawerSide === 'left' ? 'right' : 'left';
+            this.setDrawerSide(side);
+            (side === 'left' ? e.tabLeft : e.tabRight).focus();
+            event.preventDefault();
+        });
+        e.find.addEventListener('input', () => this.#renderFound());
+        e.find.addEventListener('keydown', event => {
+            if (event.key === 'Enter') {
+                e.foundList.querySelector('.nav-item')?.click();
+                event.preventDefault();
+            } else if (event.key === 'ArrowDown') {
+                e.foundList.querySelector('.nav-item')?.focus();
+                event.preventDefault();
+            } else if (event.key === 'Escape') {
+                if (e.find.value) this.#clearSearch();
+                else e.find.blur();
+                event.preventDefault();
+            }
+        });
+        // Arrow keys move through what was found
+        e.foundList.addEventListener('keydown', event => {
+            const item = event.target.closest('.nav-item');
+            if (!item || (event.key !== 'ArrowDown' && event.key !== 'ArrowUp')) return;
+            const next = event.key === 'ArrowDown' ? item.nextElementSibling : item.previousElementSibling ?? e.find;
+            next?.focus();
+            event.preventDefault();
+        });
 
         // The gear opens the settings popover itself (popovertarget); keep its state in step
         e.settings.addEventListener('toggle', event => {
@@ -582,7 +739,7 @@ export class Hud {
                 button.append(el('span', 'dot'), name, size);
                 // The same row is the same level, worked out again since: bodies move
                 button.addEventListener('click', () => {
-                    app.goTo(this.#levels[i] ?? level);
+                    this.#goTo(this.#levels[i] ?? level);
                     // On a phone the panel would cover the view that was chosen
                     if (this.isCompact) e.zoomPanel.hidePopover();
                 });
@@ -610,6 +767,17 @@ export class Hud {
         const { camera } = this.app;
         const radius = fittedRadius(camera.scale, camera.free);
         return levelAt(this.#scaleLevels(), radius, LEVEL_MATCH)?.label ?? formatLength(2 * radius);
+    }
+
+    // Jump to a scale level (app.goTo). A point rather than a body stops following, which closes the
+    // focus card: that happens first, so the view is fitted into the room the card leaves (much of a phone)
+    #goTo(level) {
+        if (!level.target && this.app.followed) {
+            this.app.unfollow();
+            this.update();
+            this.#updateInsets(true);
+        }
+        this.app.goTo(level);
     }
 
     // ---- Room for the view ----
@@ -778,6 +946,7 @@ export class Hud {
     #renderFocus(body) {
         const e = this.el;
         for (const [navBody, button] of this.#navButtons) button.classList.toggle('is-active', navBody === body);
+        if (body) this.#reveal(body);
         e.followChip.classList.toggle('is-following', body !== null);
         e.focusCard.classList.toggle('is-open', body !== null);
         if (body === null) {

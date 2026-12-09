@@ -38,8 +38,9 @@ function orbitAt({ longitude, motion, periapsisLongitude, precession = 0 }, days
 
 /**
  * Create the body for one entry of bodies.json. Units differ by type:
- * - Star: radius in solar radii, distance in light-years, mass in solar masses; for stellar evolution
- *   also its age today in Myr, and optionally its birth mass (solar masses) and metallicity
+ * - Star: radius in solar radii, distance in light-years, mass in solar masses, temperature in K; for
+ *   stellar evolution also its age today in Myr, and optionally its birth mass (solar masses) and metallicity.
+ *   Also its spectral type, constellation, other names (aka) and group (a cluster), as text.
  * - Black Hole, God: distance in light-years, mass in solar masses (the radius follows from the mass)
  * - Galaxy: radius and distance in meters, mass in kg
  * - Planet, Exoplanet, Dwarf, Moon: radius, periapsis and apoapsis in meters, mass in kg
@@ -61,7 +62,12 @@ function createBody(entry, parent, random, days) {
                 radius: entry.radius * SOLAR_RADIUS,
                 distance: entry.distance * LY,
                 mass: entry.mass * SOLAR_MASS,
-                life: entry.age === undefined ? null : { age: entry.age, birthMass: entry.birthMass ?? entry.mass, z: entry.metallicity }
+                life: entry.age === undefined ? null : { age: entry.age, birthMass: entry.birthMass ?? entry.mass, z: entry.metallicity },
+                temperature: entry.temperature,
+                spectral: entry.spectral,
+                constellation: entry.constellation,
+                aka: entry.aka,
+                group: entry.group
             });
         case 'Black Hole':
         case 'God':

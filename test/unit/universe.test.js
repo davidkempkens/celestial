@@ -167,15 +167,29 @@ test('descriptions', () => {
     assert.equal(subtitle(get('Earth')), 'Planet · orbits the Sun');
     assert.equal(subtitle(get('Io')), 'Moon · orbits Jupiter');
     assert.equal(subtitle(get('Pluto')), 'Dwarf planet · orbits the Sun');
-    assert.equal(subtitle(get('Alpha Centauri B')), 'Star · orbits Alpha Centauri A');
-    assert.equal(subtitle(get('Sirius A')), 'Star');
+    assert.equal(subtitle(get('Alpha Centauri B')), 'Orange dwarf · orbits Alpha Centauri A');
+    assert.equal(subtitle(get('Sirius A')), 'White main-sequence star');
+    assert.equal(subtitle(get('Sirius B')), 'White dwarf · orbits Sirius A');
+    assert.equal(subtitle(get('Betelgeuse')), 'Red supergiant');
     assert.equal(subtitle(get('Voyager 1')), 'Space probe');
     assert.equal(subtitle(get('Milky Way')), '');
     assert.equal(typeLabel(get('M87*')), 'Black hole');
 
     assert.deepEqual(stats(get('Voyager 1')).map(([label]) => label), ['Mass', 'Distance', 'Speed']);
     assert.deepEqual(stats(get('Earth')).map(([label]) => label), ['Diameter', 'Mass', 'Distance', 'Speed']);
-    assert.deepEqual(stats(get('Sun')).map(([label]) => label), ['Diameter', 'Mass']);
+    assert.deepEqual(stats(get('Sun')).map(([label]) => label), ['Diameter', 'Mass', 'Luminosity', 'Temperature']);
+    // A star: how bright and hot it is, from its size and temperature, and where to look for it
+    const betelgeuse = Object.fromEntries(stats(get('Betelgeuse')).map(([label, value, note]) => [label, [value, note]]));
+    assert.deepEqual(Object.keys(betelgeuse), ['Diameter', 'Mass', 'Luminosity', 'Temperature', 'Distance', 'Seen in']);
+    assert.deepEqual(betelgeuse['Temperature'], ['3,600 K', 'type M2Ib']);
+    assert.equal(betelgeuse['Seen in'][0], 'Orion');
+    assert.ok(get('Betelgeuse').luminosity > 5e4 && get('Betelgeuse').luminosity < 1.5e5);
+    assert.ok(Math.abs(get('Sun').luminosity - 1) < 1e-3);
+    // One of a system: how far it is from its star, and from us
+    const siriusB = Object.fromEntries(stats(get('Sirius B')));
+    assert.match(siriusB['Distance'], /AU$/);
+    assert.equal(siriusB['From the Sun'], '8.6 ly');
+    assert.equal(Object.fromEntries(stats(get('Alpha Centauri A')))['Also called'], 'Rigil Kentaurus');
     assert.equal(detailLines(get('Earth'))[0], 'Earth 🜨 Planet');
 
     assert.equal(distanceFromSun(get('Proxima Centauri'), get('Sun')), '4.25 ly');

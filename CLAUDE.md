@@ -10,6 +10,7 @@ Celestial is a to-scale, zoomable simulation of the solar system and larger stru
 
 - `npm install`, then `npx playwright install chromium` once per machine for the end-to-end tests.
 - `npm start`: serves the site on `PORT` from `.env` (see `.env.example`), default 3000. The page must be loaded over HTTP, because opening `index.html` from disk can't load ES modules or `data/bodies.json`. `index.js` serves only `index.html`, `src/`, `style/`, `data/` and `img/`; a new top-level folder the page needs has to be added there.
+- `npm run stars`: writes the stars of `tools/stars.csv` into `data/bodies.json` (see Data below).
 - `npm test`: unit tests, run with Node's built-in runner. Run one file with `node --test test/unit/orbit.test.js`, or one test by name with `node --test --test-name-pattern="periodic" test/unit/*.test.js`.
 - `npm run test:e2e`: Playwright tests in Chromium, at desktop size (`desktop.spec.js`), on an emulated Pixel 7 (`phone.spec.js`), and in four more formats (`formats.spec.js`: iPhone SE, Pixel 7 lying down, iPad Mini both ways), which check that the HUD fits and leaves the followed body in the open. They start a server on port 4321, or reuse one already running there. They run on 3 workers, because each one renders a full-screen canvas in software and more of them starve each other into timeouts. Run one with `npx playwright test -g "time controls"`.
 
@@ -27,7 +28,8 @@ There is no linter or bundler.
   - `clock.js`: the simulated date. It starts now and is `live`, following the real time, until time is paused or sped up. `app.goLive()` brings it back, and `universe.seek(seconds)` puts every body where it is at that time. The speed is `seconds` (simulated per real second), any value from `MIN_RATE` to `MAX_RATE`; `TIME_SPEEDS` are the standard steps that `faster()`/`slower()` go through, and `speedIndex` is the fastest one not above the speed.
   - `quality.js`: the graphics quality setting and the `FrameMeter` behind 'auto'.
   - `describe.js` and `format.js`: text for the HUD and labels.
-  - `levels.js`: what the zoom and time panels suggest. `zoomLevels(universe, focus)` gives views to jump to (a radius to fit into the free part of the screen, and a body to follow or a point), along the universe and for the followed body; `timeSuggestions` gives speeds (an orbit in `SHOW_SECONDS`, light or a probe crossing a distance, a star's life).
+  - `levels.js`: what the zoom and time panels suggest. `zoomLevels(universe, focus)` gives views to jump to (a radius to fit into the free part of the screen, and a body to follow or a point), along the universe and for the followed body; `timeSuggestions` gives speeds (an orbit in `SHOW_SECONDS`, light or a probe crossing a distance, a star's life). `STAR_BANDS` are the distance bands of the star list (`starBands`); those with a `level` are also scale levels around the Sun ('Stars within 20 ly' and so on).
+  - `search.js`: `findBodies(universe, query)` for the search field: by name, `aka`, `group` or `constellation`, a word that starts so before a match inside a word, nearer bodies first.
   - `stellar.js`: a port of SSE (Hurley, Pols & Tout 2000), the life of a star of any mass (0.1–100 M☉) and metallicity as a `Track`. The same file as in the Gravity project (no semicolons).
   - `evolution.js`: stellar evolution in the universe (see below).
   - `constants.js`.
@@ -55,8 +57,13 @@ There is no linter or bundler.
 - Names must be unique, and the `Sun`, `Earth` and `God` entries are required. `createUniverse` throws on a broken entry.
 - **Positions are real.** Planets, dwarf planets, Halley and most moons have `longitude` and `periapsisLongitude` (ecliptic degrees at `DATA_EPOCH`, 2026-01-01) and `motion` (degrees per day, negative if retrograde), from which `orbitAt()` in `universe.js` works out where they are at the start date. The Moon also has `precession` of its periapsis. The numbers come from JPL's mean elements; those on inclined orbits (Pluto, Haumea, Makemake, Eris, Halley) are shifted to match NASA Horizons in December 2026. `universe.test.js` checks the planets against Horizons positions.
 - Everything else starts at `phi`, its screen angle in degrees, which is random if left out.
+- **Stars are written by a tool.** Every star but the Sun comes from `tools/stars.csv` (the list to edit: name, other names, RA/Dec, distance, constellation, spectral type, radius, mass, temperature, optional age, birth mass, metallicity, cluster) through `tools/stars.mjs` (`npm run stars`), which replaces the star entries of `bodies.json` and keeps the text of all others. It works out:
+  - `phi` from RA/Dec: the screen angle is the negative ecliptic longitude (J2000), the same view as the planets, so a star is drawn in the direction it is seen in, at its real distance in ly. A star with a `center` in the CSV is a companion: its distance there is in AU, and it is spread around its primary.
+  - `color` from the temperature (`colorOf` in `stellar.js`).
+  - `age`, if the CSV leaves it empty, so that the SSE model has the star's radius today (`fitAge`); a given age is kept if it fits well enough.
+  Edit the CSV and run the tool rather than editing star entries by hand; `stars.test.js` checks that the two agree. The positions, distances and spectral types come from the HYG Database (CC BY-SA 4.0, credited in the README).
 - Units depend on `type`; `createBody` in `universe.js` is the reference:
-  - `Star`: radius in solar radii, distance in light-years, mass in solar masses. For stellar evolution also `age` (Myr, today), and optionally `birthMass` (solar masses, default `mass`) and `metallicity` (Z, default 0.02). The ages are chosen so that the model's radius today is close to `radius`; `evolution.test.js` checks it.
+  - `Star`: radius in solar radii, distance in light-years, mass in solar masses, `temperature` in K; `spectral` (type), `constellation`, `aka` (other names) and `group` (a cluster) are for the focus card and the search. For stellar evolution also `age` (Myr, today), and optionally `birthMass` (solar masses, default `mass`) and `metallicity` (Z, default 0.02). The ages are chosen so that the model's radius today is close to `radius`; `evolution.test.js` checks it.
   - `Black Hole` and `God`: distance in ly, mass in solar masses; the radius is the Schwarzschild radius
   - `Galaxy`: meters and kg
   - `Planet`, `Exoplanet`, `Dwarf`, `Moon`: radius, `periapsis` and `apoapsis` in meters, mass in kg
@@ -81,7 +88,7 @@ Pass a seeded `random` for repeatable tests.
   - `drawOrbit` draws the orbit as a fading trail along the ellipse behind the body, not as a record of where it has been, so it is there from the first frame. When a body circles more than about once per real second (`view.timeSpeed`), its trail closes into an even ring, because a spinning trail would flicker.
 - `Asteroid` and `GalaxyStar` are decorative: they are not pickable. Galaxy stars stay small points however far you zoom in.
   - There are about 5,000 of them (belts, galaxy stars), so they are lazy: `update()` only advances the mean anomaly, and Kepler's equation is solved when `x`, `y`, `angle` or `distance` is read. `draw()` first checks the orbit's ring against the screen (`camera.isRingOnScreen`), so off-screen ones are never solved. Read their position only when you need it.
-- `BlackHole` draws a turning disc of gas, light bent around the shadow, and the part of the disc in front of it. `Galaxy` is any large structure (heliosphere through supercluster), drawn as a picture in a circle; it gets stars only if it has mass, and they show along with "Show all orbits". `Star` adds a glow, and `Satellite` is an `OrbitingBody` drawn as a picture.
+- `BlackHole` draws a turning disc of gas, light bent around the shadow, and the part of the disc in front of it. `Galaxy` is any large structure (heliosphere through supercluster), drawn as a picture in a circle; it gets stars only if it has mass, and they show along with "Show all orbits". `Star` is a dot whose size grows with its luminosity (`dot`), with a glow for bright ones, and `Satellite` is an `OrbitingBody` drawn as a picture.
 - `FlyingBody` (with `Probe` and `Photon`) moves in a straight line away from its parent.
 
 `Universe` keeps:
@@ -125,18 +132,19 @@ Off by default; the settings popover and `E` turn it on (`universe.setEvolution(
   - `textures` and `image`: pictures from `textures.js`. Each is painted once, spread over frames within 3 ms per frame (the painters are generators), and is null until it is finished. Pictures that fill the screen are the most expensive thing to draw on slow phones, so `Galaxy.detail()` fades out structures larger than the screen.
   - `batch(fn)`: circles filled inside `fn` are grouped by color and drawn when it returns, each group setting the canvas state once, and dots up to 1.5 px across become squares. Use it around any loop over many small bodies (belts, galaxy stars). Drawing order inside a batch isn't kept, and `globalAlpha` set inside it is ignored.
   - `isNearPointer`, `isSeparated`
-- Distances: each structure has a dashed line from its center to its edge with its size (`queueReach`), and another one runs from the Sun to the followed or hovered star or black hole and to other galaxies (`drawDistance`).
+- Distances: each structure has a dashed line from its center to its edge with its size (`queueReach`), and another one runs from the Sun to the followed or hovered star or black hole and to other galaxies (`drawDistance`). Dashed rings around the Sun mark 1 to 50,000 ly (`RINGS`, at most `MAX_RINGS` at a time, each at least `MIN_RING` px).
 - Labels are queued during the frame with `view.label()`, then placed so they don't overlap. Higher `rank` goes first: bodies that are bigger on screen win, the followed body ranks above them, and `Infinity` (the hovered body's details and its size comparison) always shows. Label colors go through `labelColor()`, which lightens dark body colors to stay readable. A label without a backdrop is drawn once, with its shadow, into a small cached canvas that later frames copy (up to 8 new ones per frame; the rest are drawn directly until their turn). Only the hovered body's details are drawn directly every frame.
 
 ### HUD and input
 
 - The HUD is HTML over the canvas (`index.html`, `style/style.css`, whose design tokens are custom properties at the top). It has a top bar (follow chip, time bar, actions), body lists in two side panels, a focus card for the followed body (stats, plus chips for what orbits it), a scale bar, zoom controls and a `<dialog>` of shortcuts.
+- The right panel ("Stars & beyond") starts with a search field in a bar that stays at its top (`/` focuses it; Enter follows the first result, arrows move through them, Esc clears and then leaves). While it has text, the results replace the lists. The stars are listed in bands by distance (`STAR_BANDS`), nearest open, each with a button that flies to the Sun's point at that scale; following a star opens its band and scrolls to it (`#reveal`), also when a closed drawer is opened. Jumping to a point (a band, a zoom level without a body) stops following first and re-measures the free part of the screen, so the view fits the room the closed focus card leaves (`Hud.#goTo`).
 - The time bar shows the date, a button back to now, and the speed as a slider over log10 of the speed. `formatDate` shows the date only as exactly as it can be read at the current speed, so it changes about once a second and doesn't flicker.
 - Two popovers (`popover` attribute, light dismiss like the settings): the **time panel**, opened from the speed (`T`), has a slider with the standard speeds marked under it and the speeds `timeSuggestions()` gives for the followed body; the **zoom panel**, opened from the zoom (`L`), lists `zoomLevels()` largest first with a row for the view now, plus a zoom slider and reset. A dragged speed slider snaps to a standard speed within `SNAP_PX`; its keys step through the standard speeds. The zoom button shows the name of the level within `LEVEL_MATCH` of the view, or how wide the view is. On a phone, choosing a level or speed closes its panel.
 - `Hud.update()` runs every frame but only touches the DOM when a value changed. It picks up changes made anywhere (panels, canvas, keyboard), so actions only need to change app state.
 - Layouts (`DRAWER` and `PHONE` in `hud.js` must match the media queries in `style.css`):
   - up to 900px wide or 520px high (tablets upright, phones): the panels are a drawer that starts closed, and choosing a body, a scale level or a suggested speed closes it; touch-sized controls; the focus card sits above the scale bar and zoom;
-  - phones upright (up to 720px wide and over 520px high): the time bar is a second row, and the focus card spans the width;
+  - phones upright (up to 720px wide and over 520px high): the time bar is a second row, the focus card spans the width, and the drawer shows one panel at a time, chosen with tabs (`setDrawerSide`; it opens on the panel of the followed body);
   - up to 520px high (phones lying down): one row at the top with the speed as a button (its slider is in the time panel), and the focus card on the right.
 
   Check changes in all of these, with screenshots, not only on desktop and the Pixel 7.
@@ -145,15 +153,15 @@ Off by default; the settings popover and `E` turn it on (`universe.setEvolution(
   - `+`/`-` zoom, `a`/`d` zoom ×10
   - `z` reset zoom, `1` sets 1 px per meter, `l` the zoom panel (scale levels)
   - `,`/`.` slower and faster, `s` pause, `n` back to now, `t` the time panel
-  - `o` orbits, `h` panels, `e` stellar evolution
+  - `o` orbits, `h` panels, `e` stellar evolution, `/` search
   - `c` back to the Solar System, `f` random planet
   - `Space` skip a flight, `Esc` skip a flight or stop following, `?` help
 
-  Toggle keys ignore auto-repeat, and while the help dialog is open, only `?` works. While a popover is open, Esc closes it and keys pressed inside it go to its controls. Space on a focused control presses it, so the HUD blurs buttons after a pointer click.
+  Toggle keys ignore auto-repeat, keys typed into a text field (the search) stay there, and while the help dialog is open, only `?` works. While a popover is open, Esc closes it and keys pressed inside it go to its controls. Space on a focused control presses it, so the HUD blurs buttons after a pointer click.
 
 ### Tests
 
-- **Unit** (`test/unit/`): the model modules plus label layout and colors. The `universe.test.js` and `evolution.test.js` tests use the real `data/bodies.json` with a seeded random.
+- **Unit** (`test/unit/`): the model modules plus label layout and colors. The `universe.test.js` and `evolution.test.js` tests use the real `data/bodies.json` with a seeded random. `stars.test.js` checks the stars against `tools/stars.csv`: the same names in order, each star's `phi` from its RA/Dec, companions near their primary, every star with type, constellation and temperature.
 - **E2E** (`test/e2e/`): `fixtures.js` fails any test whose page logs an error, and its `app` fixture gives:
   - `state()`
   - `run(fn, arg)`, which runs a function with the page's `app`

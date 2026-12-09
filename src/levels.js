@@ -14,6 +14,34 @@ const MAX_CHILD_LEVELS = 3;
 
 const FAR_TYPES = ['Star', 'Black Hole', 'Galaxy'];
 
+/**
+ * How far the stars are, in bands from the nearest out, for the star list and the scale levels:
+ * { label, to (m, the far edge), level (the name of the view out to it, if it gets one) }
+ */
+export const STAR_BANDS = [
+    { label: 'Within 10 ly', to: 10 * LY },
+    { label: '10 to 20 ly', to: 20 * LY, level: 'Stars within 20 ly' },
+    { label: '20 to 50 ly', to: 50 * LY },
+    { label: '50 to 100 ly', to: 100 * LY, level: 'Stars within 100 ly' },
+    { label: '100 to 1,000 ly', to: 1e3 * LY, level: 'Stars within 1,000 ly' },
+    { label: '1,000 to 10,000 ly', to: 1e4 * LY },
+    { label: 'Farther', to: Infinity }
+];
+
+// The stars by band, nearest first: [{ band, stars }], without empty bands
+export function starBands(stars, sun) {
+    const sorted = [...stars].sort((a, b) => a.distanceTo(sun) - b.distanceTo(sun));
+    return STAR_BANDS
+        .map((band, i) => ({
+            band,
+            stars: sorted.filter(star => {
+                const d = star.distanceTo(sun);
+                return d < band.to && d >= (STAR_BANDS[i - 1]?.to ?? 0);
+            })
+        }))
+        .filter(({ stars }) => stars.length > 0);
+}
+
 const isFlying = body => body.type === 'Probe' || body.type === 'Photon';
 const isRoot = body => !body || body.type === 'Root';
 
@@ -52,6 +80,7 @@ export function zoomLevels(universe, focus = null) {
     if (neptune && !neptune.hidden) add({ label: 'All planets', radius: 1.05 * reach(neptune), target: sun });
     const nearest = stars.map(star => star.distanceTo(sun)).sort((a, b) => a - b).slice(0, 3);
     if (nearest.length) add({ label: 'Nearest stars', radius: 1.1 * nearest.at(-1), target: sun });
+    for (const band of STAR_BANDS) if (band.level) add({ label: band.level, radius: band.to, target: sun });
     for (const structure of structures) {
         if (structure === focus || structure.hidden || structure.distanceTo(sun) >= structure.radius) continue;
         add({ label: structure.name, radius: 1.05 * structure.radius, target: structure });

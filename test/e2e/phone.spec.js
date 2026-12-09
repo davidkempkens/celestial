@@ -30,9 +30,38 @@ test('the panels start closed and open as a drawer', async ({ app, page }) => {
     await expect(page.locator('#time')).toBeVisible();
     await expect(page.locator('.zoom')).toBeVisible();
 
+    // Upright, the drawer shows one panel at a time, chosen with tabs
     await page.locator('#toggle-panels').tap();
     await expect(panels.first()).toBeVisible();
+    await expect(panels.last()).toBeHidden();
+    await expect(page.locator('#tab-left')).toHaveAttribute('aria-selected', 'true');
+    await page.locator('#tab-right').tap();
+    await expect(panels.first()).toBeHidden();
     await expect(panels.last()).toBeVisible();
+    await expect(page.locator('#tab-right')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('.band summary').first()).toContainText('Within 10 ly');
+});
+
+test('the drawer opens on the panel of the followed body', async ({ app, page }) => {
+    await app.run(app => app.follow(app.universe.get('Vega')));
+    await app.frames(2);
+    await page.locator('#toggle-panels').tap();
+    await expect(page.locator('#panel-right')).toBeVisible();
+    // The band of the star is open and shows it
+    await expect(page.locator('#panel-right .nav-item.is-active', { hasText: 'Vega' })).toBeInViewport();
+});
+
+test('a star is found by name and followed from the search field', async ({ app, page }) => {
+    await page.locator('#toggle-panels').tap();
+    await page.locator('#tab-right').tap();
+    await page.locator('#find').fill('rigel');
+    await expect(page.locator('#found-list .nav-item').first()).toContainText('Rigel');
+    await expect(page.locator('#panel-right > .group').first()).toBeHidden();
+    await page.locator('#found-list .nav-item').first().tap();
+    await app.frames(2);
+    expect((await app.state()).followed).toBe('Rigel');
+    await expect(page.locator('.side-panel').last()).toBeHidden();
+    await expect(page.locator('#focus-sub')).toHaveText('Blue-white supergiant');
 });
 
 test('tapping a body in the drawer follows it and closes the drawer', async ({ app, page }) => {

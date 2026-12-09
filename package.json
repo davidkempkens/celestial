@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node index.js",
     "test": "node --test test/unit/*.test.js",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "stars": "node tools/stars.mjs"
   },
   "repository": {
     "type": "git",

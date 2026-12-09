@@ -1,0 +1,5 @@
+# Not part of the page (see ~/config/deploy.sh)
+/tools/
+/test/
+/playwright.config.js
+/index.js

@@ -28,6 +28,7 @@ test('the panels list every body by group', async ({ app, page }) => {
     await expect(page.locator('#panel-left summary .count').first()).toHaveText(String(1 + countOf('Planet')));
 
     // Long names are cut short inside their panel instead of running out of it
+    await page.locator('.band details').evaluateAll(list => list.forEach(details => { details.open = true; }));
     const overflowing = await page.evaluate(() => [...document.querySelectorAll('.nav-item')]
         .filter(item => item.getBoundingClientRect().right > item.closest('.side-panel').getBoundingClientRect().right)
         .map(item => item.textContent));
@@ -57,14 +58,19 @@ test('following a planet from the panel', async ({ app, page }) => {
 });
 
 test('every body in the panels can be followed', async ({ app, page }) => {
-    // One by one, over forty of them
+    // One by one, over forty of them. Of the 200 and more stars, the nearest and the farthest of each
+    // band, which are opened first
     test.slow();
-    const buttons = page.locator('.nav-item');
-    const total = await buttons.count();
-    expect(total).toBeGreaterThan(40);
-    for (let i = 0; i < total; i++) {
+    await page.locator('.band details').evaluateAll(list => list.forEach(details => { details.open = true; }));
+    const buttons = page.locator('.side-panel .nav-item');
+    const picks = await buttons.evaluateAll(list => list.flatMap((button, i) => {
+        const rows = button.closest('.band')?.querySelectorAll('.nav-item');
+        return !rows || button === rows[0] || button === rows[rows.length - 1] ? [i] : [];
+    }));
+    expect(picks.length).toBeGreaterThan(40);
+    for (const i of picks) {
         const button = buttons.nth(i);
-        const name = await button.getAttribute('title');
+        const name = await button.locator('.nav-name').textContent();
         await button.click();
         // Flying is tested below; land at once to keep this quick
         await app.run(app => app.camera.land());
@@ -293,10 +299,53 @@ test('the zoom panel jumps to scale levels around the followed body', async ({ a
     expect((await app.state()).scale).toBeCloseTo(1e-3, 8);
 });
 
-test('the star list shows how far away the stars are, nearest first', async ({ app, page }) => {
+test('the star list shows how far away the stars are, nearest first, in bands', async ({ app, page }) => {
     const stars = page.locator('#list-stars .nav-item');
     await expect(stars.first()).toHaveText('Proxima Centauri4.25 ly');
     await expect(stars.last()).toHaveText('R136a1163K ly');
+    // Only the nearest band is open
+    const bands = page.locator('.band details');
+    await expect(page.locator('.band-name')).toHaveText(['Within 10 ly', '10 to 20 ly', '20 to 50 ly', '50 to 100 ly',
+        '100 to 1,000 ly', '1,000 to 10,000 ly', 'Farther']);
+    expect(await bands.evaluateAll(list => list.map(details => details.open))).toEqual([true, false, false, false, false, false, false]);
+    await expect(stars.last()).toBeHidden();
+    await page.locator('.band summary', { hasText: '100 to 1,000 ly' }).click();
+    await expect(page.locator('.band .nav-item', { hasText: 'Betelgeuse' })).toBeVisible();
+});
+
+test('a band of stars zooms out to them around the Sun', async ({ app, page }) => {
+    await page.locator('.band', { hasText: '100 to 1,000 ly' }).locator('.band-zoom').click();
+    await app.run(app => app.camera.land());
+    await app.frames(2);
+    const state = await app.state();
+    expect(state.followed).toBe(null);
+    await expect(page.locator('#zoom-value')).toHaveText('Stars within 1,000 ly');
+    expect(await app.run(app => Math.hypot(app.camera.x, app.camera.y))).toBeLessThan(1e15);
+});
+
+test('the search finds bodies by name, other name and constellation', async ({ app, page }) => {
+    await page.keyboard.press('/');
+    await expect(page.locator('#find')).toBeFocused();
+    await page.keyboard.type('vega');
+    await expect(page.locator('#found-note')).toContainText('found');
+    await expect(page.locator('#found-list .nav-item').first()).toContainText('Vega');
+    await expect(page.locator('#list-stars')).toBeHidden();
+    // Arrow keys go through the results, Enter follows
+    await page.keyboard.press('Enter');
+    await app.frames(2);
+    expect((await app.state()).followed).toBe('Vega');
+    await expect(page.locator('#focus-card .stat', { hasText: 'Seen in' })).toContainText('Lyra');
+
+    await page.locator('#find').fill('north star');
+    await expect(page.locator('#found-list .nav-item').first()).toContainText('Polaris');
+    // Escape clears the search, and the lists are back
+    await page.locator('#find').press('Escape');
+    await expect(page.locator('#find')).toHaveValue('');
+    await expect(page.locator('#list-stars')).toBeVisible();
+    // Keys typed into the field don't drive the app
+    await page.locator('#find').press('s');
+    await expect(page.locator('#find')).toHaveValue('s');
+    expect((await app.state()).paused).toBe(false);
 });
 
 test('zoom buttons and keys', async ({ app, page }) => {
@@ -649,7 +698,7 @@ test('stellar evolution: the Sun ages with the time, and its life bar moves the 
     await expect(sub).toHaveText('Star · Main sequence');
     await page.keyboard.press('e');
     await expect(page.locator('#focus-life')).toBeHidden();
-    await expect(sub).toHaveText('Star');
+    await expect(sub).toHaveText('Yellow dwarf');
     expect(await app.run(app => app.universe.get('Sun').radius)).toBe(6.96342e8);
 
     // The setting is remembered

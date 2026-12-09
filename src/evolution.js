@@ -90,11 +90,12 @@ export class Evolution {
     constructor(bodies) {
         this.lives = bodies.filter(body => body.life).map(body => body.life)
             .sort((a, b) => (b.star.name === 'Sun') - (a.star.name === 'Sun'));
-        for (const life of this.lives) {
-            life.orbiters = bodies
-                .filter(body => body.orbit && body.parent === life.star)
-                .map(body => [body, body.orbit.a * (1 - body.orbit.e)]);
+        // In one pass over the bodies: there are thousands, and hundreds of stars
+        const orbiters = new Map(this.lives.map(life => [life.star, []]));
+        for (const body of bodies) {
+            if (body.orbit) orbiters.get(body.parent)?.push([body, body.orbit.a * (1 - body.orbit.e)]);
         }
+        for (const life of this.lives) life.orbiters = orbiters.get(life.star);
     }
 
     get neta() {

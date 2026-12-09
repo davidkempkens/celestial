@@ -86,6 +86,8 @@ export class Input {
         const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
         const { app, hud } = this;
 
+        // Typing in the search field is only typing; it handles Escape and Enter itself
+        if (e.target instanceof Element && e.target.closest('input[type="search"], input[type="text"], textarea')) return;
         // While the help is open, only its own shortcut works; the dialog handles Escape
         if (hud.helpOpen && key !== '?') return;
         // A popover (settings, time or zoom panel) closes itself on Escape; other keys go to its controls
@@ -118,6 +120,7 @@ export class Input {
             't': () => hud.toggleTimePanel(),
             'l': () => hud.toggleZoomPanel(),
             '?': () => hud.toggleHelp(),
+            '/': () => hud.focusSearch(),
             ' ': () => app.skipFlight(),
             'Escape': () => app.steer(() => app.unfollow())
         };

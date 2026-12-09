@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createUniverse } from '../../src/universe.js';
-import { FIT, SHOW_SECONDS, fitScale, fittedRadius, levelAt, reach, timeSuggestions, zoomLevels } from '../../src/levels.js';
+import { FIT, SHOW_SECONDS, STAR_BANDS, fitScale, fittedRadius, levelAt, reach, starBands, timeSuggestions, zoomLevels } from '../../src/levels.js';
 import { AU, C, LY } from '../../src/constants.js';
 
 const data = JSON.parse(readFileSync(new URL('../../data/bodies.json', import.meta.url), 'utf8'));
@@ -42,6 +42,39 @@ test('the scale levels run along the universe from the inner planets out, larges
     assert.ok(levels.every(item => !item.own));
     assert.equal(level(levels, 'All planets').target, get('Sun'));
     assert.ok(Math.abs(level(levels, 'All planets').radius / reach(get('Neptune')) - 1.05) < 1e-9);
+});
+
+test('the stars come in bands by distance, nearest first, each star in one', () => {
+    const tos = STAR_BANDS.map(band => band.to);
+    assert.deepEqual(tos, [...tos].sort((a, b) => a - b));
+    assert.equal(tos.at(-1), Infinity);
+    const { stars, sun } = universe.groups;
+    const bands = starBands(stars, sun);
+    const banded = bands.flatMap(item => item.stars);
+    assert.equal(banded.length, stars.length);
+    assert.equal(new Set(banded).size, stars.length);
+    assert.equal(bands[0].band.label, 'Within 10 ly');
+    assert.equal(bands[0].stars[0], get('Proxima Centauri'));
+    for (const { band, stars: inBand } of bands) {
+        assert.ok(inBand.length > 0, band.label);
+        const from = STAR_BANDS[STAR_BANDS.indexOf(band) - 1]?.to ?? 0;
+        const distances = inBand.map(star => star.distanceTo(sun));
+        assert.deepEqual(distances, [...distances].sort((a, b) => a - b), band.label);
+        assert.ok(distances.every(d => d >= from && d < band.to), band.label);
+    }
+    assert.ok(bands.find(item => item.band.label === '100 to 1,000 ly').stars.includes(get('Betelgeuse')));
+});
+
+test('some bands of stars are scale levels around the Sun', () => {
+    const levels = zoomLevels(universe);
+    for (const band of STAR_BANDS.filter(item => item.level)) {
+        const item = level(levels, band.level);
+        assert.ok(item, band.level);
+        assert.equal(item.radius, band.to);
+        assert.equal(item.target, get('Sun'));
+    }
+    assert.ok(level(levels, 'Stars within 20 ly'));
+    assert.ok(level(levels, 'Stars within 1,000 ly'));
 });
 
 test('the followed body adds its own levels: up close, out to its moons, its orbit', () => {

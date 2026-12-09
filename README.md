@@ -28,6 +28,21 @@ orbit of its quickest moon in ten seconds, or the light from a star on its way t
 It works on phones and tablets, upright and lying down: the followed body stays in the middle of the
 part of the screen that the bars, the panels and its card leave free.
 
+#### Visit the stars around us
+
+More than 220 real stars surround the Sun, each in the direction it is seen in and at its distance:
+every system within 20 light-years with its companions and white dwarfs, the brightest stars of the sky,
+the Pleiades, stars with known planets (TRAPPIST-1, 51 Pegasi, Kepler-452 and more) and record holders
+such as UY Scuti, Eta Carinae and R136a1. The map is seen from above the plane of the Earth's orbit, with
+the direction of the vernal equinox to the right, so the zodiac runs around the Sun and Orion's stars
+lie together. A star's color follows its temperature and its dot grows with its luminosity; dashed rings
+mark 1 to 50,000 light-years.
+
+The right panel lists the stars in bands by distance, each with a button that zooms out to it, and a
+search field (press `/`) finds any body by its name, another name ("North Star"), its cluster or the
+constellation it is seen in. Follow a star for its type, size, mass, luminosity, temperature and
+constellation. On a phone held upright, tabs switch between the Solar System and the stars.
+
 #### Explore all moons of each planet in the solar system
 
 ![Snapshot of Jupiter](img/jupiter.png)
@@ -71,3 +86,20 @@ npm test                          # unit tests (Node's test runner)
 npx playwright install chromium   # once, for the end-to-end tests
 npm run test:e2e                  # end-to-end tests on desktop, phone and tablet sizes
 ```
+
+The stars are written into `data/bodies.json` from `tools/stars.csv`, which is the list to edit:
+
+```sh
+npm run stars                     # after changing tools/stars.csv
+```
+
+## Data
+
+- Positions, distances and spectral types of the stars come from the
+  [HYG Database](https://github.com/astronexus/HYG-Database) v4.1 by David Nash, licensed
+  [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). `tools/stars.csv` and the star entries
+  of `data/bodies.json` adapt it and are shared under the same license.
+- Radii, masses, temperatures and ages of named stars are published measurements and estimates. For
+  faint red dwarfs without them, the mass comes from the brightness (Delfosse et al. 2000), the radius
+  from the mass (Boyajian et al. 2012).
+- Planet positions follow JPL's mean orbital elements, checked against NASA Horizons.

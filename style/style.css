@@ -1170,6 +1170,198 @@ body.hud-hidden #panel-right {
     font-size: 12px;
 }
 
+/* ---------- Search: any body by name, in place of the lists of the right panel ---------- */
+
+/* A bar across the whole panel that stays at its top, so the list scrolls away under it rather than around the field */
+.finder-bar {
+    position: sticky;
+    top: -6px;          /* the panel's padding */
+    z-index: 2;
+    margin: -6px -6px 6px;
+    padding: 8px 8px 6px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface-solid);   /* solid: any transparency lets the rows show through in Chromium */
+}
+
+.finder {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    height: 34px;
+    padding: 0 6px 0 11px;
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .03);
+    color: var(--text-faint);
+    transition: border-color .15s, color .15s;
+}
+
+.finder:focus-within {
+    border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+    color: var(--accent);
+}
+
+.finder .icon {
+    flex: none;
+    width: 15px;
+    height: 15px;
+}
+
+.finder input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font: 500 13px var(--font-sans);
+    outline: none;
+}
+
+.finder input::placeholder {
+    color: var(--text-faint);
+    opacity: 1;
+}
+
+.finder input::-webkit-search-cancel-button {
+    filter: grayscale(1) brightness(1.6);
+    cursor: pointer;
+}
+
+.find-key {
+    min-width: 20px;
+    height: 20px;
+    color: var(--text-faint);
+    font-size: 11px;
+}
+
+.finder:focus-within .find-key,
+.is-searching .find-key {
+    display: none;
+}
+
+/* The key is no help without a keyboard */
+@media (hover: none) {
+    .find-key {
+        display: none;
+    }
+}
+
+.found-note {
+    margin: 0 10px 6px;
+    color: var(--text-faint);
+    font-size: 11.5px;
+}
+
+#panel-right.is-searching>.group {
+    display: none;
+}
+
+/* ---------- Stars by how far they are: bands that open, each with a button that zooms out to it ---------- */
+
+.bands {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1px;
+    padding-bottom: 4px;
+}
+
+.band {
+    position: relative;
+}
+
+.band>details>summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 30px;
+    padding: 5px 40px 5px 10px;
+    border-radius: var(--radius-sm);
+    color: var(--text-muted);
+    font-size: 12.5px;
+    font-weight: 600;
+    list-style: none;
+    cursor: pointer;
+    transition: background-color .15s, color .15s;
+}
+
+.band>details>summary::-webkit-details-marker {
+    display: none;
+}
+
+.band>details>summary::before {
+    content: "";
+    flex: none;
+    width: 5px;
+    height: 5px;
+    margin: 0 2px 0 1px;
+    border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    transform: rotate(-45deg);
+    transition: transform .2s var(--ease);
+}
+
+.band>details[open]>summary::before {
+    transform: rotate(45deg);
+}
+
+.band>details>summary:hover {
+    background: var(--surface-hover);
+    color: var(--text);
+}
+
+.band-name {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.band .count {
+    margin-left: auto;
+    color: var(--text-faint);
+    font-size: 11.5px;
+    font-weight: 500;
+}
+
+.band-zoom {
+    position: absolute;
+    top: 1px;
+    right: 4px;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--text-faint);
+    cursor: pointer;
+    transition: background-color .15s, color .15s;
+}
+
+.band-zoom:hover,
+.band-zoom:focus-visible {
+    background: var(--accent-soft);
+    color: var(--accent);
+}
+
+.band-zoom .icon {
+    width: 17px;
+    height: 17px;
+}
+
+.band .nav-list {
+    padding: 1px 0 6px 8px;
+}
+
+/* The tabs of the drawer, on phones upright only */
+.drawer-tabs {
+    display: none;
+}
+
 /* ---------- Focus card ---------- */
 
 .focus-card {
@@ -1808,6 +2000,30 @@ kbd {
         font-size: 13.5px;
     }
 
+    .band>details>summary {
+        min-height: 38px;
+        padding-right: 48px;
+        font-size: 13px;
+    }
+
+    .band-zoom {
+        top: 1px;
+        width: 36px;
+        height: 36px;
+    }
+
+    .finder {
+        height: 40px;
+    }
+
+    .finder input {
+        font-size: 16px;   /* smaller text makes iOS zoom in on focus */
+    }
+
+    .find-key {
+        display: none;
+    }
+
     .speed-control {
         width: 112px;
     }
@@ -1919,19 +2135,57 @@ kbd {
         max-height: min(60vh, calc(100% - var(--panel-top) - var(--panel-bottom)));
     }
 
-    /* Distances go below the names, which would be cut off otherwise */
-    #panel-right .nav-item {
-        flex-wrap: wrap;
-        row-gap: 0;
+    /* The drawer shows one panel at a time, as wide as the screen, with tabs to switch */
+    .drawer-tabs {
+        position: fixed;
+        top: var(--panel-top);
+        left: var(--edge-left);
+        right: var(--edge-right);
+        z-index: 8;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 4px;
+        padding: 4px;
+        border-radius: 999px;
+        transition: opacity .25s var(--ease), visibility .3s;
     }
 
-    #panel-right .nav-name {
-        flex-basis: calc(100% - 18px);
+    body.hud-hidden .drawer-tabs {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
     }
 
-    #panel-right .nav-meta {
-        margin-left: 18px;
-        font-size: 11px;
+    .drawer-tabs button {
+        height: 36px;
+        padding: 0 10px;
+        border: 0;
+        border-radius: 999px;
+        background: transparent;
+        color: var(--text-muted);
+        font: 600 13px var(--font-sans);
+        cursor: pointer;
+        transition: background-color .15s, color .15s;
+    }
+
+    .drawer-tabs button[aria-selected="true"] {
+        background: var(--surface-active);
+        color: var(--text);
+    }
+
+    .side-panel,
+    #panel-left,
+    #panel-right {
+        top: calc(var(--panel-top) + 52px);
+        left: var(--edge-left);
+        right: var(--edge-right);
+        width: auto;
+        max-height: calc(100% - var(--panel-top) - 52px - var(--panel-bottom));
+    }
+
+    body:not(.drawer-right) #panel-right,
+    body.drawer-right #panel-left {
+        display: none;
     }
 
     /* It stays in the lower half, below the followed body in the middle, and scrolls if it is longer */

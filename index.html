@@ -37,6 +37,7 @@
     <link rel="modulepreload" href="src/render/hrd.js">
     <link rel="modulepreload" href="src/render/labels.js">
     <link rel="modulepreload" href="src/render/textures.js">
+    <link rel="modulepreload" href="src/search.js">
     <link rel="modulepreload" href="src/stellar.js">
     <link rel="modulepreload" href="src/ui/hud.js">
     <link rel="modulepreload" href="src/ui/input.js">
@@ -196,6 +197,12 @@
         </div>
     </div>
 
+    <!-- On phones upright the two panels share the drawer, one at a time -->
+    <div class="drawer-tabs glass" id="drawer-tabs" role="tablist" aria-label="Lists">
+        <button type="button" role="tab" id="tab-left" aria-controls="panel-left" aria-selected="true">Solar System</button>
+        <button type="button" role="tab" id="tab-right" aria-controls="panel-right" aria-selected="false">Stars &amp; beyond</button>
+    </div>
+
     <!-- LEFT PANEL: our solar system -->
     <aside class="side-panel glass" id="panel-left" aria-label="Solar System">
         <details class="group" open>
@@ -212,11 +219,25 @@
         </details>
     </aside>
 
-    <!-- RIGHT PANEL: everything beyond -->
-    <aside class="side-panel glass" id="panel-right" aria-label="Deep space">
+    <!-- RIGHT PANEL: everything beyond, with a search for any body by name -->
+    <aside class="side-panel glass" id="panel-right" aria-label="Stars and beyond">
+        <div class="finder-bar">
+            <div class="finder" role="search">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                    <circle cx="10.5" cy="10.5" r="6.5" />
+                    <path d="m15.5 15.5 5 5" />
+                </svg>
+                <input id="find" type="search" placeholder="Find a star or planet" aria-label="Find a body by its name, or a constellation" aria-controls="found" autocomplete="off" spellcheck="false" enterkeyhint="go">
+                <kbd class="find-key" aria-hidden="true">/</kbd>
+            </div>
+        </div>
+        <div class="found" id="found" hidden>
+            <p class="found-note" id="found-note" role="status"></p>
+            <div class="nav-list" id="found-list"></div>
+        </div>
         <details class="group" open>
             <summary>Stars <span class="count"></span></summary>
-            <div class="nav-list" id="list-stars"></div>
+            <div class="bands" id="list-stars"></div>
         </details>
         <details class="group" open>
             <summary>Black holes <span class="count"></span></summary>
@@ -332,6 +353,7 @@
                         <dt><kbd>1</kbd></dt><dd>1 pixel per meter</dd>
                         <dt><kbd>C</kbd></dt><dd>Back to the Solar System</dd>
                         <dt><kbd>F</kbd></dt><dd>Follow a random planet</dd>
+                        <dt><kbd>/</kbd></dt><dd>Find a body by name</dd>
                     </dl>
                 </section>
                 <section>
