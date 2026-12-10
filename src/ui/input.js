@@ -74,11 +74,11 @@ export class Input {
         this.#dragging = false;
     }
 
+    // Zooms around the focus, as the buttons and keys do, not around the mouse
     #wheel(e) {
         e.preventDefault();
         const delta = e.deltaY * (WHEEL_UNIT[e.deltaMode] ?? 1);
-        const p = this.#position(e);
-        this.app.steer(() => this.app.zoom(ZOOM_STEP ** (-delta / 100), p.x, p.y));
+        this.app.steer(() => this.app.zoom(ZOOM_STEP ** (-delta / 100)));
     }
 
     #key(e) {

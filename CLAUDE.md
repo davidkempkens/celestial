@@ -152,7 +152,7 @@ Off by default; the settings popover and `E` turn it on (`universe.setEvolution(
   - up to 520px high (phones lying down): one row at the top with the speed as a button (its slider is in the time panel), and the focus card on the right.
 
   Check changes in all of these, with screenshots, not only on desktop and the Pixel 7.
-- `Input` uses Pointer Events, so mouse, touch and pen go through one path: drag to pan, two-finger pinch, click or tap a body to follow it. The wheel zooms toward the cursor and only over the canvas, so the panels can scroll.
+- `Input` uses Pointer Events, so mouse, touch and pen go through one path: drag to pan, two-finger pinch, click or tap a body to follow it. The wheel zooms around the focus (as the buttons and keys do, not toward the mouse), and only over the canvas, so the panels can scroll. A pinch zooms around the fingers.
 - Keys:
   - `+`/`-` zoom, `a`/`d` zoom ×10
   - `z` reset zoom, `1` sets 1 px per meter, `l` the zoom panel (scale levels)

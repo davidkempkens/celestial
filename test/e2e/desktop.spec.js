@@ -531,15 +531,19 @@ test('holding a zoom button keeps zooming', async ({ app, page }) => {
     expect((await app.state()).scale).toBe(held);
 });
 
-test('the wheel zooms around the cursor, but scrolls the panels', async ({ app, page }) => {
+test('the wheel zooms around the focus, not the mouse, but scrolls the panels', async ({ app, page }) => {
     await page.mouse.move(400, 300);
-    const before = await app.run(app => app.camera.toWorld(400, 300));
+    const focus = await app.focus();
+    const before = await app.run((app, { x, y }) => app.camera.toWorld(x, y), focus);
     await page.mouse.wheel(0, -100);
     await app.frames(1);
     const state = await app.state();
     expect(state.scale).toBeCloseTo(DEFAULT_SCALE / .9, 20);
-    const after = await app.run(app => app.camera.toWorld(400, 300));
-    expect(Math.abs(after.x - before.x) / Math.abs(before.x)).toBeLessThan(1e-9);
+    // What was at the focus still is; the Sun there stays put
+    const after = await app.run((app, { x, y }) => app.camera.toWorld(x, y), focus);
+    expect(Math.hypot(after.x - before.x, after.y - before.y) * state.scale).toBeLessThan(.01);
+    const sun = await app.fromFocus('Sun');
+    expect(near(sun.x, 0) && near(sun.y, 0)).toBe(true);
 
     const panel = page.locator('#panel-right');
     const box = await panel.boundingBox();
