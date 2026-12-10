@@ -18,6 +18,7 @@ const BACKDROP = { x: 10, y: 7, radius: 10 };   // padding and corner radius of 
 const MARKER = 1.5;          // px: bodies smaller than this on screen are drawn as a dot this size
 const MARKER_GAP = 4;        // px a body must be from its parent on screen to get a dot
 const LABEL_GAP = 25;        // px a body must be from its parent on screen to get a name label
+const MINOR_COLOR = '#8b95a7';   // names of small bodies and spacecraft, quieter than the rest and placed last
 const MAX_GLOW = 1e5;        // px: glows bigger than this would cover the whole screen anyway
 const RULER_ANGLE = deg(65); // direction of the lines that show how far structures reach
 const SQRT_PI = Math.sqrt(Math.PI);
@@ -436,11 +437,13 @@ export class Renderer {
         if (focusStar && !focusStar.hidden) this.drawHabitableZone(focusStar);
         if (!g.sun.hidden) this.drawRings(g.sun);
 
-        // Orbits
+        // Orbits; those of small bodies and spacecraft only while followed or hovered, so they don't crowd
+        const target = camera.target;
         for (const planet of g.planets.filter(there)) planet.drawOrbit(this);
-        if (showOrbits && scale > BELTS_FROM) for (const dwarf of g.dwarfs.filter(there)) dwarf.drawOrbit(this);
+        if (showOrbits && scale > BELTS_FROM) for (const dwarf of g.dwarfs.filter(there)) if (!dwarf.minor) dwarf.drawOrbit(this);
         if (scale > (showOrbits ? BELTS_FROM : MOON_ORBITS_FROM)) for (const moon of g.moons.filter(there)) moon.drawOrbit(this);
         if (scale > SATELLITE_ORBITS_FROM) for (const satellite of g.satellites.filter(there)) satellite.drawOrbit(this);
+        if (target?.minor && target !== hovered && !target.hidden) target.drawOrbit?.(this);
         if (hovered && !hovered.hidden) hovered.drawOrbit?.(this, 1);
 
         // Bodies, back to front
@@ -518,22 +521,28 @@ export class Renderer {
 
         for (const body of universe.pickable) {
             if (body === hovered || body.hidden || body.type === 'Probe' || body.type === 'Photon') continue;
+            // Small bodies and spacecraft are named quietly, where there is room, unless followed
+            const quiet = body.minor && body !== camera.target;
+            const color = quiet ? MINOR_COLOR : body.color;
+            const order = quiet ? 0 : rank(body);
             // Too fast to follow by eye: its name stays in one place on its orbit, with how often it goes round
             const anchor = body.labelAnchor?.(this);
             if (anchor) {
-                if (camera.isOnScreen(anchor.x, anchor.y, 0)) this.label([body.name, anchor.rate], anchor.x + 8, anchor.y, body.color, { rank: rank(body) });
+                if (camera.isOnScreen(anchor.x, anchor.y, 0)) this.label([body.name, anchor.rate], anchor.x + 8, anchor.y, color, { rank: order });
                 continue;
             }
             if (!this.isSeparated(body, LABEL_GAP)) continue;
             const r = Math.max(body.extent * scale, marker(body));
             const sx = this.sx(body.x);
             const sy = this.sy(body.y);
-            if (camera.isOnScreen(sx, sy, r)) this.label(body.name, sx + r + 8, sy, body.color, { rank: rank(body) });
+            if (camera.isOnScreen(sx, sy, r)) this.label(body.name, sx + r + 8, sy, color, { rank: order });
         }
 
-        // Spacecraft always show how fast they go
+        // Probes and light leaving the Sun always show how far and how fast they go; probes quietly
         for (const craft of g.craft) {
-            if (craft !== hovered && !craft.hidden && craft.distance * scale > 5) this.details(craft, { rank: rank(craft) });
+            const flying = craft.type === 'Probe' || craft.type === 'Photon';
+            const quiet = craft.minor && craft !== camera.target;
+            if (flying && craft !== hovered && !craft.hidden && craft.distance * scale > 5) this.details(craft, { rank: quiet ? 0 : rank(craft), quiet });
         }
 
         for (const structure of structures) this.queueReach(structure, g.sun, rank(structure));
@@ -654,10 +663,10 @@ export class Renderer {
         this.label(formatLength(body.distanceTo(sun)), midX + 8, midY, color, { rank: length });
     }
 
-    // A body's name and numbers, starting just outside it at the lower right.
+    // A body's name and numbers, starting just outside it at the lower right; `quiet`, only its name.
     // With a backdrop it moves to the other side of the body where it would leave the screen.
-    details(body, { rank, backdrop = false }) {
-        const lines = detailLines(body);
+    details(body, { rank, backdrop = false, quiet = false }) {
+        const lines = quiet ? [body.name] : detailLines(body);
         const corner = Math.max(body.extent * this.scale, MARKER) / Math.SQRT2 + 6;
         const pad = backdrop ? BACKDROP : { x: 0, y: 0 };
         const cx = this.sx(body.x);
@@ -674,6 +683,6 @@ export class Renderer {
                 sy = cy - corner - pad.y - (lines.length - .5) * LINE_HEIGHT;
             }
         }
-        this.label(lines, sx, sy, body.color, { rank, align, backdrop });
+        this.label(lines, sx, sy, quiet ? MINOR_COLOR : body.color, { rank, align, backdrop });
     }
 }

@@ -7,11 +7,16 @@
 // - constellation (empty: that of the star it belongs to), spectral (type), radius (R☉), mass (M☉ today),
 //   temperature (K)
 // - age (Myr), birthMass (M☉), metallicity (Z): for stellar evolution; empty is worked out or the default
+// - pmra, pmdec (proper motion in mas a year, pmra times cos dec, as catalogs give it) and rv (radial
+//   velocity, km/s): how it moves; empty is unknown (0)
 //
 // From these it works out:
 // - phi, the angle on screen. The map is seen from the north of the Earth's orbit with the vernal equinox
 //   to the right, so a star is drawn in the direction of its ecliptic longitude (its screen angle is the
 //   negative of it), at its real distance. Stars of a system are spread around the one they belong to.
+// - latitude (ecliptic, degrees) and drift (km/s relative to the Sun, in ecliptic coordinates: x to the
+//   vernal equinox, z to the north of the ecliptic), for a star on its own within DRIFT_REACH that has a
+//   motion; src/drift.js moves it from there
 // - color, from the temperature, as stellar evolution colors stars (colorOf in src/stellar.js)
 // - age, where the row leaves it empty: when the model of the star (src/stellar.js) is as big as `radius`,
 //   or as near to it as it gets. Of the ages that fit about as well, the one nearest a typical age for
@@ -33,6 +38,9 @@ const GOLDEN_ANGLE = 137.508;     // degrees between the stars of a system aroun
 const FIT = Math.log(1.1);        // a model this close to the radius fits
 const GIVEN_FIT = Math.log(1.9);  // an age in stars.csv is kept if the model is this close at it,
 const BEYOND_FIT = Math.log(2.4); // or this close for stars heavier than the model, which follow its heaviest
+const KM_S = 4.740470446;         // km/s of one arcsecond a year at one parsec
+const LY_PER_PC = 3.261564;
+const DRIFT_REACH = 3000;         // ly: farther out the Milky Way doesn't pull as it does at the Sun (drift.js)
 
 const rad = degrees => degrees * Math.PI / 180;
 const round = (value, digits) => Number(value.toPrecision(digits));
@@ -44,6 +52,28 @@ export function eclipticLongitude(ra, dec) {
     const e = rad(OBLIQUITY);
     const lambda = Math.atan2(Math.sin(a) * Math.cos(e) + Math.tan(d) * Math.sin(e), Math.cos(a)) * 180 / Math.PI;
     return (lambda + 360) % 360;
+}
+
+/**
+ * Where a star is and how it moves, in ecliptic coordinates (x to the vernal equinox, z to the north of
+ * the ecliptic): { latitude (degrees), velocity: [x, y, z] (km/s relative to the Sun) }, from right
+ * ascension (hours), declination (degrees), distance (ly), proper motion (mas a year, RA's times cos dec)
+ * and radial velocity (km/s)
+ */
+export function spaceMotion({ ra, dec, distance, pmra = 0, pmdec = 0, rv = 0 }) {
+    const a = rad(ra * 15);
+    const d = rad(dec);
+    const pc = distance / LY_PER_PC;
+    // Out along the line of sight, and across it toward the east and the north
+    const out = [Math.cos(d) * Math.cos(a), Math.cos(d) * Math.sin(a), Math.sin(d)];
+    const east = [-Math.sin(a), Math.cos(a), 0];
+    const north = [-Math.sin(d) * Math.cos(a), -Math.sin(d) * Math.sin(a), Math.cos(d)];
+    const ve = KM_S * pc * pmra / 1000;
+    const vn = KM_S * pc * pmdec / 1000;
+    const equatorial = [0, 1, 2].map(i => rv * out[i] + ve * east[i] + vn * north[i]);
+    const e = rad(OBLIQUITY);
+    const ecliptic = ([x, y, z]) => [x, y * Math.cos(e) + z * Math.sin(e), -y * Math.sin(e) + z * Math.cos(e)];
+    return { latitude: Math.asin(ecliptic(out)[2]) * 180 / Math.PI, velocity: ecliptic(equatorial) };
 }
 
 // Rows of a CSV file with a header, as objects; fields may be quoted
@@ -145,6 +175,13 @@ export function starEntries(rows, { log = () => {} } = {}) {
         entry.color = colorOf(entry.temperature);
         entry.type = 'Star';
         entry.phi = phi;
+        const pmra = number(row.pmra), pmdec = number(row.pmdec), rv = number(row.rv);
+        const moves = pmra !== undefined || pmdec !== undefined || rv !== undefined;
+        if (!row.center && moves && distance <= DRIFT_REACH) {
+            const motion = spaceMotion({ ra: number(row.ra), dec: number(row.dec), distance, pmra, pmdec, rv });
+            entry.latitude = round(motion.latitude, 6);
+            entry.drift = motion.velocity.map(v => round(v, 5));
+        }
         if (constellation) entry.constellation = constellation;
         if (row.spectral) entry.spectral = row.spectral;
         if (row.aka) entry.aka = row.aka;

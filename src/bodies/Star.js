@@ -1,6 +1,7 @@
 import { Body } from './Body.js';
 import { StarLife } from '../evolution.js';
 import { SOLAR_RADIUS } from '../constants.js';
+import { formatAge } from '../format.js';
 
 const REMNANT_GLOW = 7;      // px: white dwarfs and neutron stars are tiny, but bright enough to be seen
 const SUN_TEMPERATURE = 5772;   // K
@@ -10,6 +11,10 @@ const DOT_PER_DECADE = .35;  // px more for each factor of ten in luminosity
 const MIN_DOT = .9;
 const MAX_DOT = 3.2;
 const BRIGHT = 100;          // L☉: dots of stars brighter than this glow a little
+const YEAR = 365.25 * 86400;
+const TRACK_PX = 90;         // the way ahead of a followed or hovered star is drawn about this long
+const TRACK_STEPS = 32;
+const MAX_TRACK_YEARS = 1e8; // longer, the Milky Way would have taken the star around (drift.js)
 
 /**
  * A star, like the Sun: a disc with a soft glow. With `life` ({ age, birthMass, z }) it can age with the
@@ -43,6 +48,7 @@ export class Star extends Body {
     }
 
     draw(view) {
+        if (this.drift && (view.hovered === this || view.camera.target === this)) this.drawTrack(view);
         const r = this.radius * view.scale;
         const sx = view.sx(this.x);
         const sy = view.sy(this.y);
@@ -64,5 +70,39 @@ export class Star extends Body {
             view.glow(sx, sy, 4 + 2 * Math.log10(this.luminosity / BRIGHT), this.color, .3);
         }
         view.disc(this, this.dot);
+    }
+
+    // Where a star near the Sun goes (drift.js), as a line that fades out ahead of it, over a round
+    // number of years that makes it long enough to see, which its end says
+    drawTrack(view) {
+        const speed = this.speed;
+        if (!(speed > 0)) return;
+        const fits = TRACK_PX / (speed * view.scale) / YEAR;
+        const power = 10 ** Math.floor(Math.log10(fits));
+        const years = Math.min([5, 2, 1].map(k => k * power).find(y => y <= fits), MAX_TRACK_YEARS);
+        if (!(years >= 1)) return;
+        const at = k => {
+            const [x, y, z] = this.drift.at(this.driftTime + years * YEAR * k / TRACK_STEPS);
+            const d = Math.hypot(x, y, z);
+            const angle = -Math.atan2(y, x);
+            return [view.sx(this.parent.x + d * Math.cos(angle)), view.sy(this.parent.y + d * Math.sin(angle))];
+        };
+        const ctx = view.ctx;
+        ctx.strokeStyle = this.color;
+        ctx.lineWidth = 1.5;
+        ctx.lineCap = 'round';
+        let [px, py] = at(0);
+        for (let k = 1; k <= TRACK_STEPS; k++) {
+            const [x, y] = at(k);
+            ctx.globalAlpha = .8 * (1 - (k - 1) / TRACK_STEPS);
+            ctx.beginPath();
+            ctx.moveTo(px, py);
+            ctx.lineTo(x, y);
+            ctx.stroke();
+            [px, py] = [x, y];
+        }
+        ctx.globalAlpha = 1;
+        ctx.lineCap = 'butt';
+        if (view.camera.isOnScreen(px, py, 0)) view.label(`in ${formatAge(years / 1e6)}`, px + 6, py, this.color, { rank: 1e9 });
     }
 }

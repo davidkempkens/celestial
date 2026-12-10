@@ -22,10 +22,17 @@ test('the panels are one ladder of regions out from the Sun, listing every body 
     await expect(page.locator('#ladder-near .region-name')).toHaveText(['Inner planets', 'Asteroid belt', 'Outer planets', 'Kuiper belt', 'Oort cloud']);
     await expect(page.locator('#ladder-far .region-name')).toHaveText(['Nearest stars', 'Solar neighborhood', 'Milky Way', 'Local Group', 'Superclusters', 'Observable Universe']);
     const names = await page.locator('.ladder .nav-name').allTextContents();
-    expect(names.length).toBe(countOf('Star') + countOf('Planet') + countOf('Dwarf') + 2 + countOf('Black Hole') + countOf('Galaxy') + countOf('God'));
+    // Spacecraft around the Sun or leaving it are listed, those around a planet are in its card
+    const craft = countOf('Probe') + countOf('Photon') + data.filter(entry => entry.type === 'Satellite' && entry.center === 'Sun').length;
+    expect(names.length).toBe(countOf('Star') + countOf('Planet') + countOf('Dwarf') + craft + countOf('Black Hole') + countOf('Galaxy') + countOf('God'));
     expect(new Set(names).size).toBe(names.length);
     await expect(page.locator('#ladder-near .nav-name').first()).toHaveText('Sun');
     await expect(page.locator('.region', { hasText: 'Outer planets' }).locator('.nav-item').first()).toContainText('Jupiter');
+    // Small bodies and spacecraft are in a group of their own, closed at first
+    const small = page.locator('.region', { hasText: 'Inner planets' }).locator('.band.is-minor');
+    await expect(small.locator('.band-name')).toHaveText('Asteroids & spacecraft');
+    await expect(small.locator('details')).not.toHaveAttribute('open');
+    await expect(small.locator('.nav-item', { hasText: 'Apophis' })).toBeHidden();
     // A black hole sits under the galaxy it is the heart of
     await expect(page.locator('.nav-item.is-inner', { hasText: 'Sagittarius A*' })).toHaveCount(1);
     await expect(page.locator('.nav-item', { hasText: 'Milky Way' }).locator('xpath=following-sibling::*[1]')).toContainText('Sagittarius A*');
@@ -70,9 +77,17 @@ test('following a planet from the panel', async ({ app, page }) => {
 
     const state = await app.state();
     expect(state.followed).toBe('Jupiter');
-    expect(state.scale).toBeCloseTo(40 / 71492000, 15);
     const offset = await app.fromFocus('Jupiter');
     expect(near(offset.x, 0) && near(offset.y, 0)).toBe(true);
+    // Framed with all its moons, in the part of the screen the card and panels leave free
+    const free = await app.run(app => app.camera.free);
+    for (const moon of ['Io', 'Europa', 'Ganymede', 'Callisto', 'Amalthea']) {
+        const at = await app.fromFocus(moon);
+        expect(Math.abs(at.x) < free.width / 2 && Math.abs(at.y) < free.height / 2, `${moon} at ${at.x}, ${at.y}`).toBe(true);
+    }
+    // ...and not much more: Callisto's orbit fills most of it
+    const callisto = await app.run(app => app.universe.get('Callisto').orbit.a * app.camera.scale);
+    expect(callisto).toBeGreaterThan(Math.min(free.width, free.height) / 2 * .6);
 
     await expect(page.locator('#follow-chip')).toHaveText('Jupiter');
     await expect(page.locator('.nav-item', { hasText: 'Jupiter' })).toHaveClass(/is-active/);
@@ -83,7 +98,24 @@ test('following a planet from the panel', async ({ app, page }) => {
     await expect(card.locator('.stat dt')).toHaveText(['Diameter', 'Mass', 'Distance', 'Speed']);
     await expect(card.locator('.stat-value').first()).toHaveText('143 thousand km');
     await expect(page.locator('#focus-orbiters-title')).toHaveText('Orbiting Jupiter');
-    await expect(page.locator('#focus-orbiters-list .moon-chip')).toHaveText(['Io', 'Europa', 'Ganymede', 'Callisto']);
+    await expect(page.locator('#focus-orbiters-list .moon-chip')).toHaveText(['Io', 'Europa', 'Ganymede', 'Callisto', 'Amalthea']);
+});
+
+test('clicking a planet on the map frames it with its moons', async ({ app, page }) => {
+    await page.keyboard.press('s');
+    await app.run(app => app.follow(app.universe.get('Saturn'), { zoom: true }));
+    await app.settle();
+    // Away from Saturn, then a click on it from far out
+    await app.run(app => app.unfollow());
+    await app.run(app => { app.camera.setScale(app.camera.scale / 30); });
+    await app.frames(2);
+    const at = await app.screenPosition('Saturn');
+    await page.mouse.click(at.x, at.y);
+    await app.settle();
+    expect((await app.state()).followed).toBe('Saturn');
+    const free = await app.run(app => app.camera.free);
+    const titan = await app.fromFocus('Titan');
+    expect(Math.abs(titan.x) < free.width / 2 && Math.abs(titan.y) < free.height / 2).toBe(true);
 });
 
 test('every body in the panels can be followed', async ({ app, page }) => {
@@ -136,14 +168,38 @@ test('the card of a structure says what it is', async ({ app, page }) => {
     // Not for a planet
     await page.locator('.nav-item', { hasText: 'Jupiter' }).click();
     await expect(page.locator('#focus-about')).toBeHidden();
+    expect(await page.locator('#focus-more').evaluate(node => getComputedStyle(node).display)).toBe('none');
 });
 
 test('Earth lists its moon and satellites', async ({ page }) => {
     await page.goto('/');
     await page.locator('.nav-item', { hasText: 'Earth' }).click();
-    await expect(page.locator('#focus-orbiters-list .moon-chip')).toHaveText(['Moon', 'ISS', 'GOES-16']);
+    await expect(page.locator('#focus-orbiters-list .moon-chip')).toHaveText(['Moon', 'ISS', 'Tiangong', 'Hubble', 'GPS', 'GOES-16', 'JWST']);
     await page.locator('.moon-chip', { hasText: 'ISS' }).click();
-    await expect(page.locator('#focus-sub')).toHaveText('Satellite · orbits Earth');
+    await expect(page.locator('#focus-sub')).toHaveText('Space station · orbits Earth');
+    // JWST keeps on the far side of Earth from the Sun
+    await page.locator('.moon-chip', { hasText: 'JWST' }).click();
+    const side = await page.evaluate(() => {
+        const { universe } = window.celestial.app;
+        const [sun, earth, jwst] = ['Sun', 'Earth', 'JWST'].map(name => universe.get(name));
+        return (earth.x - sun.x) * (jwst.x - earth.x) + (earth.y - sun.y) * (jwst.y - earth.y) > 0;
+    });
+    expect(side).toBe(true);
+});
+
+test('small bodies and spacecraft open from their group, and following one opens it', async ({ app, page }) => {
+    const group = page.locator('.region', { hasText: 'Asteroid belt' }).locator('.band.is-minor');
+    await group.locator('summary').click();
+    await group.locator('.nav-item', { hasText: 'Vesta' }).click();
+    await app.settle();
+    await expect(page.locator('#focus-sub')).toHaveText('Asteroid · orbits the Sun');
+    await expect(page.locator('#focus-about')).toContainText('Dawn');
+    // Closed again, following one from the search opens it
+    await group.locator('summary').click();
+    await page.locator('#find').fill('Voyager 2');
+    await page.keyboard.press('Enter');
+    const outer = page.locator('.region', { hasText: 'Oort cloud' }).locator('.band.is-minor details');
+    await expect(outer).toHaveAttribute('open', '');
 });
 
 test('ways to stop following', async ({ app, page }) => {
@@ -373,11 +429,11 @@ test('the zoom panel jumps to scale levels around the followed body', async ({ a
 });
 
 test('the stars of a region are in bands by how far they are, nearest first', async ({ app, page }) => {
-    const stars = page.locator('.band .nav-item');
+    const stars = page.locator('.band:not(.is-minor) .nav-item');
     await expect(stars.first()).toHaveText('Proxima Centauri4.25 ly');
     // Only the nearest band is open
-    const bands = page.locator('.band details');
-    await expect(page.locator('.band-name')).toHaveText(['Within 10 ly', '10–20 ly', '20–50 ly', '50–100 ly',
+    const bands = page.locator('.band:not(.is-minor) details');
+    await expect(page.locator('.band:not(.is-minor) .band-name')).toHaveText(['Within 10 ly', '10–20 ly', '20–50 ly', '50–100 ly',
         '100–1,000 ly', '1,000–10,000 ly', '10,000–100,000 ly']);
     expect(await bands.evaluateAll(list => list.map(details => details.open))).toEqual([true, false, false, false, false, false, false]);
     const betelgeuse = page.locator('.band .nav-item', { hasText: 'Betelgeuse' });
@@ -557,11 +613,11 @@ test('selecting a body flies there smoothly', async ({ app, page }) => {
     expect(seconds).toBeGreaterThan(1 / DEFAULT_FLIGHT_SPEED);
     expect(seconds).toBeLessThan(3.5 / DEFAULT_FLIGHT_SPEED);
     expect(frames.length).toBeGreaterThan(5);
-    // It zooms out on the way, then Saturn comes to the center at the zoom for following it
+    // It zooms out on the way, then Saturn comes to the center, framed with its moons
     expect(Math.min(...frames.map(f => f.scale))).toBeLessThan(DEFAULT_SCALE);
     const last = frames.at(-1);
     expect(near(last.x, 0) && near(last.y, 0)).toBe(true);
-    expect(last.scale / await app.run(app => 40 / app.universe.get('Saturn').radius)).toBeCloseTo(1, 12);
+    expect(last.scale / await app.run(app => app.frameScale(app.universe.get('Saturn')))).toBeCloseTo(1, 1);
 });
 
 test('a flight can be skipped, and then lands quickly', async ({ app, page }) => {
@@ -822,7 +878,7 @@ test('the fastest time keeps every body in place', async ({ app, page }) => {
 });
 
 test('the focus card numbers update while time runs', async ({ app, page }) => {
-    await page.locator('.nav-item', { hasText: 'Halley' }).click();
+    await app.run(app => app.follow(app.universe.get('Halley'), { zoom: true }));
     await app.run(app => app.clock.setSpeed(6));   // 1 year per second
     const distance = page.locator('.stat', { hasText: 'Distance' }).locator('.stat-value');
     const first = await distance.textContent();

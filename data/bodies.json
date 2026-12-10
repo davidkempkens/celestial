@@ -204,7 +204,10 @@
     "type": "Dwarf",
     "longitude": 96.705,
     "motion": 0.5597324,
-    "periapsisLongitude": 123.193
+    "periapsisLongitude": 123.193,
+    "minor": true,
+    "kind": "Near-Earth asteroid",
+    "about": "A peanut-shaped asteroid 34 km long that crosses the orbit of Mars. NEAR Shoemaker orbited it for a year and set down on it in February 2001, the first spacecraft to land on an asteroid."
   },
   {
     "name": "Moon",
@@ -298,6 +301,20 @@
     "longitude": 88.844,
     "motion": 21.5711046,
     "periapsisLongitude": 9.915
+  },
+  {
+    "name": "Amalthea",
+    "center": "Jupiter",
+    "radius": 83500,
+    "periapsis": 180767522,
+    "apoapsis": 183226624,
+    "mass": 2.08e+18,
+    "color": "#A0523A",
+    "type": "Moon",
+    "longitude": 203.942,
+    "motion": 717.384533,
+    "periapsisLongitude": 206.64,
+    "about": "One of the reddest things in the Solar System, an odd-shaped moon 250 km long just outside Jupiter's main ring. Dust knocked off it makes one of the faint outer rings."
   },
   {
     "name": "Mimas",
@@ -482,6 +499,20 @@
     "periapsisLongitude": 120.491
   },
   {
+    "name": "Proteus",
+    "center": "Neptune",
+    "radius": 210000,
+    "periapsis": 117605883,
+    "apoapsis": 117742123,
+    "mass": 4.4e+19,
+    "color": "#5F5E5C",
+    "type": "Moon",
+    "longitude": 129.608,
+    "motion": 320.776238,
+    "periapsisLongitude": 77.395,
+    "about": "Neptune's second-largest moon, about 420 km across, about as big as a moon can be without its gravity pulling it round. It is so dark that it was found only in 1989, by Voyager 2."
+  },
+  {
     "name": "Charon",
     "center": "Pluto",
     "radius": 606000,
@@ -493,6 +524,34 @@
     "longitude": 339.37,
     "motion": -56.3625306,
     "periapsisLongitude": 54.925
+  },
+  {
+    "name": "Nix",
+    "center": "Pluto",
+    "radius": 19000,
+    "periapsis": 48694000,
+    "apoapsis": 48694000,
+    "mass": 4.5e+16,
+    "color": "#C9C9C9",
+    "type": "Moon",
+    "longitude": 110.962,
+    "motion": -14.48424,
+    "periapsisLongitude": 0,
+    "about": "A small moon of Pluto, about 50 km long, found in 2005. It tumbles without any rhythm, since Pluto and Charon circle each other in the middle of its orbit."
+  },
+  {
+    "name": "Hydra",
+    "center": "Pluto",
+    "radius": 19000,
+    "periapsis": 64738000,
+    "apoapsis": 64738000,
+    "mass": 4.8e+16,
+    "color": "#D6D6D6",
+    "type": "Moon",
+    "longitude": 118.13,
+    "motion": -9.42364,
+    "periapsisLongitude": 0,
+    "about": "Pluto's outermost moon, about 50 km long and covered in water ice. It spins once every ten hours."
   },
   {
     "name": "Dysnomia",
@@ -516,7 +575,10 @@
     "symbol": "☄",
     "longitude": 115.952,
     "motion": -0.0130593,
-    "periapsisLongitude": 306.061
+    "periapsisLongitude": 306.061,
+    "minor": true,
+    "kind": "Comet",
+    "about": "The best-known comet, back every 75 to 76 years, going around the Sun the other way than the planets. On its last visit, in 1986, Giotto flew past its nucleus; it returns in 2061. The Orionid and Eta Aquariid meteors are its dust."
   },
   {
     "name": "Elisabeth",
@@ -539,6 +601,409 @@
     "type": "Dwarf"
   },
   {
+    "name": "Vesta",
+    "center": "Sun",
+    "radius": 262700,
+    "periapsis": 321423881306,
+    "apoapsis": 385140521466,
+    "mass": 2.59e+20,
+    "color": "#8E8A80",
+    "type": "Dwarf",
+    "symbol": "⚶",
+    "longitude": 293.182,
+    "motion": 0.2715874,
+    "periapsisLongitude": 255.231,
+    "minor": true,
+    "kind": "Asteroid",
+    "about": "The brightest asteroid, at times just visible without a telescope, and the second most massive after Ceres. The Dawn spacecraft orbited it in 2011 and 2012 and found a crater 500 km across, Rheasilvia, with a mountain in the middle about 20 km high."
+  },
+  {
+    "name": "Pallas",
+    "center": "Sun",
+    "radius": 256000,
+    "periapsis": 318792083474,
+    "apoapsis": 509942785276,
+    "mass": 2.04e+20,
+    "color": "#7C7F86",
+    "type": "Dwarf",
+    "symbol": "⚴",
+    "longitude": 338.739,
+    "motion": 0.213803,
+    "periapsisLongitude": 118.451,
+    "minor": true,
+    "kind": "Asteroid",
+    "about": "The third-largest asteroid, found in 1802, the second ever. Its orbit is tilted 35° to those of the planets, so steeply that no spacecraft has been there yet."
+  },
+  {
+    "name": "Hygiea",
+    "center": "Sun",
+    "radius": 216500,
+    "periapsis": 420182073306,
+    "apoapsis": 521824669316,
+    "mass": 8.74e+19,
+    "color": "#5B5850",
+    "type": "Dwarf",
+    "longitude": 99.638,
+    "motion": 0.1764234,
+    "periapsisLongitude": 235.684,
+    "minor": true,
+    "kind": "Asteroid",
+    "about": "The fourth-largest asteroid, so nearly round that it may count as a dwarf planet. It is as dark as soot."
+  },
+  {
+    "name": "Psyche",
+    "center": "Sun",
+    "radius": 111000,
+    "periapsis": 378583159167,
+    "apoapsis": 496193608763,
+    "mass": 2.29e+19,
+    "color": "#9A9489",
+    "type": "Dwarf",
+    "longitude": 68.484,
+    "motion": 0.1971475,
+    "periapsisLongitude": 19.804,
+    "minor": true,
+    "kind": "Metal asteroid",
+    "about": "An asteroid that may be the bare iron and nickel core of a small planet broken up long ago. NASA's Psyche spacecraft, launched in 2023, is due to reach it in 2029."
+  },
+  {
+    "name": "Bennu",
+    "center": "Sun",
+    "radius": 245,
+    "periapsis": 134134227998,
+    "apoapsis": 202757186915,
+    "mass": 73300000000.0,
+    "color": "#55504A",
+    "type": "Dwarf",
+    "longitude": 9.666,
+    "motion": 0.8249018,
+    "periapsisLongitude": 68.379,
+    "minor": true,
+    "kind": "Near-Earth asteroid",
+    "about": "A loose pile of rubble 490 m across, held together by its own weak gravity. OSIRIS-REx brought 121 g of it to Earth in 2023, with amino acids and other building blocks of life in it."
+  },
+  {
+    "name": "Apophis",
+    "center": "Sun",
+    "radius": 170,
+    "periapsis": 111607963173,
+    "apoapsis": 164362445407,
+    "mass": 61000000000.0,
+    "color": "#7A746B",
+    "type": "Dwarf",
+    "longitude": 328.994,
+    "motion": 1.11261,
+    "periapsisLongitude": 330.572,
+    "minor": true,
+    "kind": "Near-Earth asteroid",
+    "about": "An asteroid about 340 m across that will pass Earth on 13 April 2029 only 32,000 km above the ground, closer than the weather satellites, bright enough to be seen without a telescope. It will not hit Earth for at least a hundred years."
+  },
+  {
+    "name": "67P",
+    "center": "Sun",
+    "radius": 2000,
+    "periapsis": 181253966893,
+    "apoapsis": 853592458084,
+    "mass": 10000000000000.0,
+    "color": "#6A6A6A",
+    "type": "Dwarf",
+    "symbol": "☄",
+    "longitude": 291.454,
+    "motion": 0.1532228,
+    "periapsisLongitude": 58.53,
+    "minor": true,
+    "aka": "Churyumov–Gerasimenko",
+    "kind": "Comet",
+    "about": "Comet 67P/Churyumov–Gerasimenko, a duck-shaped nucleus 4 km long that goes around the Sun every 6.4 years. ESA's Rosetta orbited it for two years, and its lander Philae was the first to land on a comet, in November 2014."
+  },
+  {
+    "name": "Encke",
+    "center": "Sun",
+    "radius": 2400,
+    "periapsis": 50690054346,
+    "apoapsis": 612928628872,
+    "mass": 92000000000000.0,
+    "color": "#50B4F2",
+    "type": "Dwarf",
+    "symbol": "☄",
+    "longitude": 40.385,
+    "motion": 0.2983728,
+    "periapsisLongitude": 161.298,
+    "minor": true,
+    "kind": "Comet",
+    "about": "The comet that comes back most often: every 3.3 years, from inside Mercury's orbit out past the asteroid belt. Its dust makes the Taurid meteors every autumn."
+  },
+  {
+    "name": "Hale–Bopp",
+    "center": "Sun",
+    "radius": 30000,
+    "periapsis": 137108401411,
+    "apoapsis": 53764644025103,
+    "mass": 1.3e+16,
+    "color": "#7FC8F5",
+    "type": "Dwarf",
+    "symbol": "☄",
+    "longitude": 119.78,
+    "motion": 0.0004076,
+    "periapsisLongitude": 115.499,
+    "minor": true,
+    "aka": "Hale-Bopp",
+    "kind": "Comet",
+    "about": "The great comet of 1997, seen without a telescope for a year and a half, longer than any other. Its nucleus is some 60 km across; it is on its way out, and back in about 2,400 years."
+  },
+  {
+    "name": "Orcus",
+    "center": "Sun",
+    "radius": 455000,
+    "periapsis": 4582258281707,
+    "apoapsis": 7189399458532,
+    "mass": 6.3e+20,
+    "color": "#8C8C96",
+    "type": "Dwarf",
+    "longitude": 170.393,
+    "motion": 0.0039937,
+    "periapsisLongitude": 342.083,
+    "minor": true,
+    "kind": "Dwarf planet candidate",
+    "about": "A world about 910 km across that goes around the Sun in step with Neptune, as Pluto does, twice for Neptune's three times, but always on the other side: an anti-Pluto. Its moon Vanth is unusually big."
+  },
+  {
+    "name": "Quaoar",
+    "center": "Sun",
+    "radius": 555000,
+    "periapsis": 6224468915328,
+    "apoapsis": 6685367530553,
+    "mass": 1.2e+21,
+    "color": "#A0705A",
+    "type": "Dwarf",
+    "longitude": 284.493,
+    "motion": 0.0034774,
+    "periapsisLongitude": 352.768,
+    "minor": true,
+    "kind": "Dwarf planet candidate",
+    "about": "A world about 1,100 km across in the Kuiper belt, with a moon, Weywot, and a ring much farther out than rings were thought able to last."
+  },
+  {
+    "name": "Arrokoth",
+    "center": "Sun",
+    "radius": 9000,
+    "periapsis": 6353049653443,
+    "apoapsis": 6829134960630,
+    "mass": 750000000000000.0,
+    "color": "#9C5A44",
+    "type": "Dwarf",
+    "longitude": 298.407,
+    "motion": 0.0033702,
+    "periapsisLongitude": 348.365,
+    "minor": true,
+    "kind": "Kuiper belt object",
+    "about": "Two lobes, 36 km long in all, that touched gently in the young Solar System and stuck together. New Horizons flew past it on 1 January 2019, 6.6 billion km from Earth, the farthest flyby ever."
+  },
+  {
+    "name": "Gonggong",
+    "center": "Sun",
+    "radius": 615000,
+    "periapsis": 4969134499969,
+    "apoapsis": 15043103470719,
+    "mass": 1.75e+21,
+    "color": "#B0544A",
+    "type": "Dwarf",
+    "longitude": 294.927,
+    "motion": 0.0018017,
+    "periapsisLongitude": 183.475,
+    "minor": true,
+    "kind": "Dwarf planet candidate",
+    "about": "One of the largest worlds beyond Neptune, about 1,230 km across and very red, with a moon, Xiangliu. It is named for a Chinese water god."
+  },
+  {
+    "name": "Sedna",
+    "center": "Sun",
+    "radius": 500000,
+    "periapsis": 11401582828726,
+    "apoapsis": 152707558487739,
+    "mass": 0,
+    "color": "#B5523B",
+    "type": "Dwarf",
+    "longitude": 94.117,
+    "motion": 7.67e-05,
+    "periapsisLongitude": 95.512,
+    "minor": true,
+    "kind": "Dwarf planet candidate",
+    "about": "One of the farthest bodies known in the Solar System, red and about 1,000 km across. It never comes nearer the Sun than 76 AU, goes out to about 1,000 AU, and takes some 11,000 years to go around; it will be nearest in 2076."
+  },
+  {
+    "name": "Parker Solar Probe",
+    "center": "Sun",
+    "radius": 1.5,
+    "periapsis": 6862261862,
+    "apoapsis": 109375255538,
+    "mass": 685,
+    "color": "#F2A516",
+    "type": "Satellite",
+    "longitude": 221.247,
+    "motion": 4.07022,
+    "periapsisLongitude": 145.11,
+    "minor": true,
+    "kind": "Space probe",
+    "about": "The fastest thing ever built: at its closest, 6.2 million km above the Sun's surface, it moves at 192 km/s, right through the Sun's outer atmosphere. It goes around the Sun every 88 days."
+  },
+  {
+    "name": "Voyager 1",
+    "center": "Sun",
+    "mass": 825.5,
+    "color": "white",
+    "type": "Probe",
+    "minor": true,
+    "distance": 169.26,
+    "longitude": 256.7,
+    "velocity": 16883,
+    "about": "Launched in 1977, it flew past Jupiter and Saturn and is now the farthest thing people have made, in interstellar space since 2012. It still sends data home; its signal takes almost a day to reach Earth.",
+    "radius": 3000000.0
+  },
+  {
+    "name": "Voyager 2",
+    "center": "Sun",
+    "mass": 721.9,
+    "color": "white",
+    "type": "Probe",
+    "minor": true,
+    "distance": 141.71,
+    "longitude": 290.7,
+    "velocity": 15042,
+    "about": "The only probe to have visited Uranus (1986) and Neptune (1989), after Jupiter and Saturn. It left the heliosphere in 2018 and still sends data home.",
+    "radius": 3000000.0
+  },
+  {
+    "name": "Pioneer 10",
+    "center": "Sun",
+    "mass": 258,
+    "color": "white",
+    "type": "Probe",
+    "minor": true,
+    "distance": 140.06,
+    "longitude": 80.2,
+    "velocity": 11833,
+    "about": "The first probe to cross the asteroid belt and fly past Jupiter, in 1973. Its last signal came in 2003. It carries a plaque for whoever may find it, as it drifts toward Aldebaran.",
+    "radius": 3000000.0
+  },
+  {
+    "name": "Pioneer 11",
+    "center": "Sun",
+    "mass": 259,
+    "color": "white",
+    "type": "Probe",
+    "minor": true,
+    "distance": 116.21,
+    "longitude": 284.6,
+    "velocity": 11062,
+    "about": "The first probe to fly past Saturn, in 1979, after Jupiter. Contact ended in 1995; it is heading for the constellation Aquila.",
+    "radius": 3000000.0
+  },
+  {
+    "name": "New Horizons",
+    "center": "Sun",
+    "mass": 478,
+    "color": "white",
+    "type": "Probe",
+    "minor": true,
+    "distance": 63.58,
+    "longitude": 288.4,
+    "velocity": 13563,
+    "about": "It flew past Pluto in July 2015 and Arrokoth in 2019, and now crosses the Kuiper belt. It left Earth faster than any probe before it.",
+    "radius": 3000000.0
+  },
+  {
+    "name": "C",
+    "center": "Sun",
+    "color": "white",
+    "type": "Photon",
+    "about": "Light leaving the Sun now, drawn as the sphere it has reached: it takes 8 minutes to Earth, 4 hours to Neptune and 4.2 years to the nearest star."
+  },
+  {
+    "name": "ISS",
+    "center": "Earth",
+    "radius": 100,
+    "periapsis": 6791137,
+    "apoapsis": 6800137,
+    "mass": 444615,
+    "color": "white",
+    "type": "Satellite",
+    "kind": "Space station",
+    "about": "The largest thing humans have built in space, about 109 m across, with people on board since November 2000. It goes around Earth every 92 minutes, about 420 km up."
+  },
+  {
+    "name": "Tiangong",
+    "center": "Earth",
+    "radius": 30,
+    "periapsis": 6758137,
+    "apoapsis": 6768137,
+    "mass": 100000,
+    "color": "#E8E8E8",
+    "type": "Satellite",
+    "kind": "Space station",
+    "about": "China's space station, complete since 2022, about 390 km up, with three astronauts on board most of the time."
+  },
+  {
+    "name": "Hubble",
+    "center": "Earth",
+    "radius": 7,
+    "periapsis": 6888137,
+    "apoapsis": 6898137,
+    "mass": 11110,
+    "color": "#D9D9D9",
+    "type": "Satellite",
+    "kind": "Space telescope",
+    "about": "In orbit since 1990, about 520 km up, above the blur of the air. Astronauts repaired and upgraded it five times; its deep fields showed thousands of galaxies in a tiny speck of sky."
+  },
+  {
+    "name": "GPS",
+    "center": "Earth",
+    "radius": 20,
+    "periapsis": 26478137,
+    "apoapsis": 26638137,
+    "mass": 2160,
+    "color": "#C8C8C8",
+    "type": "Satellite",
+    "kind": "Navigation satellite",
+    "about": "One of about 30 GPS satellites, 20,200 km up, each going around Earth twice a day. A receiver works out where it is by timing their signals, and has to allow for relativity: their clocks run 38 microseconds a day fast."
+  },
+  {
+    "name": "GOES-16",
+    "center": "Earth",
+    "radius": 50,
+    "periapsis": 42158337,
+    "apoapsis": 42171237,
+    "mass": 2857,
+    "color": "grey",
+    "type": "Satellite",
+    "kind": "Weather satellite",
+    "about": "A weather satellite in geostationary orbit, 35,786 km up, where an orbit takes a day, so it stays over the same spot of Earth. It watched the Americas as GOES-East until 2025."
+  },
+  {
+    "name": "JWST",
+    "center": "Earth",
+    "radius": 10,
+    "mass": 6161,
+    "color": "#F2C14E",
+    "type": "Satellite",
+    "lagrange": "L2",
+    "distance": 1500000000.0,
+    "kind": "Space telescope",
+    "about": "The James Webb Space Telescope, the largest in space, with a mirror 6.5 m across. It sees the infrared light of the first galaxies from 1.5 million km out, at the point L2, where it keeps in line with the Sun and Earth behind a sunshield the size of a tennis court."
+  },
+  {
+    "name": "MRO",
+    "center": "Mars",
+    "radius": 7,
+    "periapsis": 3651190,
+    "apoapsis": 3716190,
+    "mass": 1031,
+    "color": "#C8C8C8",
+    "type": "Satellite",
+    "kind": "Mars orbiter",
+    "about": "Mars Reconnaissance Orbiter, about 300 km up since 2006. Its camera, HiRISE, can see things on Mars as small as a table, and it relays what the rovers send to Earth."
+  },
+  {
     "name": "Alpha Centauri A",
     "center": "Center",
     "radius": 1.2234,
@@ -551,6 +1016,12 @@
     "color": "#ffe7b5",
     "type": "Star",
     "phi": 120.52,
+    "latitude": -42.5925,
+    "drift": [
+      -9.2245,
+      28.888,
+      11.121
+    ],
     "constellation": "Centaurus",
     "spectral": "G2V",
     "aka": "Rigil Kentaurus"
@@ -585,6 +1056,12 @@
     "color": "#ff8c4e",
     "type": "Star",
     "phi": 120.88,
+    "latitude": -44.7611,
+    "drift": [
+      -9.4515,
+      29.045,
+      11.282
+    ],
     "constellation": "Centaurus",
     "spectral": "M5Ve",
     "aka": "Alpha Centauri C"
@@ -602,6 +1079,12 @@
     "color": "#ff9353",
     "type": "Star",
     "phi": 90.619,
+    "latitude": 28.1315,
+    "drift": [
+      -5.8235,
+      139.85,
+      27.072
+    ],
     "constellation": "Ophiuchus",
     "spectral": "sdM4"
   },
@@ -617,6 +1100,12 @@
     "color": "#ff7b45",
     "type": "Star",
     "phi": 197.32,
+    "latitude": 0.231725,
+    "drift": [
+      -4.1123,
+      31.095,
+      -45.309
+    ],
     "constellation": "Leo",
     "spectral": "M6V"
   },
@@ -632,6 +1121,12 @@
     "color": "#ffa160",
     "type": "Star",
     "phi": 207.89,
+    "latitude": 27.3941,
+    "drift": [
+      35.099,
+      -39.72,
+      -87.5
+    ],
     "constellation": "Ursa Major",
     "spectral": "M2V"
   },
@@ -647,6 +1142,12 @@
     "color": "#d3e0ff",
     "type": "Star",
     "phi": 255.92,
+    "latitude": -39.6052,
+    "drift": [
+      9.3156,
+      -15.58,
+      -6.2573
+    ],
     "constellation": "Canis Major",
     "spectral": "A1V",
     "aka": "Sirius, the Dog Star"
@@ -679,6 +1180,12 @@
     "color": "#ff7642",
     "type": "Star",
     "phi": 344.3,
+    "latitude": -26.1804,
+    "drift": [
+      9.4605,
+      45.555,
+      -22.128
+    ],
     "constellation": "Cetus",
     "spectral": "M5.5Ve",
     "aka": "Luyten 726-8 A"
@@ -711,6 +1218,12 @@
     "color": "#ff9555",
     "type": "Star",
     "phi": 78.62,
+    "latitude": -0.887604,
+    "drift": [
+      6.1576,
+      13.635,
+      -3.2887
+    ],
     "constellation": "Sagittarius",
     "spectral": "M3.5Ve"
   },
@@ -726,6 +1239,12 @@
     "color": "#ff7e46",
     "type": "Star",
     "phi": 342.51,
+    "latitude": 41.4413,
+    "drift": [
+      -38.734,
+      -24.432,
+      -67.238
+    ],
     "constellation": "Andromeda",
     "spectral": "M6Ve"
   },
@@ -741,6 +1260,12 @@
     "color": "#ffd798",
     "type": "Star",
     "phi": 311.83,
+    "latitude": -27.7158,
+    "drift": [
+      21.914,
+      3.1238,
+      -4.0871
+    ],
     "constellation": "Eridanus",
     "spectral": "K2V",
     "aka": "Ran"
@@ -757,6 +1282,12 @@
     "color": "#ffa764",
     "type": "Star",
     "phi": 27.319,
+    "latitude": -27.5105,
+    "drift": [
+      43.937,
+      94.249,
+      -28.666
+    ],
     "constellation": "Piscis Austrinus",
     "spectral": "M2/M3V"
   },
@@ -772,6 +1303,12 @@
     "color": "#ff9253",
     "type": "Star",
     "phi": 183.13,
+    "latitude": -0.480289,
+    "drift": [
+      30.261,
+      -18.32,
+      -13.791
+    ],
     "constellation": "Virgo",
     "spectral": "M4.5V"
   },
@@ -787,6 +1324,12 @@
     "color": "#ff8449",
     "type": "Star",
     "phi": 24.541,
+    "latitude": -6.23694,
+    "drift": [
+      -32.068,
+      68.368,
+      25.526
+    ],
     "constellation": "Aquarius",
     "spectral": "M5Ve"
   },
@@ -832,6 +1375,12 @@
     "color": "#ffc785",
     "type": "Star",
     "phi": 23.046,
+    "latitude": 51.9001,
+    "drift": [
+      -14.195,
+      99.67,
+      -41.508
+    ],
     "constellation": "Cygnus",
     "spectral": "K5V"
   },
@@ -862,6 +1411,12 @@
     "color": "#fff3d7",
     "type": "Star",
     "phi": 244.21,
+    "latitude": -16.0196,
+    "drift": [
+      11.846,
+      -4.3836,
+      -17.201
+    ],
     "constellation": "Canis Minor",
     "spectral": "F5IV-V",
     "aka": "Procyon"
@@ -894,6 +1449,12 @@
     "color": "#ff9d5c",
     "type": "Star",
     "phi": 50.19,
+    "latitude": 81.5711,
+    "drift": [
+      -26.669,
+      25.778,
+      4.6557
+    ],
     "constellation": "Draco",
     "spectral": "M3V"
   },
@@ -924,6 +1485,12 @@
     "color": "#ffa865",
     "type": "Star",
     "phi": 335.33,
+    "latitude": 37.9301,
+    "drift": [
+      -0.10908,
+      50.201,
+      -7.2409
+    ],
     "constellation": "Andromeda",
     "spectral": "M1V"
   },
@@ -954,6 +1521,12 @@
     "color": "#ff8047",
     "type": "Star",
     "phi": 236.79,
+    "latitude": 7.55483,
+    "drift": [
+      15.293,
+      6.3867,
+      -15.163
+    ],
     "constellation": "Cancer",
     "spectral": "M6.5V"
   },
@@ -969,6 +1542,12 @@
     "color": "#ffcb89",
     "type": "Star",
     "phi": 50.378,
+    "latitude": -41.4068,
+    "drift": [
+      -18.026,
+      84.915,
+      -26.126
+    ],
     "constellation": "Indus",
     "spectral": "K5V"
   },
@@ -985,6 +1564,12 @@
     "color": "#ffdda2",
     "type": "Star",
     "phi": 342.18,
+    "latitude": -24.8159,
+    "drift": [
+      2.0349,
+      -22.011,
+      30.128
+    ],
     "constellation": "Cetus",
     "spectral": "G8V"
   },
@@ -1000,6 +1585,12 @@
     "color": "#ff874b",
     "type": "Star",
     "phi": 329.15,
+    "latitude": -60.7713,
+    "drift": [
+      -21.498,
+      -3.7756,
+      11.508
+    ],
     "constellation": "Horologium",
     "spectral": "M5.5V"
   },
@@ -1015,6 +1606,12 @@
     "color": "#ff9152",
     "type": "Star",
     "phi": 350.22,
+    "latitude": -22.7422,
+    "drift": [
+      21.985,
+      28.241,
+      -9.2971
+    ],
     "constellation": "Cetus",
     "spectral": "M5.5Ve"
   },
@@ -1030,6 +1627,12 @@
     "color": "#ff9a5a",
     "type": "Star",
     "phi": 247.26,
+    "latitude": -16.5048,
+    "drift": [
+      -18.512,
+      -8.5329,
+      -66.469
+    ],
     "constellation": "Canis Minor",
     "spectral": "M3.5V"
   },
@@ -1045,6 +1648,12 @@
     "color": "#ff8449",
     "type": "Star",
     "phi": 314.18,
+    "latitude": 0.321188,
+    "drift": [
+      19.604,
+      76.986,
+      -83.837
+    ],
     "constellation": "Aries",
     "spectral": "M7.0V"
   },
@@ -1061,6 +1670,12 @@
     "color": "#ffa160",
     "type": "Star",
     "phi": 292.76,
+    "latitude": -67.505,
+    "drift": [
+      -98.123,
+      12.051,
+      -276.84
+    ],
     "constellation": "Pictor",
     "spectral": "sdM1"
   },
@@ -1076,6 +1691,12 @@
     "color": "#ffac68",
     "type": "Star",
     "phi": 50.463,
+    "latitude": -21.9528,
+    "drift": [
+      -33.611,
+      -61.432,
+      -10.974
+    ],
     "constellation": "Microscopium",
     "spectral": "M1/M2V",
     "aka": "AX Microscopii"
@@ -1092,6 +1713,12 @@
     "color": "#ff9253",
     "type": "Star",
     "phi": 343.62,
+    "latitude": 59.153,
+    "drift": [
+      -15.878,
+      -23.391,
+      -25.749
+    ],
     "constellation": "Cepheus",
     "spectral": "M2V"
   },
@@ -1122,6 +1749,12 @@
     "color": "#ff9354",
     "type": "Star",
     "phi": 261.83,
+    "latitude": -26.0451,
+    "drift": [
+      -15.437,
+      7.9598,
+      -17.421
+    ],
     "constellation": "Monoceros",
     "spectral": "M4.5Ve"
   },
@@ -1152,6 +1785,12 @@
     "color": "#ff9959",
     "type": "Star",
     "phi": 112.14,
+    "latitude": 9.06959,
+    "drift": [
+      5.0948,
+      7.6675,
+      -25.95
+    ],
     "constellation": "Ophiuchus",
     "spectral": "M3V"
   },
@@ -1168,6 +1807,12 @@
     "color": "#ffeec9",
     "type": "Star",
     "phi": 346.6,
+    "latitude": 0.106316,
+    "drift": [
+      52.247,
+      14.187,
+      -60.773
+    ],
     "constellation": "Pisces",
     "spectral": "DZ8"
   },
@@ -1183,6 +1828,12 @@
     "color": "#ffa462",
     "type": "Star",
     "phi": 15.756,
+    "latitude": -34.3435,
+    "drift": [
+      -13.741,
+      85.441,
+      -93.904
+    ],
     "constellation": "Sculptor",
     "spectral": "M2V"
   },
@@ -1198,6 +1849,12 @@
     "color": "#ff8449",
     "type": "Star",
     "phi": 175.97,
+    "latitude": 11.5786,
+    "drift": [
+      -4.6509,
+      35.896,
+      -10.344
+    ],
     "constellation": "Virgo",
     "spectral": "M5.5Ve"
   },
@@ -1228,6 +1885,12 @@
     "color": "#ff8a4c",
     "type": "Star",
     "phi": 327.49,
+    "latitude": 0.75364,
+    "drift": [
+      -30.632,
+      -8.5519,
+      -43.716
+    ],
     "constellation": "Aries",
     "spectral": "M4.5V"
   },
@@ -1243,6 +1906,12 @@
     "color": "#ff9c5b",
     "type": "Star",
     "phi": 220.91,
+    "latitude": 87.1269,
+    "drift": [
+      -8.6087,
+      -27.357,
+      -22.657
+    ],
     "constellation": "Draco",
     "spectral": "M3.5V"
   },
@@ -1258,6 +1927,12 @@
     "color": "#ff7b45",
     "type": "Star",
     "phi": 192.04,
+    "latitude": -17.4899,
+    "drift": [
+      8.6773,
+      -27.23,
+      -21.672
+    ],
     "constellation": "Sextans",
     "spectral": "M6.5V"
   },
@@ -1273,6 +1948,12 @@
     "color": "#ffa361",
     "type": "Star",
     "phi": 95.835,
+    "latitude": -23.6145,
+    "drift": [
+      15.099,
+      15.19,
+      -12.613
+    ],
     "constellation": "Ara",
     "spectral": "M2.5V"
   },
@@ -1288,6 +1969,12 @@
     "color": "#ff854a",
     "type": "Star",
     "phi": 41.16,
+    "latitude": 63.1074,
+    "drift": [
+      12.815,
+      -6.7081,
+      -7.1323
+    ],
     "constellation": "Cygnus",
     "spectral": "M5.5Ve"
   },
@@ -1318,6 +2005,12 @@
     "color": "#ff9e5d",
     "type": "Star",
     "phi": 20.831,
+    "latitude": -6.62665,
+    "drift": [
+      1.1809,
+      14.427,
+      -21.661
+    ],
     "constellation": "Aquarius",
     "spectral": "M4V"
   },
@@ -1333,6 +2026,12 @@
     "color": "#ff8148",
     "type": "Star",
     "phi": 155.73,
+    "latitude": -59.9876,
+    "drift": [
+      -26.144,
+      21.799,
+      8.5906
+    ],
     "constellation": "Carina",
     "spectral": "M5.5V"
   },
@@ -1348,6 +2047,12 @@
     "color": "#ff8b4d",
     "type": "Star",
     "phi": 1.4734,
+    "latitude": -7.58268,
+    "drift": [
+      -46.702,
+      -33.232,
+      -26.001
+    ],
     "constellation": "Cetus",
     "spectral": "M5.5V"
   },
@@ -1363,6 +2068,12 @@
     "color": "#ffa462",
     "type": "Star",
     "phi": 211.43,
+    "latitude": 34.327,
+    "drift": [
+      -9.7038,
+      123.97,
+      15.198
+    ],
     "constellation": "Ursa Major",
     "spectral": "M2V"
   },
@@ -1394,6 +2105,12 @@
     "color": "#ffb974",
     "type": "Star",
     "phi": 224.81,
+    "latitude": 35.3918,
+    "drift": [
+      21.154,
+      11.757,
+      -34.393
+    ],
     "constellation": "Ursa Major",
     "spectral": "K8V"
   },
@@ -1409,6 +2126,12 @@
     "color": "#ff9c5b",
     "type": "Star",
     "phi": 210.48,
+    "latitude": 8.81064,
+    "drift": [
+      -5.891,
+      15.589,
+      -3.4626
+    ],
     "constellation": "Leo",
     "spectral": "M4.5Ve"
   },
@@ -1424,6 +2147,12 @@
     "color": "#ffa361",
     "type": "Star",
     "phi": 51.381,
+    "latitude": -32.4749,
+    "drift": [
+      -10.16,
+      -0.5744,
+      -16.894
+    ],
     "constellation": "Grus",
     "spectral": "M1V"
   },
@@ -1439,6 +2168,12 @@
     "color": "#ffd798",
     "type": "Star",
     "phi": 299.82,
+    "latitude": -28.4224,
+    "drift": [
+      24.071,
+      -94.729,
+      -40.037
+    ],
     "constellation": "Eridanus",
     "spectral": "K1V",
     "aka": "Keid"
@@ -1486,6 +2221,12 @@
     "color": "#ff9354",
     "type": "Star",
     "phi": 94.39,
+    "latitude": -20.9673,
+    "drift": [
+      -10.927,
+      65.271,
+      0.030399
+    ],
     "constellation": "Scorpius",
     "spectral": "M3.5V"
   },
@@ -1501,6 +2242,12 @@
     "color": "#ffdca1",
     "type": "Star",
     "phi": 88.485,
+    "latitude": 25.9322,
+    "drift": [
+      2.8608,
+      -3.8784,
+      -23.907
+    ],
     "constellation": "Ophiuchus",
     "spectral": "K0V"
   },
@@ -1531,6 +2278,12 @@
     "color": "#ff9b5b",
     "type": "Star",
     "phi": 353.95,
+    "latitude": 46.9261,
+    "drift": [
+      1.6629,
+      -20.072,
+      -0.25182
+    ],
     "constellation": "Lacerta",
     "spectral": "M4.5Ve"
   },
@@ -1546,6 +2299,12 @@
     "color": "#f3f3ff",
     "type": "Star",
     "phi": 58.224,
+    "latitude": 29.3034,
+    "drift": [
+      -1.0997,
+      29.774,
+      -7.1982
+    ],
     "constellation": "Aquila",
     "spectral": "A7IV-V"
   },
@@ -1561,6 +2320,12 @@
     "color": "#ff8248",
     "type": "Star",
     "phi": 228.62,
+    "latitude": 2.49434,
+    "drift": [
+      37.595,
+      -11.753,
+      -8.3224
+    ],
     "constellation": "Cancer",
     "spectral": "M5.5V"
   },
@@ -1591,6 +2356,12 @@
     "color": "#ff9757",
     "type": "Star",
     "phi": 243.9,
+    "latitude": 63.569,
+    "drift": [
+      32.692,
+      -61.459,
+      -90.713
+    ],
     "constellation": "Camelopardalis",
     "spectral": "M3.5V"
   },
@@ -1606,6 +2377,12 @@
     "color": "#ffa462",
     "type": "Star",
     "phi": 161.33,
+    "latitude": 24.0104,
+    "drift": [
+      -2.2631,
+      -60.243,
+      -8.546
+    ],
     "constellation": "Boötes",
     "spectral": "M3V"
   },
@@ -1621,6 +2398,12 @@
     "color": "#ff9354",
     "type": "Star",
     "phi": 284.04,
+    "latitude": 36.6156,
+    "drift": [
+      -10.9,
+      53.285,
+      -37.502
+    ],
     "constellation": "Camelopardalis",
     "spectral": "M4V"
   },
@@ -1652,6 +2435,12 @@
     "color": "#ffac68",
     "type": "Star",
     "phi": 277.99,
+    "latitude": -26.9187,
+    "drift": [
+      -19.865,
+      -15.907,
+      -55.239
+    ],
     "constellation": "Orion",
     "spectral": "M1V"
   },
@@ -1667,6 +2456,12 @@
     "color": "#ff9c5c",
     "type": "Star",
     "phi": 258.38,
+    "latitude": 10.3824,
+    "drift": [
+      13.447,
+      28.026,
+      -7.9825
+    ],
     "constellation": "Gemini",
     "spectral": "M3V"
   },
@@ -1682,6 +2477,12 @@
     "color": "#ffa865",
     "type": "Star",
     "phi": 266.51,
+    "latitude": -45.2719,
+    "drift": [
+      3.8523,
+      -10.051,
+      -17.489
+    ],
     "constellation": "Lepus",
     "spectral": "M1/M2V"
   },
@@ -1697,6 +2498,12 @@
     "color": "#ffdca1",
     "type": "Star",
     "phi": 329.71,
+    "latitude": 80.9179,
+    "drift": [
+      36.355,
+      -36.041,
+      26.446
+    ],
     "constellation": "Draco",
     "spectral": "K0V",
     "aka": "Alsafi"
@@ -1713,6 +2520,12 @@
     "color": "#ffb06b",
     "type": "Star",
     "phi": 236.39,
+    "latitude": 34.7668,
+    "drift": [
+      12.507,
+      42.271,
+      -16.719
+    ],
     "constellation": "Ursa Major",
     "spectral": "M0V"
   },
@@ -1728,6 +2541,12 @@
     "color": "#ff9354",
     "type": "Star",
     "phi": 274.44,
+    "latitude": -10.8813,
+    "drift": [
+      -46.287,
+      99.066,
+      -64.215
+    ],
     "constellation": "Orion",
     "spectral": "M4V"
   },
@@ -1743,6 +2562,12 @@
     "color": "#ff9858",
     "type": "Star",
     "phi": 92.182,
+    "latitude": -33.9051,
+    "drift": [
+      -25.399,
+      117.81,
+      32.442
+    ],
     "constellation": "Pavo",
     "spectral": "M3.5V"
   },
@@ -1758,6 +2583,12 @@
     "color": "#ffc987",
     "type": "Star",
     "phi": 131.87,
+    "latitude": -4.36206,
+    "drift": [
+      13.383,
+      -47.088,
+      -40.028
+    ],
     "constellation": "Libra",
     "spectral": "K4V"
   },
@@ -1788,6 +2619,12 @@
     "color": "#ff9e5d",
     "type": "Star",
     "phi": 68.363,
+    "latitude": 27.1752,
+    "drift": [
+      -2.3159,
+      -52.639,
+      -14.164
+    ],
     "constellation": "Aquila",
     "spectral": "M3.5V",
     "aka": "Gliese 752 A"
@@ -1820,6 +2657,12 @@
     "color": "#ff9051",
     "type": "Star",
     "phi": 228.15,
+    "latitude": -40.2938,
+    "drift": [
+      3.209,
+      -13.153,
+      -14.081
+    ],
     "constellation": "Puppis",
     "spectral": "M4V"
   },
@@ -1835,6 +2678,12 @@
     "color": "#ffa160",
     "type": "Star",
     "phi": 119.04,
+    "latitude": -21.4891,
+    "drift": [
+      -21.911,
+      11.019,
+      -39.491
+    ],
     "constellation": "Lupus",
     "spectral": "M2.5V"
   },
@@ -1850,6 +2699,12 @@
     "color": "#ffd799",
     "type": "Star",
     "phi": 99.987,
+    "latitude": -3.54968,
+    "drift": [
+      -10.517,
+      3.0371,
+      -33.352
+    ],
     "constellation": "Ophiuchus",
     "spectral": "K2V",
     "aka": "Guniibuu"
@@ -1896,6 +2751,12 @@
     "color": "#ffeabe",
     "type": "Star",
     "phi": 319.75,
+    "latitude": 47.0085,
+    "drift": [
+      10.778,
+      30.258,
+      -14.683
+    ],
     "constellation": "Cassiopeia",
     "spectral": "G0V",
     "aka": "Achird"
@@ -1927,6 +2788,12 @@
     "color": "#ff9354",
     "type": "Star",
     "phi": 242.53,
+    "latitude": -17.4259,
+    "drift": [
+      -3.4158,
+      22.223,
+      -21.654
+    ],
     "constellation": "Canis Minor",
     "spectral": "M4.5Ve"
   },
@@ -1942,6 +2809,12 @@
     "color": "#ffa260",
     "type": "Star",
     "phi": 112.92,
+    "latitude": 68.1553,
+    "drift": [
+      6.6938,
+      -32.979,
+      -43.452
+    ],
     "constellation": "Hercules",
     "spectral": "M3V"
   },
@@ -1957,6 +2830,12 @@
     "color": "#ffa563",
     "type": "Star",
     "phi": 1.5198,
+    "latitude": 3.27596,
+    "drift": [
+      -68.708,
+      16.627,
+      -40.042
+    ],
     "constellation": "Pisces",
     "spectral": "M2V"
   },
@@ -1972,6 +2851,12 @@
     "color": "#ffd595",
     "type": "Star",
     "phi": 62.959,
+    "latitude": -15.6903,
+    "drift": [
+      -60.19,
+      123.74,
+      -9.7993
+    ],
     "constellation": "Sagittarius",
     "spectral": "K2V"
   },
@@ -1988,6 +2873,12 @@
     "color": "#ffdea4",
     "type": "Star",
     "phi": 332.78,
+    "latitude": -58.1108,
+    "drift": [
+      -16.783,
+      88.33,
+      -86.259
+    ],
     "constellation": "Eridanus",
     "spectral": "G8V"
   },
@@ -2003,6 +2894,12 @@
     "color": "#ff9555",
     "type": "Star",
     "phi": 139.82,
+    "latitude": 2.47709,
+    "drift": [
+      -16.469,
+      6.4658,
+      13.845
+    ],
     "constellation": "Libra",
     "spectral": "M4V"
   },
@@ -2019,6 +2916,12 @@
     "color": "#ffe2ad",
     "type": "Star",
     "phi": 72.389,
+    "latitude": -44.6989,
+    "drift": [
+      9.0482,
+      49.815,
+      -14.365
+    ],
     "constellation": "Pavo",
     "spectral": "G5IV-V"
   },
@@ -2034,6 +2937,12 @@
     "color": "#ff9e5d",
     "type": "Star",
     "phi": 130.48,
+    "latitude": 10.2565,
+    "drift": [
+      -21.632,
+      27.726,
+      -13.847
+    ],
     "constellation": "Libra",
     "spectral": "M3V"
   },
@@ -2049,6 +2958,12 @@
     "color": "#ff9959",
     "type": "Star",
     "phi": 98.57,
+    "latitude": -11.8619,
+    "drift": [
+      39.921,
+      -6.0005,
+      -2.9904
+    ],
     "constellation": "Scorpius",
     "spectral": "M1.5V"
   },
@@ -2064,6 +2979,12 @@
     "color": "#ff9c5b",
     "type": "Star",
     "phi": 195.23,
+    "latitude": 22.6276,
+    "drift": [
+      -28.771,
+      -47.862,
+      -11.231
+    ],
     "constellation": "Leo",
     "spectral": "M2.5V"
   },
@@ -2079,6 +3000,12 @@
     "color": "#ff6f3f",
     "type": "Star",
     "phi": 14.266,
+    "latitude": 0.633215,
+    "drift": [
+      -42.027,
+      51.707,
+      -48.005
+    ],
     "constellation": "Aquarius",
     "spectral": "M8V"
   },
@@ -2095,6 +3022,12 @@
     "color": "#ffd99d",
     "type": "Star",
     "phi": 232.27,
+    "latitude": 10.3671,
+    "drift": [
+      0.22343,
+      38.886,
+      -16.21
+    ],
     "constellation": "Cancer",
     "spectral": "G8V",
     "aka": "Copernicus"
@@ -2111,6 +3044,12 @@
     "color": "#ffeec9",
     "type": "Star",
     "phi": 321.45,
+    "latitude": 28.9803,
+    "drift": [
+      -0.41173,
+      -26.091,
+      -29.297
+    ],
     "constellation": "Andromeda",
     "spectral": "F8V",
     "aka": "Titawin"
@@ -2127,6 +3066,12 @@
     "color": "#ffe7b6",
     "type": "Star",
     "phi": 116.49,
+    "latitude": 12.7021,
+    "drift": [
+      10.526,
+      -25.511,
+      -25.891
+    ],
     "constellation": "Scorpius",
     "spectral": "G1V"
   },
@@ -2142,6 +3087,12 @@
     "color": "#ff8b4d",
     "type": "Star",
     "phi": 102.62,
+    "latitude": 27.9153,
+    "drift": [
+      36.02,
+      -29.967,
+      -40.345
+    ],
     "constellation": "Ophiuchus",
     "spectral": "M4.5V"
   },
@@ -2157,6 +3108,12 @@
     "color": "#ff8e50",
     "type": "Star",
     "phi": 355.9,
+    "latitude": -18.4517,
+    "drift": [
+      -14.972,
+      2.1301,
+      -44.302
+    ],
     "constellation": "Cetus",
     "spectral": "M4.5V"
   },
@@ -2172,6 +3129,12 @@
     "color": "#ffe6b4",
     "type": "Star",
     "phi": 5.7159,
+    "latitude": 25.1865,
+    "drift": [
+      -27.752,
+      18.617,
+      -16.527
+    ],
     "constellation": "Pegasus",
     "spectral": "G5V",
     "aka": "Helvetios"
@@ -2188,6 +3151,12 @@
     "color": "#fff1d1",
     "type": "Star",
     "phi": 162.07,
+    "latitude": 26.5139,
+    "drift": [
+      -1.2799,
+      35.612,
+      -16.528
+    ],
     "constellation": "Boötes",
     "spectral": "F7V"
   },
@@ -2203,6 +3172,12 @@
     "color": "#ebefff",
     "type": "Star",
     "phi": 277.46,
+    "latitude": -74.4235,
+    "drift": [
+      0.59489,
+      12.617,
+      -17.254
+    ],
     "constellation": "Pictor",
     "spectral": "A3V"
   },
@@ -2218,6 +3193,12 @@
     "color": "#ffd697",
     "type": "Star",
     "phi": 51.259,
+    "latitude": 42.1763,
+    "drift": [
+      3.2954,
+      -14.605,
+      -18.276
+    ],
     "constellation": "Vulpecula",
     "spectral": "K1V"
   },
@@ -2263,6 +3244,12 @@
     "color": "#f5f4fc",
     "type": "Star",
     "phi": 3.2125,
+    "latitude": 24.5248,
+    "drift": [
+      -2.7637,
+      14.925,
+      -21.029
+    ],
     "constellation": "Pegasus",
     "spectral": "A5V"
   },
@@ -2278,6 +3265,12 @@
     "color": "#ffecc2",
     "type": "Star",
     "phi": 19.646,
+    "latitude": 28.7242,
+    "drift": [
+      -10.547,
+      8.4328,
+      -14.364
+    ],
     "constellation": "Pegasus",
     "spectral": "G0V"
   },
@@ -2294,6 +3287,12 @@
     "color": "#ffe6b4",
     "type": "Star",
     "phi": 123.96,
+    "latitude": 8.56095,
+    "drift": [
+      -164.65,
+      286.62,
+      -183.25
+    ],
     "constellation": "Libra",
     "spectral": "G0IV",
     "aka": "HD 140283"
@@ -2340,6 +3339,12 @@
     "color": "#d1dfff",
     "type": "Star",
     "phi": 32.521,
+    "latitude": 56.0769,
+    "drift": [
+      4.9751,
+      25.921,
+      6.5512
+    ],
     "constellation": "Cygnus",
     "spectral": "B9.5V"
   },
@@ -2402,6 +3407,12 @@
     "color": "#ffbf7b",
     "type": "Star",
     "phi": 155.77,
+    "latitude": 30.7363,
+    "drift": [
+      -57.706,
+      -11.835,
+      -106.45
+    ],
     "constellation": "Boötes",
     "spectral": "K2IIIp"
   },
@@ -2417,6 +3428,12 @@
     "color": "#d6e2ff",
     "type": "Star",
     "phi": 74.684,
+    "latitude": 61.7329,
+    "drift": [
+      4.6558,
+      15.782,
+      -6.2147
+    ],
     "constellation": "Lyra",
     "spectral": "A0V"
   },
@@ -2432,6 +3449,12 @@
     "color": "#e2eaff",
     "type": "Star",
     "phi": 26.14,
+    "latitude": -21.1355,
+    "drift": [
+      5.4832,
+      6.7769,
+      -11.908
+    ],
     "constellation": "Piscis Austrinus",
     "spectral": "A3V"
   },
@@ -2447,6 +3470,12 @@
     "color": "#ffc987",
     "type": "Star",
     "phi": 246.78,
+    "latitude": 6.68423,
+    "drift": [
+      25.653,
+      15.866,
+      -7.2057
+    ],
     "constellation": "Gemini",
     "spectral": "K0III"
   },
@@ -2462,6 +3491,12 @@
     "color": "#e4eaff",
     "type": "Star",
     "phi": 188.38,
+    "latitude": 12.2669,
+    "drift": [
+      -0.05616,
+      21.614,
+      -15.688
+    ],
     "constellation": "Leo",
     "spectral": "A3V"
   },
@@ -2477,6 +3512,12 @@
     "color": "#ffd494",
     "type": "Star",
     "phi": 278.14,
+    "latitude": 22.8643,
+    "drift": [
+      1.8709,
+      30.965,
+      -16.185
+    ],
     "constellation": "Auriga",
     "spectral": "G8III",
     "aka": "Capella"
@@ -2508,6 +3549,12 @@
     "color": "#f0f2ff",
     "type": "Star",
     "phi": 347.22,
+    "latitude": 68.9139,
+    "drift": [
+      0.55285,
+      8.992,
+      -13.3
+    ],
     "constellation": "Cepheus",
     "spectral": "A7IV-V"
   },
@@ -2523,6 +3570,12 @@
     "color": "#edf0ff",
     "type": "Star",
     "phi": 97.551,
+    "latitude": 35.8352,
+    "drift": [
+      6.0136,
+      -20.129,
+      -5.0153
+    ],
     "constellation": "Ophiuchus",
     "spectral": "A5III"
   },
@@ -2538,6 +3591,12 @@
     "color": "#d0dfff",
     "type": "Star",
     "phi": 249.76,
+    "latitude": 10.0958,
+    "drift": [
+      9.6386,
+      12.338,
+      -12.059
+    ],
     "constellation": "Gemini",
     "spectral": "A2Vm",
     "aka": "Castor"
@@ -2585,6 +3644,12 @@
     "color": "#fdf3df",
     "type": "Star",
     "phi": 324.88,
+    "latitude": 51.2154,
+    "drift": [
+      16.429,
+      39.745,
+      -14.675
+    ],
     "constellation": "Cassiopeia",
     "spectral": "F2III-IV"
   },
@@ -2600,6 +3665,12 @@
     "color": "#ffd494",
     "type": "Star",
     "phi": 137.69,
+    "latitude": -22.0799,
+    "drift": [
+      -1.8586,
+      32.423,
+      -53.871
+    ],
     "constellation": "Centaurus",
     "spectral": "K0IIIb"
   },
@@ -2615,6 +3686,12 @@
     "color": "#ffc583",
     "type": "Star",
     "phi": 322.34,
+    "latitude": 9.96508,
+    "drift": [
+      -16.12,
+      3.1547,
+      -21.555
+    ],
     "constellation": "Aries",
     "spectral": "K2III"
   },
@@ -2631,6 +3708,12 @@
     "color": "#ffb06b",
     "type": "Star",
     "phi": 290.21,
+    "latitude": -5.46733,
+    "drift": [
+      15.013,
+      50.392,
+      -23.748
+    ],
     "constellation": "Taurus",
     "spectral": "K5III"
   },
@@ -2646,6 +3729,12 @@
     "color": "#c1d5ff",
     "type": "Star",
     "phi": 303.83,
+    "latitude": 22.4285,
+    "drift": [
+      1.9139,
+      3.2931,
+      1.2749
+    ],
     "constellation": "Perseus",
     "spectral": "B8V"
   },
@@ -2661,6 +3750,12 @@
     "color": "#d5e2ff",
     "type": "Star",
     "phi": 137.7,
+    "latitude": 44.3235,
+    "drift": [
+      6.917,
+      -14.799,
+      -2.0961
+    ],
     "constellation": "Corona Borealis",
     "spectral": "A0V"
   },
@@ -2676,6 +3771,12 @@
     "color": "#c1d5ff",
     "type": "Star",
     "phi": 210.17,
+    "latitude": 0.464826,
+    "drift": [
+      8.3705,
+      26.491,
+      -9.526
+    ],
     "constellation": "Leo",
     "spectral": "B7V"
   },
@@ -2691,6 +3792,12 @@
     "color": "#d8e4ff",
     "type": "Star",
     "phi": 220.57,
+    "latitude": 45.1329,
+    "drift": [
+      7.2067,
+      -13.795,
+      -2.5524
+    ],
     "constellation": "Ursa Major",
     "spectral": "A1V"
   },
@@ -2706,6 +3813,12 @@
     "color": "#d7e3ff",
     "type": "Star",
     "phi": 208.94,
+    "latitude": 51.6566,
+    "drift": [
+      8.8551,
+      -14.869,
+      -5.2652
+    ],
     "constellation": "Ursa Major",
     "spectral": "A3V"
   },
@@ -2721,6 +3834,12 @@
     "color": "#d9e4ff",
     "type": "Star",
     "phi": 270.09,
+    "latitude": 21.5081,
+    "drift": [
+      6.6212,
+      -18.024,
+      -7.2038
+    ],
     "constellation": "Auriga",
     "spectral": "A2V"
   },
@@ -2736,6 +3855,12 @@
     "color": "#e8edff",
     "type": "Star",
     "phi": 194.13,
+    "latitude": 56.5506,
+    "drift": [
+      8.4151,
+      -14.421,
+      -2.9506
+    ],
     "constellation": "Ursa Major",
     "spectral": "A5V"
   },
@@ -2751,6 +3876,12 @@
     "color": "#dce6ff",
     "type": "Star",
     "phi": 201.07,
+    "latitude": 54.3187,
+    "drift": [
+      7.1622,
+      -14.286,
+      -2.5932
+    ],
     "constellation": "Ursa Major",
     "spectral": "A0p"
   },
@@ -2766,6 +3897,12 @@
     "color": "#dce6ff",
     "type": "Star",
     "phi": 194.3,
+    "latitude": 56.3789,
+    "drift": [
+      6.2084,
+      -14.598,
+      -0.3272
+    ],
     "constellation": "Ursa Major",
     "spectral": "A2V"
   },
@@ -2781,6 +3918,12 @@
     "color": "#d9e4ff",
     "type": "Star",
     "phi": 209.52,
+    "latitude": 47.1415,
+    "drift": [
+      8.4307,
+      -16.018,
+      -3.6032
+    ],
     "constellation": "Ursa Major",
     "spectral": "A0V"
   },
@@ -2796,6 +3939,12 @@
     "color": "#ffa562",
     "type": "Star",
     "phi": 143.26,
+    "latitude": -47.8312,
+    "drift": [
+      17.511,
+      -15.5,
+      -32.645
+    ],
     "constellation": "Crux",
     "spectral": "M3.5III"
   },
@@ -2811,6 +3960,12 @@
     "color": "#ffcf8e",
     "type": "Star",
     "phi": 357.42,
+    "latitude": -20.7835,
+    "drift": [
+      7.6504,
+      31.893,
+      -13.557
+    ],
     "constellation": "Cetus",
     "spectral": "K0III"
   },
@@ -2826,6 +3981,12 @@
     "color": "#bcd2ff",
     "type": "Star",
     "phi": 345.69,
+    "latitude": 25.6804,
+    "drift": [
+      -0.017273,
+      7.2551,
+      -31.385
+    ],
     "constellation": "Andromeda",
     "spectral": "B9p"
   },
@@ -2841,6 +4002,12 @@
     "color": "#e5ebff",
     "type": "Star",
     "phi": 312.07,
+    "latitude": 46.4037,
+    "drift": [
+      -6.6951,
+      40.923,
+      -14.988
+    ],
     "constellation": "Cassiopeia",
     "spectral": "A5Vv"
   },
@@ -2856,6 +4023,12 @@
     "color": "#bcd1ff",
     "type": "Star",
     "phi": 44.093,
+    "latitude": -32.9132,
+    "drift": [
+      1.3294,
+      9.7429,
+      -29.059
+    ],
     "constellation": "Grus",
     "spectral": "B7IV"
   },
@@ -2871,6 +4044,12 @@
     "color": "#b6ceff",
     "type": "Star",
     "phi": 183.07,
+    "latitude": 54.388,
+    "drift": [
+      -3.4812,
+      13.303,
+      -16.53
+    ],
     "constellation": "Ursa Major",
     "spectral": "B3V"
   },
@@ -2886,6 +4065,12 @@
     "color": "#dae4ff",
     "type": "Star",
     "phi": 260.9,
+    "latitude": -6.74251,
+    "drift": [
+      1.8714,
+      -14.035,
+      -9.0005
+    ],
     "constellation": "Gemini",
     "spectral": "A0IV"
   },
@@ -2901,6 +4086,12 @@
     "color": "#ffd798",
     "type": "Star",
     "phi": 170.06,
+    "latitude": 16.2049,
+    "drift": [
+      2.0421,
+      42.586,
+      -17.949
+    ],
     "constellation": "Virgo",
     "spectral": "G8III"
   },
@@ -2916,6 +4107,12 @@
     "color": "#dce6ff",
     "type": "Star",
     "phi": 148.03,
+    "latitude": -72.2358,
+    "drift": [
+      5.992,
+      31.252,
+      -1.6795
+    ],
     "constellation": "Carina",
     "spectral": "A2IV"
   },
@@ -2931,6 +4128,12 @@
     "color": "#c6d8ff",
     "type": "Star",
     "phi": 185.43,
+    "latitude": 40.1211,
+    "drift": [
+      -1.6315,
+      38.649,
+      -10.925
+    ],
     "constellation": "Canes Venatici",
     "spectral": "A0p"
   },
@@ -2946,6 +4149,12 @@
     "color": "#ffcb8a",
     "type": "Star",
     "phi": 224.8,
+    "latitude": 49.6804,
+    "drift": [
+      4.677,
+      17.659,
+      -19.548
+    ],
     "constellation": "Ursa Major",
     "spectral": "K0III"
   },
@@ -2961,6 +4170,12 @@
     "color": "#ffb56f",
     "type": "Star",
     "phi": 226.68,
+    "latitude": 72.9877,
+    "drift": [
+      -5.976,
+      9.3686,
+      14.438
+    ],
     "constellation": "Ursa Minor",
     "spectral": "K4III"
   },
@@ -2976,6 +4191,12 @@
     "color": "#d2e0ff",
     "type": "Star",
     "phi": 6.5144,
+    "latitude": 19.406,
+    "drift": [
+      1.1663,
+      7.3206,
+      -12.971
+    ],
     "constellation": "Pegasus",
     "spectral": "B9.5III"
   },
@@ -2991,6 +4212,12 @@
     "color": "#bcd2ff",
     "type": "Star",
     "phi": 277.43,
+    "latitude": 5.38515,
+    "drift": [
+      -0.94623,
+      12.39,
+      -33.143
+    ],
     "constellation": "Taurus",
     "spectral": "B7III"
   },
@@ -3006,6 +4233,12 @@
     "color": "#b8cfff",
     "type": "Star",
     "phi": 14.689,
+    "latitude": -59.3781,
+    "drift": [
+      -5.67,
+      8.4613,
+      -23.109
+    ],
     "constellation": "Eridanus",
     "spectral": "B3Vp"
   },
@@ -3021,6 +4254,12 @@
     "color": "#d3e0ff",
     "type": "Star",
     "phi": 84.921,
+    "latitude": -11.0518,
+    "drift": [
+      -11.023,
+      18.69,
+      -22.061
+    ],
     "constellation": "Sagittarius",
     "spectral": "B9.5III"
   },
@@ -3036,6 +4275,12 @@
     "color": "#ffb16c",
     "type": "Star",
     "phi": 92.031,
+    "latitude": 74.9222,
+    "drift": [
+      -1.7084,
+      2.3236,
+      -28.389
+    ],
     "constellation": "Draco",
     "spectral": "K5III"
   },
@@ -3051,6 +4296,12 @@
     "color": "#b0caff",
     "type": "Star",
     "phi": 66.183,
+    "latitude": -36.2676,
+    "drift": [
+      -8.8587,
+      8.5644,
+      -18.935
+    ],
     "constellation": "Pavo",
     "spectral": "B2IV"
   },
@@ -3066,6 +4317,12 @@
     "color": "#ffb974",
     "type": "Star",
     "phi": 212.72,
+    "latitude": -22.3824,
+    "drift": [
+      4.4205,
+      4.8998,
+      7.9052
+    ],
     "constellation": "Hydra",
     "spectral": "K3III"
   },
@@ -3081,6 +4338,12 @@
     "color": "#ffa764",
     "type": "Star",
     "phi": 0.62588,
+    "latitude": 31.1406,
+    "drift": [
+      2.7923,
+      65.39,
+      13.964
+    ],
     "constellation": "Pegasus",
     "spectral": "M2II-III"
   },
@@ -3096,6 +4359,12 @@
     "color": "#ffae69",
     "type": "Star",
     "phi": 329.59,
+    "latitude": 25.9435,
+    "drift": [
+      2.1734,
+      38.398,
+      -45.627
+    ],
     "constellation": "Andromeda",
     "spectral": "M0III"
   },
@@ -3111,6 +4380,12 @@
     "color": "#adc8ff",
     "type": "Star",
     "phi": 77.615,
+    "latitude": -3.44949,
+    "drift": [
+      0.26235,
+      12.396,
+      -17.111
+    ],
     "constellation": "Sagittarius",
     "spectral": "B2.5V"
   },
@@ -3126,6 +4401,12 @@
     "color": "#ffc785",
     "type": "Star",
     "phi": 322.22,
+    "latitude": 46.6222,
+    "drift": [
+      3.6495,
+      12.486,
+      -15.457
+    ],
     "constellation": "Cassiopeia",
     "spectral": "K0II-III"
   },
@@ -3141,6 +4422,12 @@
     "color": "#ffac68",
     "type": "Star",
     "phi": 315.68,
+    "latitude": -12.5856,
+    "drift": [
+      -13.679,
+      -30.451,
+      -19.807
+    ],
     "constellation": "Cetus",
     "spectral": "M2III"
   },
@@ -3156,6 +4443,12 @@
     "color": "#a5c2ff",
     "type": "Star",
     "phi": 156.16,
+    "latitude": -2.05449,
+    "drift": [
+      -4.4439,
+      9.0412,
+      -16.459
+    ],
     "constellation": "Virgo",
     "spectral": "B1V"
   },
@@ -3186,6 +4479,12 @@
     "color": "#a8c4ff",
     "type": "Star",
     "phi": 279.05,
+    "latitude": -16.816,
+    "drift": [
+      5.9349,
+      15.15,
+      -9.6256
+    ],
     "constellation": "Orion",
     "spectral": "B2III"
   },
@@ -3201,6 +4500,12 @@
     "color": "#a3c0ff",
     "type": "Star",
     "phi": 138.35,
+    "latitude": -48.6388,
+    "drift": [
+      -7.5523,
+      10.404,
+      -22.436
+    ],
     "constellation": "Crux",
     "spectral": "B0.5III"
   },
@@ -3217,6 +4522,12 @@
     "color": "#ff8a4c",
     "type": "Star",
     "phi": 328.48,
+    "latitude": -15.9369,
+    "drift": [
+      45.458,
+      -8.6198,
+      -113.17
+    ],
     "constellation": "Cetus",
     "spectral": "M7IIIe"
   },
@@ -3232,6 +4543,12 @@
     "color": "#fff0cd",
     "type": "Star",
     "phi": 94.401,
+    "latitude": -19.6451,
+    "drift": [
+      2.5851,
+      -1.0411,
+      -0.62212
+    ],
     "constellation": "Scorpius",
     "spectral": "F1II"
   },
@@ -3247,6 +4564,12 @@
     "color": "#d2e0ff",
     "type": "Star",
     "phi": 202.54,
+    "latitude": 66.3621,
+    "drift": [
+      -2.197,
+      22.094,
+      -18.786
+    ],
     "constellation": "Draco",
     "spectral": "A0III"
   },
@@ -3262,6 +4585,12 @@
     "color": "#f5f4fb",
     "type": "Star",
     "phi": 255.04,
+    "latitude": -75.8239,
+    "drift": [
+      -11.17,
+      14.418,
+      -17.413
+    ],
     "constellation": "Carina",
     "spectral": "F0Ib"
   },
@@ -3277,6 +4606,12 @@
     "color": "#a6c3ff",
     "type": "Star",
     "phi": 138.13,
+    "latitude": -52.8788,
+    "drift": [
+      9.12,
+      18.884,
+      -0.88406
+    ],
     "constellation": "Crux",
     "spectral": "B0.5IV"
   },
@@ -3292,6 +4627,12 @@
     "color": "#ff9152",
     "type": "Star",
     "phi": 103.85,
+    "latitude": 37.2861,
+    "drift": [
+      3.6798,
+      36.569,
+      -6.6857
+    ],
     "constellation": "Hercules",
     "spectral": "M5II"
   },
@@ -3307,6 +4648,12 @@
     "color": "#a5c2ff",
     "type": "Star",
     "phi": 126.21,
+    "latitude": -44.1376,
+    "drift": [
+      -1.8538,
+      14.771,
+      -19.77
+    ],
     "constellation": "Centaurus",
     "spectral": "B1III",
     "aka": "Hadar"
@@ -3323,6 +4670,12 @@
     "color": "#ffba75",
     "type": "Star",
     "phi": 99.104,
+    "latitude": -46.1513,
+    "drift": [
+      15.335,
+      11.795,
+      -9.359
+    ],
     "constellation": "Triangulum Australe",
     "spectral": "K2IIb-IIIa"
   },
@@ -3338,6 +4691,12 @@
     "color": "#ffbc78",
     "type": "Star",
     "phi": 59.061,
+    "latitude": 31.2436,
+    "drift": [
+      7.3387,
+      4.2111,
+      -4.1215
+    ],
     "constellation": "Aquila",
     "spectral": "K3II"
   },
@@ -3353,6 +4712,12 @@
     "color": "#a7c3ff",
     "type": "Star",
     "phi": 249.24,
+    "latitude": -51.3602,
+    "drift": [
+      -7.7423,
+      16.496,
+      -20.042
+    ],
     "constellation": "Canis Major",
     "spectral": "B2II"
   },
@@ -3368,6 +4733,12 @@
     "color": "#ffc380",
     "type": "Star",
     "phi": 58.748,
+    "latitude": 48.9677,
+    "drift": [
+      -11.626,
+      9.2691,
+      -19.671
+    ],
     "constellation": "Cygnus",
     "spectral": "K3II",
     "aka": "Albireo"
@@ -3399,6 +4770,12 @@
     "color": "#ffebc0",
     "type": "Star",
     "phi": 271.43,
+    "latitude": 66.1015,
+    "drift": [
+      -11.459,
+      17.38,
+      -26.166
+    ],
     "constellation": "Ursa Minor",
     "spectral": "F7Ib",
     "aka": "North Star"
@@ -3415,6 +4792,12 @@
     "color": "#c2d5ff",
     "type": "Star",
     "phi": 300.01,
+    "latitude": 4.05091,
+    "drift": [
+      0.74107,
+      13.528,
+      -29.092
+    ],
     "constellation": "Taurus",
     "spectral": "B7III",
     "group": "Pleiades"
@@ -3431,6 +4814,12 @@
     "color": "#c3d6ff",
     "type": "Star",
     "phi": 299.64,
+    "latitude": 3.91747,
+    "drift": [
+      1.1456,
+      12.088,
+      -29.953
+    ],
     "constellation": "Taurus",
     "spectral": "B8III",
     "group": "Pleiades"
@@ -3447,6 +4836,12 @@
     "color": "#bed3ff",
     "type": "Star",
     "phi": 300.59,
+    "latitude": 4.18979,
+    "drift": [
+      1.116,
+      15.903,
+      -30.39
+    ],
     "constellation": "Taurus",
     "spectral": "B6III",
     "group": "Pleiades"
@@ -3463,6 +4858,12 @@
     "color": "#bfd3ff",
     "type": "Star",
     "phi": 300.32,
+    "latitude": 4.38997,
+    "drift": [
+      -0.6917,
+      12.424,
+      -30.64
+    ],
     "constellation": "Taurus",
     "spectral": "B8III",
     "group": "Pleiades"
@@ -3479,6 +4880,12 @@
     "color": "#bbd1ff",
     "type": "Star",
     "phi": 300.3,
+    "latitude": 3.95589,
+    "drift": [
+      -2.227,
+      10.62,
+      -29.379
+    ],
     "constellation": "Taurus",
     "spectral": "B6IV",
     "group": "Pleiades"
@@ -3495,6 +4902,12 @@
     "color": "#bdd2ff",
     "type": "Star",
     "phi": 300.44,
+    "latitude": 4.51821,
+    "drift": [
+      -1.1857,
+      10.28,
+      -28.4
+    ],
     "constellation": "Taurus",
     "spectral": "B6V",
     "group": "Pleiades"
@@ -3511,6 +4924,12 @@
     "color": "#c3d6ff",
     "type": "Star",
     "phi": 299.62,
+    "latitude": 3.9976,
+    "drift": [
+      -1.524,
+      8.0273,
+      -31.699
+    ],
     "constellation": "Taurus",
     "spectral": "B7p",
     "group": "Pleiades"
@@ -3527,6 +4946,12 @@
     "color": "#a6c3ff",
     "type": "Star",
     "phi": 262.81,
+    "latitude": -41.2537,
+    "drift": [
+      -0.69303,
+      25.362,
+      -22.774
+    ],
     "constellation": "Canis Major",
     "spectral": "B1II/III"
   },
@@ -3542,6 +4967,12 @@
     "color": "#fff1cf",
     "type": "Star",
     "phi": 297.92,
+    "latitude": 30.1255,
+    "drift": [
+      -5.4551,
+      14.35,
+      -21.434
+    ],
     "constellation": "Perseus",
     "spectral": "F5Ib"
   },
@@ -3557,6 +4988,12 @@
     "color": "#ffb06b",
     "type": "Star",
     "phi": 198.81,
+    "latitude": -55.8708,
+    "drift": [
+      -2.7081,
+      23.727,
+      -14.822
+    ],
     "constellation": "Vela",
     "spectral": "K4Ib-II"
   },
@@ -3573,6 +5010,12 @@
     "color": "#ffa361",
     "type": "Star",
     "phi": 271.25,
+    "latitude": -16.027,
+    "drift": [
+      -21.348,
+      22.989,
+      2.333
+    ],
     "constellation": "Orion",
     "spectral": "M2Ib"
   },
@@ -3589,6 +5032,12 @@
     "color": "#ffa663",
     "type": "Star",
     "phi": 110.24,
+    "latitude": -4.56994,
+    "drift": [
+      -3.2808,
+      6.0596,
+      -19.28
+    ],
     "constellation": "Scorpius",
     "spectral": "M1.5Iab"
   },
@@ -3604,6 +5053,12 @@
     "color": "#a5c2ff",
     "type": "Star",
     "phi": 95.414,
+    "latitude": -13.7884,
+    "drift": [
+      -5.3297,
+      9.4484,
+      -23.693
+    ],
     "constellation": "Scorpius",
     "spectral": "B1.5IV"
   },
@@ -3619,6 +5074,12 @@
     "color": "#a4c1ff",
     "type": "Star",
     "phi": 273.6,
+    "latitude": -33.0706,
+    "drift": [
+      -0.367,
+      17.016,
+      -12.44
+    ],
     "constellation": "Orion",
     "spectral": "B0.5Ia"
   },
@@ -3634,6 +5095,12 @@
     "color": "#ffc07d",
     "type": "Star",
     "phi": 28.115,
+    "latitude": 22.0999,
+    "drift": [
+      20.704,
+      21.393,
+      -6.8543
+    ],
     "constellation": "Pegasus",
     "spectral": "K2Ib"
   },
@@ -3649,6 +5116,12 @@
     "color": "#c3d6ff",
     "type": "Star",
     "phi": 283.17,
+    "latitude": -31.1227,
+    "drift": [
+      1.7848,
+      17.562,
+      -11.634
+    ],
     "constellation": "Orion",
     "spectral": "B8Ia"
   },
@@ -3664,6 +5137,12 @@
     "color": "#9ab9ff",
     "type": "Star",
     "phi": 221.45,
+    "latitude": -58.3477,
+    "drift": [
+      42.264,
+      35.798,
+      23.273
+    ],
     "constellation": "Puppis",
     "spectral": "O4If",
     "aka": "Zeta Puppis"
@@ -3680,6 +5159,12 @@
     "color": "#a1bfff",
     "type": "Star",
     "phi": 277.64,
+    "latitude": -23.553,
+    "drift": [
+      -0.94096,
+      15.256,
+      -5.6406
+    ],
     "constellation": "Orion",
     "spectral": "O9.5II"
   },
@@ -3695,6 +5180,12 @@
     "color": "#a1bfff",
     "type": "Star",
     "phi": 275.32,
+    "latitude": -25.2931,
+    "drift": [
+      -5.7595,
+      18.76,
+      -3.7314
+    ],
     "constellation": "Orion",
     "spectral": "O9.5Ib"
   },
@@ -3710,6 +5201,12 @@
     "color": "#fff1d1",
     "type": "Star",
     "phi": 246.6,
+    "latitude": -48.4532,
+    "drift": [
+      -3.8538,
+      28.199,
+      -21.138
+    ],
     "constellation": "Canis Major",
     "spectral": "F8Ia"
   },
@@ -3725,6 +5222,12 @@
     "color": "#ffe7b5",
     "type": "Star",
     "phi": 35.159,
+    "latitude": 57.1244,
+    "drift": [
+      2.5359,
+      3.9803,
+      -9.3841
+    ],
     "constellation": "Cygnus",
     "spectral": "F8Ib"
   },
@@ -3740,6 +5243,12 @@
     "color": "#a3c0ff",
     "type": "Star",
     "phi": 276.54,
+    "latitude": -24.5064,
+    "drift": [
+      -1.6216,
+      22.631,
+      -13.764
+    ],
     "constellation": "Orion",
     "spectral": "B0Ia"
   },
@@ -3756,6 +5265,12 @@
     "color": "#e3eaff",
     "type": "Star",
     "phi": 24.671,
+    "latitude": 59.9061,
+    "drift": [
+      -0.48121,
+      9.0981,
+      -3.3247
+    ],
     "constellation": "Cygnus",
     "spectral": "A2Ia"
   },
@@ -3771,6 +5286,12 @@
     "color": "#a5c2ff",
     "type": "Star",
     "phi": 316.07,
+    "latitude": 48.8149,
+    "drift": [
+      -5.7592,
+      15.046,
+      -14.806
+    ],
     "constellation": "Cassiopeia",
     "spectral": "B0.5IVe",
     "aka": "Navi"
@@ -3935,6 +5456,28 @@
     "phi": 54.106,
     "constellation": "Dorado",
     "spectral": "WN5h"
+  },
+  {
+    "name": "Gliese 710",
+    "center": "Center",
+    "radius": 0.67,
+    "distance": 62.3,
+    "velocity": 0,
+    "mass": 0.65,
+    "age": 4997.2,
+    "temperature": 4250,
+    "color": "#ffbd79",
+    "type": "Star",
+    "phi": 84.672,
+    "latitude": 21.409,
+    "drift": [
+      -1.2904,
+      13.435,
+      -5.3008
+    ],
+    "constellation": "Serpens",
+    "spectral": "K7V",
+    "aka": "HIP 89825"
   },
   {
     "name": "Proxima Centauri b",

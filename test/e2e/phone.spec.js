@@ -39,7 +39,7 @@ test('the panels start closed and open as a drawer', async ({ app, page }) => {
     await expect(panels.first()).toBeHidden();
     await expect(panels.last()).toBeVisible();
     await expect(page.locator('#tab-right')).toHaveAttribute('aria-selected', 'true');
-    await expect(page.locator('.band summary').first()).toContainText('Within 10 ly');
+    await expect(page.locator('.band:not(.is-minor) summary').first()).toContainText('Within 10 ly');
 });
 
 test('the drawer opens on the panel of the followed body', async ({ app, page }) => {
@@ -109,11 +109,11 @@ test('pinching zooms', async ({ app, page }) => {
     const gestures = await touch(page);
     const { scale } = await app.state();
     // Below the inner planets, where a finger doesn't pick a body
-    const free = await app.run(app => [150, 250, 50, 350].every(x => !app.pick(x, 680)));
-    expect(free).toBe(true);
-    await gestures.pinch([200, 680], 100, 300);
+    const y = await app.run(app => [680, 700, 660, 720, 640, 740].find(y => [150, 250, 50, 350].every(x => !app.pick(x, y))));
+    expect(y).toBeDefined();
+    await gestures.pinch([200, y], 100, 300);
     expect((await app.state()).scale / scale).toBeCloseTo(3, 1);
-    await gestures.pinch([200, 680], 300, 100);
+    await gestures.pinch([200, y], 300, 100);
     expect((await app.state()).scale / scale).toBeCloseTo(1, 1);
 });
 

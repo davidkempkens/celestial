@@ -51,12 +51,12 @@ export const holdsSun = (structure, sun) => structure.distanceTo(sun) < structur
 
 /**
  * How far out a body is, for the region it is listed in (m): the Solar System's bodies by their mean
- * distance from the Sun, spacecraft and light as leaving it, a structure the Sun is in by its size,
- * anything else by how far away it is.
+ * distance from the Sun, light as leaving it, a structure the Sun is in by its size, anything else
+ * (probes too) by how far away it is.
  */
 export function ladderDistance(body, sun) {
     if (body === sun) return 0;
-    if (isFlying(body)) return REGIONS.find(region => region.name === 'Oort cloud').to;
+    if (body.type === 'Photon') return REGIONS.find(region => region.name === 'Oort cloud').to;
     if (body.orbit && body.parent === sun) return body.orbit.a;
     if (isStructure(body) && holdsSun(body, sun)) return body.radius;
     return body.distanceTo(sun);
@@ -64,10 +64,10 @@ export function ladderDistance(body, sun) {
 
 /**
  * Everything the panels list, region by region:
- * [{ region, from, rows: [{ body, inner }], bands: [{ band, stars }] }]. Rows come first the Sun and
- * the structures the Sun is in, then the rest from the nearest out; a black hole follows the galaxy
- * around it, as `inner`. The stars of a region with bands are in those, nearest first, without empty
- * bands.
+ * [{ region, from, rows: [{ body, inner }], minor: [body], bands: [{ band, stars }] }]. Rows come first
+ * the Sun and the structures the Sun is in, then the rest from the nearest out; a black hole follows the
+ * galaxy around it, as `inner`. Small bodies and spacecraft (`minor`) are apart, nearest first, so they
+ * don't crowd the rest. The stars of a region with bands are in those, nearest first, without empty bands.
  */
 export function ladder(universe) {
     const { sun, planets, dwarfs, craft, stars, blackHoles, structures, god } = universe.groups;
@@ -80,7 +80,8 @@ export function ladder(universe) {
         bodies.sort((a, b) => a.distance - b.distance);
         const banded = region.bands ? bodies.filter(({ body }) => body.type === 'Star') : [];
         const first = ({ body }) => body === sun || (isStructure(body) && holdsSun(body, sun));
-        const listed = bodies.filter(item => !banded.includes(item));
+        const minor = bodies.filter(({ body }) => body.minor).map(({ body }) => body);
+        const listed = bodies.filter(item => !banded.includes(item) && !item.body.minor);
         const ordered = [...listed.filter(first), ...listed.filter(item => !first(item))].map(({ body }) => body);
         // A black hole right under the galaxy it is the heart of
         const rows = [];
@@ -93,8 +94,25 @@ export function ladder(universe) {
             band,
             stars: banded.filter(({ distance }) => distance <= band.to && distance > (region.bands[i - 1]?.to ?? from)).map(({ body }) => body)
         })).filter(({ stars }) => stars.length > 0);
-        return { region, from, rows, bands };
+        return { region, from, rows, minor, bands };
     });
+}
+
+// What a small body or spacecraft is, for the name of a group of them; in the order they are named
+const MINOR_KINDS = ['asteroids', 'comets', 'small worlds', 'spacecraft'];
+function minorKind(body) {
+    if (['Satellite', 'Probe'].includes(body.type)) return 'spacecraft';
+    if (/asteroid/i.test(body.kind ?? '')) return 'asteroids';
+    if (/comet/i.test(body.kind ?? '')) return 'comets';
+    return 'small worlds';
+}
+
+/** The name of a group of small bodies and spacecraft, by what is in it: "Asteroids & comets". */
+export function minorName(bodies) {
+    const present = new Set(bodies.map(minorKind));
+    const kinds = MINOR_KINDS.filter(kind => present.has(kind));
+    const words = kinds.length > 1 ? `${kinds.slice(0, -1).join(', ')} & ${kinds.at(-1)}` : kinds[0] ?? '';
+    return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 // The region the view shows, for a view `radius` (m) around the Sun: the largest one the view reaches
@@ -113,6 +131,19 @@ const isRoot = body => !body || body.type === 'Root';
 
 // Farthest distance of a body from its parent (m)
 export const reach = body => body.orbit ? body.orbit.a + body.orbit.c : body.distance;
+
+// What belongs to a body's system: moons, or a star's planets and companion stars
+const SYSTEM_TYPES = ['Moon', 'Exoplanet', 'Star'];
+
+/**
+ * How far out a body's system reaches (m): its moons, or a star's planets and companions; 0 if it has
+ * none. The Sun's system is the scale levels' business.
+ */
+export function systemReach(universe, body) {
+    if (body === universe.groups.sun) return 0;
+    const members = universe.pickable.filter(child => child.parent === body && !child.hidden && SYSTEM_TYPES.includes(child.type));
+    return Math.max(0, ...members.map(reach));
+}
 
 // How long a body takes to go around its parent (s), or 0
 export const period = body => body.orbit?.period ?? (body.velocity && body.distance ? TAU * body.distance / body.velocity : 0);

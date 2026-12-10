@@ -32,7 +32,8 @@ function rank(body, q) {
 }
 
 /**
- * Bodies whose names match `query`, best first (see rank); nearer ones first where they match as well.
+ * Bodies whose names match `query`, best first (see rank); nearer ones first where they match as well,
+ * an exoplanet as near as its star and after it.
  */
 export function findBodies(universe, query, limit = MAX_RESULTS) {
     const q = simplify(query);
@@ -41,8 +42,9 @@ export function findBodies(universe, query, limit = MAX_RESULTS) {
     const found = [];
     for (const body of new Set([...universe.pickable, ...structures, god])) {
         const score = rank(body, q);
-        if (score < Infinity) found.push({ body, score, distance: body.distanceTo(sun) });
+        const star = body.type === 'Exoplanet' ? body.parent : body;
+        if (score < Infinity) found.push({ body, score, distance: star.distanceTo(sun), depth: body.depth });
     }
-    found.sort((a, b) => a.score - b.score || a.distance - b.distance);
+    found.sort((a, b) => a.score - b.score || a.distance - b.distance || a.depth - b.depth);
     return found.slice(0, limit).map(f => f.body);
 }

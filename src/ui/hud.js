@@ -4,7 +4,7 @@ import { MIN_SCALE, MAX_SCALE } from '../constants.js';
 import { FLIGHT_SPEEDS, DEFAULT_FLIGHT_SPEED } from '../flight.js';
 import { QUALITIES, DEFAULT_QUALITY } from '../quality.js';
 import { formatDate, formatLength, formatShort, formatSolar, scaleBar } from '../format.js';
-import { REGIONS, fittedRadius, holdsSun, ladder, ladderDistance, levelAt, regionInView } from '../levels.js';
+import { REGIONS, fittedRadius, holdsSun, ladder, ladderDistance, levelAt, minorName, regionInView } from '../levels.js';
 import { findBodies } from '../search.js';
 import { LabelLayout } from '../render/labels.js';
 import { insetsAround } from '../camera.js';
@@ -63,6 +63,7 @@ function kindOf(body) {
     switch (body.type) {
         case 'Star': return 'star';
         case 'Planet': return 'planet';
+        case 'Satellite':
         case 'Probe':
         case 'Photon': return 'craft';
         case 'Black Hole':
@@ -89,7 +90,7 @@ export class Hud {
     #levelRows = [];             // its rows, one per level: { button, size }
     #here = null;                // the zoom panel's row for the view now
     #insetsAt = -Infinity;
-    #bands = new Map();          // star -> the <details> of the band of stars it is listed in
+    #bands = new Map();          // body -> the <details> it is listed in: a band of stars, or small bodies
     #regions = [];               // the <section> of each of REGIONS in the panels
     #drawerSide = 'left';        // which panel the drawer shows on a phone upright
     panelsHidden = false;
@@ -358,15 +359,16 @@ export class Hud {
 
     // The panels as one ladder of regions from the inner planets out (REGIONS in levels.js): each a
     // section with its name, how far it reaches and a button that zooms out to it, then what is in it, of
-    // any kind. Where there are many stars they are in bands by distance; the nearest band is open.
+    // any kind. Small bodies and spacecraft are in a group of their own that starts closed. Where there
+    // are many stars they are in bands by distance; the nearest band is open.
     #buildLadder() {
         const { sun } = this.app.universe.groups;
         const { ladderNear, ladderFar } = this.el;
         let firstBand = true;
-        for (const { region, rows, bands } of ladder(this.app.universe)) {
+        for (const { region, rows, minor, bands } of ladder(this.app.universe)) {
             const section = el('section', 'region');
             section.style.setProperty('--step', String(this.#regions.length));
-            const bodies = [...rows.map(row => row.body), ...bands.flatMap(band => band.stars)];
+            const bodies = [...rows.map(row => row.body), ...minor, ...bands.flatMap(band => band.stars)];
             // How far it reaches; the last one, as far as anything can be seen
             const reach = Number.isFinite(region.to)
                 ? region.to
@@ -390,6 +392,7 @@ export class Hud {
                 }
                 section.append(list);
             }
+            if (minor.length) section.append(this.#group(minorName(minor), minor));
             for (const { band, stars } of bands) {
                 const box = el('div', 'band');
                 const details = el('details');
@@ -415,6 +418,24 @@ export class Hud {
         }
     }
 
+    // A list of bodies that opens, under its name and how many there are
+    #group(name, bodies) {
+        const box = el('div', 'band is-minor');
+        const details = el('details');
+        const summary = el('summary');
+        summary.append(el('span', 'band-name', name), el('span', 'count', String(bodies.length)));
+        const list = el('div', 'nav-list');
+        details.append(summary, list);
+        box.append(details);
+        for (const body of bodies) {
+            const button = this.#navButton(body, this.#meta(body));
+            list.append(button);
+            this.#navButtons.set(body, button);
+            this.#bands.set(body, details);
+        }
+        return box;
+    }
+
     // A button that flies out to `radius` around the Sun, without following it, so no card covers the view
     #zoomButton(label, { label: name, radius }, className = 'band-zoom') {
         const { sun } = this.app.universe.groups;
@@ -435,7 +456,7 @@ export class Hud {
     #meta(body) {
         const { sun } = this.app.universe.groups;
         if (body === sun) return body.symbol;
-        if (body.type === 'Probe' || body.type === 'Photon') return typeLabel(body);
+        if (body.type === 'Photon') return typeLabel(body);
         if (body.type === 'Galaxy' && holdsSun(body, sun)) return `⌀ ${formatLength(2 * body.radius, formatShort)}`;
         return formatLength(ladderDistance(body, sun), formatShort);
     }
@@ -993,6 +1014,9 @@ export class Hud {
         if (this.#changed('followed', app.followed)) {
             this.#statsAt = now;
             this.#renderFocus(app.followed);
+            // The card is open now: fit a chosen body's view into what it leaves free
+            this.#updateInsets(true);
+            app.refit();
             if (this.timePanelOpen) this.#renderTimeSuggestions();
         } else if (now - this.#statsAt > STATS_INTERVAL) {
             this.#statsAt = now;

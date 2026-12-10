@@ -5,13 +5,15 @@ import { Renderer } from './render/Renderer.js';
 import { DEFAULT_SCALE, FOLLOW_SIZE, HOVER_DISTANCE } from './constants.js';
 import { DEFAULT_QUALITY, FrameMeter } from './quality.js';
 import { MYR, describeChange } from './evolution.js';
-import { fitScale, timeSuggestions, zoomLevels } from './levels.js';
+import { fitScale, systemReach, timeSuggestions, zoomLevels } from './levels.js';
 
 // Longest wall-clock step, so the simulation doesn't jump after the tab was in the background
 const MAX_FRAME_SECONDS = .1;
 // Real seconds that 'slow motion' stays shown after the last frame that was held back
 const SLOW_MOTION_HOLD = .6;
 // How close the view must be to where it starts to count as there (isHome): in scale (e-folds) and in px
+const SYSTEM_MARGIN = 1.1;     // a body's system is fitted with this much room around its outermost member
+const REFIT = Math.log(1.03);  // a chosen view is fitted again once the focus card is open, if it is this far off
 const HOME_SCALE = Math.log(1.25);
 const HOME_PX = 40;
 
@@ -30,6 +32,7 @@ export class App {
     #seconds = 0;       // wall-clock seconds since start, for the starfield
     #slowUntil = 0;
     #spot = null;       // the last scale level jumped to that is a point, not a body (zoomLevels)
+    #framing = null;    // a body just chosen, whose view refit() fits into the room its card leaves
 
     constructor({ canvas, universe, images, still = false }) {
         this.universe = universe;
@@ -200,18 +203,40 @@ export class App {
         else change();
     }
 
-    // Fly to `body` and keep it centered; with `zoom`, also zoom so it is FOLLOW_SIZE px in radius.
-    // With reduced motion, go there at once.
+    /**
+     * Fly to `body` and keep it centered (with reduced motion, go there at once). The zoom:
+     * - `zoom: true` (chosen from the panels): its system in view, or the body FOLLOW_SIZE px in radius
+     * - `zoom: 'system'` (clicked on the canvas): its system in view if it has one, else as it is
+     * - otherwise as it is
+     */
     follow(body, { zoom = false } = {}) {
-        const scale = zoom ? FOLLOW_SIZE / body.radius : this.camera.scale;
-        this.camera.follow(body, scale, { instant: this.still });
+        const framed = zoom === true || (zoom === 'system' && systemReach(this.universe, body) > 0);
+        this.camera.follow(body, framed ? this.frameScale(body) : this.camera.scale, { instant: this.still });
+        this.#framing = framed ? body : null;
+    }
+
+    // The scale to see a chosen body at: with all its moons (or a star's planets and companions) in the
+    // free part of the screen, or FOLLOW_SIZE px in radius
+    frameScale(body) {
+        const system = systemReach(this.universe, body);
+        return system > 0 ? fitScale(SYSTEM_MARGIN * system, this.camera.free) : FOLLOW_SIZE / body.radius;
+    }
+
+    // Once the focus card of a chosen body is open and the HUD has measured the room it leaves, fit the
+    // view into that room
+    refit() {
+        const body = this.#framing;
+        this.#framing = null;
+        if (!body || this.camera.target !== body) return;
+        const scale = this.frameScale(body);
+        const planned = this.camera.flight?.to.scale ?? this.camera.scale;
+        if (Math.abs(Math.log(scale / planned)) > REFIT) this.camera.follow(body, scale, { instant: this.still });
     }
 
     unfollow() {
         this.camera.unfollow();
     }
 
-    // Back to the Sun, keeping the zoom
     // Back to where the app starts: the inner planets around the Sun, following nothing
     goHome() {
         const { sun } = this.universe.groups;

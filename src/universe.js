@@ -1,4 +1,4 @@
-// Builds every body from data/bodies.json plus the generated ones (asteroid belts, spacecraft),
+// Builds every body from data/bodies.json plus the generated asteroid belts,
 // and advances them in time. Nothing here touches the DOM, so it also runs in Node for tests.
 import { Body } from './bodies/Body.js';
 import { OrbitingBody } from './bodies/OrbitingBody.js';
@@ -7,7 +7,7 @@ import { Star } from './bodies/Star.js';
 import { BlackHole } from './bodies/BlackHole.js';
 import { Galaxy } from './bodies/Galaxy.js';
 import { Probe, Photon } from './bodies/FlyingBody.js';
-import { Satellite } from './bodies/Satellite.js';
+import { LagrangeSatellite, Satellite } from './bodies/Satellite.js';
 import { Evolution } from './evolution.js';
 import { AU, C, LY, SOLAR_MASS, SOLAR_RADIUS, deg } from './constants.js';
 
@@ -44,6 +44,9 @@ function orbitAt({ longitude, motion, periapsisLongitude, precession = 0 }, days
  * - Black Hole, God: distance in light-years, mass in solar masses (the radius follows from the mass)
  * - Galaxy: radius and distance in meters, mass in kg
  * - Planet, Exoplanet, Dwarf, Moon: radius, periapsis and apoapsis in meters, mass in kg
+ * - Satellite: the same; or with `lagrange`, `distance` in meters beyond its parent
+ * - Probe: distance in AU at DATA_EPOCH, longitude in degrees, velocity in m/s
+ * - Photon: nothing; it starts at its parent's surface
  */
 function createBody(entry, parent, random, days) {
     const common = {
@@ -67,7 +70,8 @@ function createBody(entry, parent, random, days) {
                 spectral: entry.spectral,
                 constellation: entry.constellation,
                 aka: entry.aka,
-                group: entry.group
+                group: entry.group,
+                drift: entry.drift ? { latitude: deg(entry.latitude), velocity: entry.drift.map(v => v * 1e3) } : null
             });
         case 'Black Hole':
         case 'God':
@@ -85,6 +89,24 @@ function createBody(entry, parent, random, days) {
                 mass: entry.mass,
                 look: entry.look
             });
+        case 'Satellite':
+            // Spacecraft: around a body, or at L2 of it and the Sun (`lagrange`), `distance` m out
+            if (entry.lagrange) return new LagrangeSatellite({ ...common, radius: entry.radius, mass: entry.mass, distance: entry.distance });
+            return new Satellite({ ...common, radius: entry.radius, mass: entry.mass, periapsis: entry.periapsis, apoapsis: entry.apoapsis, ...orbitAt(entry, days) });
+        case 'Probe':
+            // Leaving the Solar System: `distance` AU out at DATA_EPOCH, in the direction of `longitude`, getting
+            // farther at `velocity` m/s
+            return new Probe({
+                ...common,
+                radius: entry.radius,
+                mass: entry.mass,
+                distance: entry.distance * AU + entry.velocity * days * DAY,
+                velocity: entry.velocity,
+                angle: deg(-entry.longitude)
+            });
+        case 'Photon':
+            // Light that left the surface of its parent when the simulation started
+            return new Photon({ ...common, radius: 1e7, distance: parent.radius, velocity: C });
         case 'Planet':
         case 'Exoplanet':
         case 'Dwarf':
@@ -171,9 +193,12 @@ export function createUniverse(data, { random = Math.random, date = Date.now() }
         const parent = byName.get(entry.center);
         if (!parent) throw new Error(`Unknown center "${entry.center}" for ${entry.name}: centers must come earlier in the file`);
         const body = createBody(entry, parent, random, days);
-        // What it is and what that means, in words, for the focus card (structures have them)
+        // What it is and what that means, in words, for the focus card; other names, for the search
         if (entry.kind) body.kind = entry.kind;
         if (entry.about) body.about = entry.about;
+        if (entry.aka && !body.aka) body.aka = entry.aka;
+        // A small body or spacecraft: listed apart, and drawn quietly unless chosen
+        body.minor = entry.minor === true;
         byName.set(body.name, body);
 
         if (body.type === 'Star' && body.name === 'Sun') groups.sun = body;
@@ -182,6 +207,8 @@ export function createUniverse(data, { random = Math.random, date = Date.now() }
         else if (body.type === 'Dwarf') groups.dwarfs.push(body);
         else if (body.type === 'Moon') groups.moons.push(body);
         else if (body.type === 'Exoplanet') groups.exoplanets.push(body);
+        else if (body.type === 'Probe' || body.type === 'Photon') groups.craft.push(body);
+        else if (body.type === 'Satellite') (parent === groups.sun ? groups.craft : groups.satellites).push(body);
         else if (body.type === 'Black Hole') groups.blackHoles.push(body);
         else if (body.type === 'Galaxy') groups.structures.push(body);
         else if (body.type === 'God') groups.god = body;
@@ -192,7 +219,6 @@ export function createUniverse(data, { random = Math.random, date = Date.now() }
     }
     if (!groups.god) throw new Error('bodies.json needs a body of type "God"');
     const { sun } = groups;
-    const earth = byName.get('Earth');
 
     const belt = (count, name, minRadius, maxRadius, minDistance, maxDistance, mass) => asteroidBelt({
         count, name, parent: sun, mass, colors: ASTEROID_COLORS, random,
@@ -202,19 +228,9 @@ export function createUniverse(data, { random = Math.random, date = Date.now() }
         maxDistance
     });
     groups.belts.main = belt(200, 'Main Asteroid', 1e6, 2e6, 2 * AU, 3.4 * AU, 1e11);
-    groups.belts.kuiper = belt(1000, 'Kuiper Asteroid', 1e6, 2e6, 20 * AU, 30 * AU, 1e11);
+    groups.belts.kuiper = belt(1000, 'Kuiper Asteroid', 1e6, 2e6, 30 * AU, 50 * AU, 1e11);
     groups.belts.oort = belt(1000, 'Oort Cloud Asteroid', 1e8, 1e9, 2000 * AU, 5000 * AU, 1e25);
 
-    groups.craft = [
-        new Probe({ name: 'Voyager 1', type: 'Probe', parent: sun, radius: 3e6, distance: 169.26 * AU + 16920 * days * DAY, velocity: 16920, mass: 825.5, color: 'white', angle: deg(-256.7) }),
-        // Light that left the Sun's surface when the simulation started
-        new Photon({ name: 'C', type: 'Photon', parent: sun, radius: 1e7, distance: sun.radius, velocity: C, color: 'white' })
-    ];
-
-    groups.satellites = [
-        new Satellite({ name: 'ISS', type: 'Satellite', parent: earth, radius: 100, periapsis: earth.radius + 413e3, apoapsis: earth.radius + 422e3, mass: 444615, color: 'white', angle: random() * 2 * Math.PI }),
-        new Satellite({ name: 'GOES-16', type: 'Satellite', parent: earth, radius: 50, periapsis: earth.radius + 35780.2e3, apoapsis: earth.radius + 35793.1e3, mass: 2857, color: 'grey', angle: random() * 2 * Math.PI })
-    ];
 
     return new Universe(root, groups);
 }

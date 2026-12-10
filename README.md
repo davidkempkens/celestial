@@ -43,6 +43,12 @@ the direction of the vernal equinox to the right, so the zodiac runs around the 
 lie together. A star's color follows its temperature and its dot grows with its luminosity; dashed rings
 mark 1 to 50,000 light-years.
 
+The stars move: each one has its real motion through space, from its proper motion and radial
+velocity, and goes its way around the galaxy beside the Sun (in the epicycle approximation, with the
+Milky Way's rotation). Speed up time to watch Barnard's Star pass within 3.8 light-years in about
+10,000 years, or Gliese 710 through the Oort cloud in 1.3 million years. Hover or follow a star for its
+path ahead; its card says how fast it moves and when it comes nearest.
+
 The two side panels are one ladder of regions out from the Sun: the inner planets, the asteroid belt,
 the outer planets, the Kuiper belt and the Oort cloud on the left, and on from there on the right the
 nearest stars, the solar neighborhood, the Milky Way, the Local Group, the superclusters and the
@@ -57,6 +63,17 @@ luminosity, temperature and constellation. On a phone held upright, tabs switch 
 #### Explore all moons of each planet in the solar system
 
 ![Snapshot of Jupiter](img/jupiter.png)
+
+Choose a planet, on the map or in the panels, and it is framed with all its moons.
+
+#### Asteroids, comets and spacecraft
+
+Beside the planets and dwarf planets there are asteroids (Vesta, Pallas, Psyche, Bennu, Apophis...),
+comets (Halley, Encke, 67P, Hale–Bopp), far small worlds (Quaoar, Gonggong, Arrokoth, Sedna) and the
+spacecraft people sent out: the ISS, Tiangong, Hubble, a GPS and a weather satellite around Earth, JWST
+at L2, the Mars Reconnaissance Orbiter, the Parker Solar Probe, and Voyager 1 and 2, Pioneer 10 and 11
+and New Horizons on their way out, each where it is today. They are named quietly on the map, and each
+region of the panels keeps them in a group of their own that opens.
 
 #### Explore the largest objects known to man
 
@@ -117,4 +134,7 @@ npm run stars                     # after changing tools/stars.csv
 - Radii, masses, temperatures and ages of named stars are published measurements and estimates. For
   faint red dwarfs without them, the mass comes from the brightness (Delfosse et al. 2000), the radius
   from the mass (Boyajian et al. 2012).
-- Planet positions follow JPL's mean orbital elements, checked against NASA Horizons.
+- Proper motions and radial velocities of the stars come from the HYG Database too, corrected from
+  Gaia DR3 and published measurements where it is off (Barnard's Star, Alpha Centauri, Proxima).
+- Planet positions follow JPL's mean orbital elements, checked against NASA Horizons. The orbits of
+  the small bodies and moons added later, and where the spacecraft are, come from NASA Horizons.

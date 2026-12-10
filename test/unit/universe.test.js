@@ -37,8 +37,9 @@ test('groups match the data', () => {
     assert.equal(groups.blackHoles.length, countOf('Black Hole'));
     assert.equal(groups.structures.length, countOf('Galaxy'));
     assert.equal(groups.god.name, 'God');
-    assert.deepEqual(groups.craft.map(b => b.name), ['Voyager 1', 'C']);
-    assert.deepEqual(groups.satellites.map(b => b.name), ['ISS', 'GOES-16']);
+    // Spacecraft around the Sun or leaving it, and light; spacecraft around planets
+    assert.deepEqual(groups.craft.map(b => b.name), ['Parker Solar Probe', 'Voyager 1', 'Voyager 2', 'Pioneer 10', 'Pioneer 11', 'New Horizons', 'C']);
+    assert.deepEqual(groups.satellites.map(b => b.name), ['ISS', 'Tiangong', 'Hubble', 'GPS', 'GOES-16', 'JWST', 'MRO']);
     assert.equal(groups.belts.main.length + groups.belts.kuiper.length + groups.belts.oort.length, 2200);
 });
 
@@ -136,8 +137,9 @@ test('moons move with their planet', () => {
 test('what orbits a body', () => {
     const universe = build();
     const names = body => universe.orbitersOf(universe.get(body)).map(b => b.name);
-    assert.deepEqual(names('Jupiter'), ['Io', 'Europa', 'Ganymede', 'Callisto']);
-    assert.deepEqual(names('Earth'), ['Moon', 'ISS', 'GOES-16']);
+    assert.deepEqual(names('Jupiter'), ['Io', 'Europa', 'Ganymede', 'Callisto', 'Amalthea']);
+    assert.deepEqual(names('Earth'), ['Moon', 'ISS', 'Tiangong', 'Hubble', 'GPS', 'GOES-16', 'JWST']);
+    assert.deepEqual(names('Mars'), ['Phobos', 'Deimos', 'MRO']);
     assert.deepEqual(names('Mercury'), []);
 });
 
@@ -188,7 +190,12 @@ test('descriptions', () => {
     assert.deepEqual(stats(get('Sun')).map(([label]) => label), ['Diameter', 'Mass', 'Luminosity', 'Temperature']);
     // A star: how bright and hot it is, from its size and temperature, and where to look for it
     const betelgeuse = Object.fromEntries(stats(get('Betelgeuse')).map(([label, value, note]) => [label, [value, note]]));
-    assert.deepEqual(Object.keys(betelgeuse), ['Diameter', 'Mass', 'Luminosity', 'Temperature', 'Distance', 'Seen in']);
+    assert.deepEqual(Object.keys(betelgeuse), ['Diameter', 'Mass', 'Luminosity', 'Temperature', 'Distance', 'Moving', 'Nearest', 'Seen in']);
+    // How a star near us moves, and when it is nearest
+    const barnard = Object.fromEntries(stats(get("Barnard's Star")).map(([label, value, note]) => [label, [value, note]]));
+    assert.deepEqual(barnard['Moving'], ['143 km/s', 'toward us at 111 km/s']);
+    assert.equal(barnard['Nearest'][0], '3.77 ly');
+    assert.match(barnard['Nearest'][1], /^in 9\.\d+ thousand years$/);
     assert.deepEqual(betelgeuse['Temperature'], ['3,600 K', 'type M2Ib']);
     assert.equal(betelgeuse['Seen in'][0], 'Orion');
     assert.ok(get('Betelgeuse').luminosity > 5e4 && get('Betelgeuse').luminosity < 1.5e5);

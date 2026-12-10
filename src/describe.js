@@ -144,13 +144,32 @@ function plainStarStats(body) {
     return rows;
 }
 
-// Where to look for a star in the sky, and what else it is called
+// Where to look for a star in the sky, how it moves, and what else it is called
 function skyStats(body) {
-    const rows = [];
+    const rows = [...motionStats(body)];
     // A star of a system goes around the one it belongs to; the Sun is at the origin of the world
     if (body.parent && body.parent.type !== 'Root') rows.push(['From the Sun', formatLength(Math.hypot(body.x, body.y))]);
     if (body.constellation) rows.push(['Seen in', body.constellation, body.group ? `in the ${body.group}` : '']);
     if (body.aka) rows.push(['Also called', body.aka]);
+    return rows;
+}
+
+const CLOSEST_SPAN = 20e6 * YEAR;   // nearest the Sun, if within this time of now
+
+// How a star near the Sun moves relative to it (drift.js): how fast, and how near it comes, and when
+function motionStats(body) {
+    if (!body.drift) return [];
+    const t = body.driftTime;
+    const r = body.drift.at(t);
+    const v = body.drift.velocityAt(t);
+    const radial = (r[0] * v[0] + r[1] * v[1] + r[2] * v[2]) / Math.hypot(...r);
+    const rows = [['Moving', formatSpeed(Math.hypot(...v)), radial < 0 ? `toward us at ${formatSpeed(-radial)}` : `away from us at ${formatSpeed(radial)}`]];
+    const closest = body.drift.closest(t, CLOSEST_SPAN);
+    const when = (closest.time - t) / YEAR;
+    if (Math.abs(when) < .95 * CLOSEST_SPAN / YEAR) {
+        const time = Math.abs(when) < 1 ? 'now' : when > 0 ? `in ${formatAge(when / 1e6)}` : `${formatAge(-when / 1e6)} ago`;
+        rows.push(['Nearest', formatLength(closest.distance), time]);
+    }
     return rows;
 }
 
@@ -199,7 +218,7 @@ export function reachLines(structure) {
 // Lines for the label next to a hovered body: a title, then its numbers
 export function detailLines(body) {
     const state = body.life?.state;
-    const kind = state && state.kw >= 0 ? phaseName(state.kw) : body.type === 'Star' ? starKind(body.spectral) : typeLabel(body);
+    const kind = state && state.kw >= 0 ? phaseName(state.kw) : body.type === 'Star' ? starKind(body.spectral) : body.kind ?? typeLabel(body);
     const title = [body.name, body.symbol, kind].filter(Boolean).join(' ');
     const values = stats(body).filter(([label]) => DETAIL_ROWS.includes(label)).map(([label, value]) =>
         label === 'Diameter' ? `⌀ ${value}` : label === 'Distance' ? `→ ${value}` : value);

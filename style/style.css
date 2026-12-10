@@ -1525,6 +1525,15 @@ body.hud-hidden #panel-right {
     padding: 1px 0 6px 8px;
 }
 
+/* Small bodies and spacecraft: a group without a zoom button, whose name can take two lines */
+.band.is-minor>details>summary {
+    padding-right: 10px;
+}
+
+.band.is-minor .band-name {
+    white-space: normal;
+}
+
 /* The tabs of the drawer, on phones upright only */
 .drawer-tabs {
     display: none;
@@ -1600,8 +1609,11 @@ body.hud-hidden .focus-card {
     text-wrap: pretty;
 }
 
-.focus-more {
+.focus-more:not([hidden]) {
     display: block;
+}
+
+.focus-more {
     min-height: 28px;
     padding: 2px 0;
     border: 0;
@@ -1672,14 +1684,14 @@ body.hud-hidden .focus-card {
     line-height: 0;
 }
 
+/* A note may take two lines ("toward us at 111 km/s") rather than lose its end */
 .stat small {
     display: block;
     margin-top: 1px;
-    overflow: hidden;
     color: var(--text-muted);
     font-size: 11.5px;
-    white-space: nowrap;
-    text-overflow: ellipsis;
+    line-height: 1.35;
+    overflow-wrap: break-word;
 }
 
 .focus-orbiters {
@@ -2031,6 +2043,14 @@ body.hud-hidden .focus-card {
     z-index: 10;
 }
 
+/* Beside the panels, the focus card reaches to under the right one: the zoom keeps to that width, and
+   a long name of a view ("Jupiter out to Callisto") gives way */
+@media (min-width: 901px) and (min-height: 521px) {
+    .zoom {
+        max-width: calc(var(--panel-w) + var(--edge));
+    }
+}
+
 /* ---------- Load error ---------- */
 
 .load-error {
@@ -2230,6 +2250,10 @@ kbd {
         min-height: 38px;
         padding-right: 48px;
         font-size: 13px;
+    }
+
+    .band.is-minor>details>summary {
+        padding-right: 10px;
     }
 
     .band-zoom {

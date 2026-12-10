@@ -43,7 +43,7 @@ export class Input {
             this.app.skipFlight();
         } else if (this.#pointers.size === 1) {
             const body = this.app.pick(p.x, p.y);
-            if (body) this.app.follow(body);
+            if (body) this.app.follow(body, { zoom: 'system' });
             else this.app.unfollow();
             this.#dragging = !body;
         }
