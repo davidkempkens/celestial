@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createUniverse } from '../../src/universe.js';
-import { FIT, REGIONS, SHOW_SECONDS, fitScale, fittedRadius, ladder, levelAt, minorName, reach, regionInView, systemReach, timeSuggestions, zoomLevels } from '../../src/levels.js';
+import { FIT, REGIONS, SHOW_SECONDS, fitScale, fittedRadius, ladder, levelAt, minorName, reach, contextLevel, regionInView, systemReach, timeSuggestions, zoomLevels } from '../../src/levels.js';
 import { AU, C, LY } from '../../src/constants.js';
 
 const data = JSON.parse(readFileSync(new URL('../../data/bodies.json', import.meta.url), 'utf8'));
@@ -89,6 +89,36 @@ test('a body with moons is framed with all of them, but not with its satellites'
     assert.equal(systemReach(universe, universe.groups.sun), 0);
     // A star with planets is framed with them
     assert.ok(systemReach(universe, get('Proxima Centauri')) > 0);
+});
+
+test('choosing a body again shows it in its context: its orbit, or it and the Sun', () => {
+    const sun = universe.groups.sun;
+    // A moon, around its planet; a planet, around the Sun
+    const europa = contextLevel(universe, get('Europa'), 1e7);
+    assert.equal(europa.around, get('Jupiter'));
+    assert.equal(europa.radius, 1.05 * reach(get('Europa')));
+    assert.equal(europa.label, "Europa's orbit");
+    const jupiter = contextLevel(universe, get('Jupiter'), 1.1 * reach(get('Callisto')));
+    assert.equal(jupiter.around, sun);
+    assert.equal(jupiter.label, "Jupiter's orbit");
+    // A satellite around its planet, JWST at L2 too
+    assert.equal(contextLevel(universe, get('ISS'), 100).around, get('Earth'));
+    assert.equal(contextLevel(universe, get('JWST'), 100).around, get('Earth'));
+    // A star far away, with the Sun: around the point between them
+    const barnard = get("Barnard's Star");
+    const far = contextLevel(universe, barnard, 1e10);
+    assert.equal(far.label, "Barnard's Star and the Sun");
+    assert.deepEqual(far.around, { x: (barnard.x + sun.x) / 2, y: (barnard.y + sun.y) / 2 });
+    assert.equal(contextLevel(universe, get('Voyager 1'), 1e8).label, 'Voyager 1 and the Sun');
+    // A structure the Sun is in: all of it; the Sun: the inner planets around it
+    const heliosphere = contextLevel(universe, get('Heliosphere'), get('Heliosphere').radius / 10);
+    assert.equal(heliosphere.label, 'All of Heliosphere');
+    assert.equal(heliosphere.around, null);
+    const home = contextLevel(universe, sun, 10 * sun.radius);
+    assert.equal(home.label, 'Inner planets');
+    assert.equal(home.around, null);
+    // Nothing larger enough: no context
+    assert.equal(contextLevel(universe, get('Europa'), reach(get('Europa'))), null);
 });
 
 test('small bodies and spacecraft are listed apart, under a name that says what they are', () => {

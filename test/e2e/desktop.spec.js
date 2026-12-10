@@ -118,6 +118,36 @@ test('clicking a planet on the map frames it with its moons', async ({ app, page
     expect(Math.abs(titan.x) < free.width / 2 && Math.abs(titan.y) < free.height / 2).toBe(true);
 });
 
+test('choosing a body again shows its whole orbit, and once more its moons', async ({ app, page }) => {
+    await page.keyboard.press('s');
+    const button = page.locator('.nav-item', { hasText: 'Jupiter' });
+    await button.click();
+    await app.settle();
+    const close = (await app.state()).scale;
+
+    // Again: its orbit around the Sun, centered on the Sun, still following Jupiter with its card open
+    await button.click();
+    await app.settle();
+    expect((await app.state()).followed).toBe('Jupiter');
+    await expect(page.locator('#focus-name')).toHaveText('Jupiter');
+    const sun = await app.fromFocus('Sun');
+    expect(near(sun.x, 0) && near(sun.y, 0)).toBe(true);
+    await expect(page.locator('#zoom-value')).toHaveText("Jupiter's orbit");
+    const free = await app.run(app => app.camera.free);
+    const orbit = await app.run(app => app.universe.get('Jupiter').orbit.a * app.camera.scale);
+    expect(orbit).toBeLessThan(Math.min(free.width, free.height) / 2);
+    expect(orbit).toBeGreaterThan(Math.min(free.width, free.height) / 2 * .7);
+
+    // A click on Jupiter on the map goes back to it with its moons
+    const at = await app.screenPosition('Jupiter');
+    await page.mouse.click(at.x, at.y);
+    await app.settle();
+    expect((await app.state()).followed).toBe('Jupiter');
+    expect((await app.state()).scale / close).toBeCloseTo(1, 1);
+    const jupiter = await app.fromFocus('Jupiter');
+    expect(near(jupiter.x, 0) && near(jupiter.y, 0)).toBe(true);
+});
+
 test('every body in the panels can be followed', async ({ app, page }) => {
     // One by one, over forty of them. Of the 200 and more stars, the nearest and the farthest of each
     // band, which are opened first

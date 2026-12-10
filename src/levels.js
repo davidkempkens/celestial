@@ -10,6 +10,7 @@ export const FIT = .9;            // a view fits what it shows into this share o
 export const SHOW_SECONDS = 10;   // real seconds a suggested speed takes for what it is named after
 const LIFE_SECONDS = 60;          // a star's whole life, at its suggested speed
 const MIN_GAP = 3;                // levels of the same body are at least this factor apart
+const CONTEXT_GAP = 1.5;          // a body's context is at least this factor larger than its view up close
 const MAX_CHILD_LEVELS = 3;
 
 const FAR_TYPES = ['Star', 'Black Hole', 'Galaxy'];
@@ -226,6 +227,22 @@ export function zoomLevels(universe, focus = null) {
         }
     }
     return levels.sort((a, b) => b.radius - a.radius);
+}
+
+/**
+ * The view of `body` in its context, which choosing it again switches to from the view up close (`near`,
+ * the radius in m that view shows): the largest of its own zoom levels, such as its whole orbit around
+ * what it goes around, or it and the Sun when it is far away, or all of a structure; for the Sun, the
+ * nearest view around it (the inner planets). { label, radius, around }: `around` is the body or point
+ * to center on while following `body`, or null for `body` itself. Null if nothing is enough larger.
+ */
+export function contextLevel(universe, body, near) {
+    const larger = level => level.radius > CONTEXT_GAP * near;
+    const own = zoomLevels(universe, body).filter(level => level.own && larger(level));
+    const level = own[0] ?? (body === universe.groups.sun ? zoomLevels(universe).filter(larger).at(-1) : null);
+    if (!level) return null;
+    const around = level.target ? (level.target === body ? null : level.target) : { x: level.x, y: level.y };
+    return { label: level.label, radius: level.radius, around };
 }
 
 /**

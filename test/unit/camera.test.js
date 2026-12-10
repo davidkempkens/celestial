@@ -45,6 +45,30 @@ test('while following, zooming keeps the body centered', () => {
     close(cam.screenY(body.y), 300);
 });
 
+test('a body can be followed while the view is centered on what it goes around', () => {
+    const cam = camera();
+    const planet = { x: 0, y: 0 };
+    const moon = { x: 4e8, y: 0 };
+    cam.follow(moon, 1e-6, { instant: true, around: planet });
+    assert.equal(cam.target, moon);
+    assert.equal(cam.centered, planet);
+    moon.x = 3e8;
+    planet.x = 1e7;
+    cam.update(0);
+    close(cam.x, 1e7);
+    // Followed plainly again, it is centered itself
+    cam.follow(moon, 1e-6, { instant: true });
+    assert.equal(cam.centered, moon);
+    cam.update(0);
+    close(cam.x, 3e8);
+    // Panning stops both
+    cam.follow(moon, 1e-6, { instant: true, around: planet });
+    cam.pan(10, 0);
+    assert.equal(cam.target, null);
+    assert.equal(cam.around, null);
+    assert.equal(cam.centered, null);
+});
+
 test('panning moves the view and stops following', () => {
     const cam = camera();
     cam.follow({ x: 0, y: 0 });

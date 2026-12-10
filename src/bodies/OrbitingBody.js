@@ -94,9 +94,9 @@ export class OrbitingBody extends Body {
     }
 
     // How far the body has dissolved into its orbit, 0 to 1: it goes round so often per frame that a point
-    // would only jump about. A followed body stays a point, since the view moves with it.
+    // would only jump about. The body the view is centered on stays a point, since the view moves with it.
     smear(view) {
-        if (view.camera.target === this) return 0;
+        if (view.camera.centered === this) return 0;
         const rx = this.orbit.a * view.scale;
         if (rx < MIN_SMEAR_ORBIT || rx > MAX_ORBIT_PX) return 0;
         const [from, to] = SMEAR;
@@ -169,7 +169,7 @@ export class OrbitingBody extends Body {
      */
     drawMotion(view) {
         const turns = this.turnsPerSecond(view);
-        if (!(turns > 0) || view.camera.target === this) return false;
+        if (!(turns > 0) || view.camera.centered === this) return false;
         const { cx, cy, rx, ry } = this.screenEllipse(view);
         if (rx < MIN_SMEAR_ORBIT || rx > MAX_ORBIT_PX) return false;
         const arc = Math.min(TAU, TAU * turns * SHUTTER);

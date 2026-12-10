@@ -44,7 +44,9 @@ export class Camera {
     scale = DEFAULT_SCALE;
     width = 0;           // viewport size in CSS px
     height = 0;
-    target = null;       // body to keep centered, or null
+    target = null;       // body to follow (keep centered), or null
+    around = null;       // while following, the body or point centered instead, to show the target in its
+                         // context (its orbit around its parent), or null
     flight = null;       // the move in progress, or null
     flightSpeed = DEFAULT_FLIGHT_SPEED;   // multiplier on how fast flights go
     offsetX = 0;         // the focus on screen, from the middle of the screen (px)
@@ -149,6 +151,7 @@ export class Camera {
     pan(dx, dy) {
         this.land();
         this.target = null;
+        this.around = null;
         this.#pinned = false;
         this.x -= dx / this.scale;
         this.y -= dy / this.scale;
@@ -159,22 +162,30 @@ export class Camera {
         this.y = y;
     }
 
-    // Keep `body` centered from now on, ending up at `scale`
-    follow(body, scale = this.scale, { instant = false } = {}) {
-        this.#moveTo(body, scale, instant);
+    // Keep `body` centered from now on, ending up at `scale`; or, `around` a body or point, keep that
+    // centered while following `body`
+    follow(body, scale = this.scale, { instant = false, around = null } = {}) {
+        this.#moveTo(around ?? body, scale, instant);
         this.target = body;
+        this.around = around;
+    }
+
+    // What the view keeps centered while following: the followed body, or what it is shown around
+    get centered() {
+        return this.target ? this.around ?? this.target : null;
     }
 
     // Go to a fixed world point, following nothing
     flyTo(x, y, scale = this.scale, { instant = false } = {}) {
         this.#moveTo({ x, y }, scale, instant);
         this.target = null;
+        this.around = null;
         this.#pinned = true;
     }
 
     #moveTo(anchor, scale, instant) {
         // A followed body keeps moving, so start from it; otherwise from where the camera is
-        const from = this.target && !this.flight ? this.target : { x: this.x, y: this.y };
+        const from = this.target && !this.flight ? this.centered : { x: this.x, y: this.y };
         const to = { anchor, scale: clampScale(scale) };
         this.flight = instant ? null : new Flight({ anchor: from, scale: this.scale }, to, Math.max(this.width, this.height, 1), this.flightSpeed);
         if (!this.flight || this.flight.done) {
@@ -187,6 +198,7 @@ export class Camera {
     // Stop following, and stop a flight where it is
     unfollow() {
         this.target = null;
+        this.around = null;
         this.flight = null;
         this.#pinned = false;
     }
@@ -222,7 +234,8 @@ export class Camera {
             this.scale = view.scale;
             if (this.flight.done) this.flight = null;
         } else if (this.target) {
-            this.lookAt(this.target.x, this.target.y);
+            const { x, y } = this.centered;
+            this.lookAt(x, y);
         }
     }
 

@@ -5,7 +5,7 @@ import { Renderer } from './render/Renderer.js';
 import { DEFAULT_SCALE, FOLLOW_SIZE, HOVER_DISTANCE } from './constants.js';
 import { DEFAULT_QUALITY, FrameMeter } from './quality.js';
 import { MYR, describeChange } from './evolution.js';
-import { fitScale, systemReach, timeSuggestions, zoomLevels } from './levels.js';
+import { contextLevel, fitScale, fittedRadius, systemReach, timeSuggestions, zoomLevels } from './levels.js';
 
 // Longest wall-clock step, so the simulation doesn't jump after the tab was in the background
 const MAX_FRAME_SECONDS = .1;
@@ -33,6 +33,7 @@ export class App {
     #slowUntil = 0;
     #spot = null;       // the last scale level jumped to that is a point, not a body (zoomLevels)
     #framing = null;    // a body just chosen, whose view refit() fits into the room its card leaves
+    #context = null;    // the followed body, while it is shown in its context (contextLevel)
 
     constructor({ canvas, universe, images, still = false }) {
         this.universe = universe;
@@ -208,11 +209,33 @@ export class App {
      * - `zoom: true` (chosen from the panels): its system in view, or the body FOLLOW_SIZE px in radius
      * - `zoom: 'system'` (clicked on the canvas): its system in view if it has one, else as it is
      * - otherwise as it is
+     * Chosen again either way, the view switches between it up close and in its context (showContext).
      */
     follow(body, { zoom = false } = {}) {
+        if (zoom && body === this.camera.target) {
+            this.showContext(body, this.#context !== body);
+            return;
+        }
         const framed = zoom === true || (zoom === 'system' && systemReach(this.universe, body) > 0);
         this.camera.follow(body, framed ? this.frameScale(body) : this.camera.scale, { instant: this.still });
         this.#framing = framed ? body : null;
+        this.#context = null;
+    }
+
+    // Show the followed `body` in its context (contextLevel: its whole orbit, centered on what it goes
+    // around, or it and the Sun), still following it; or, not `inContext` or without one, up close
+    showContext(body, inContext = true) {
+        const near = this.frameScale(body);
+        const context = inContext ? contextLevel(this.universe, body, fittedRadius(near, this.camera.free)) : null;
+        const scale = context ? fitScale(context.radius, this.camera.free) : near;
+        this.camera.follow(body, scale, { instant: this.still, around: context?.around ?? null });
+        this.#context = context ? body : null;
+        this.#framing = null;
+    }
+
+    // Whether the followed body is shown in its context
+    get inContext() {
+        return this.#context !== null && this.#context === this.camera.target;
     }
 
     // The scale to see a chosen body at: with all its moons (or a star's planets and companions) in the
@@ -235,11 +258,13 @@ export class App {
 
     unfollow() {
         this.camera.unfollow();
+        this.#context = null;
     }
 
     // Back to where the app starts: the inner planets around the Sun, following nothing
     goHome() {
         const { sun } = this.universe.groups;
+        this.#context = null;
         this.camera.flyTo(sun.x, sun.y, DEFAULT_SCALE, { instant: this.still });
     }
 
@@ -251,7 +276,7 @@ export class App {
         const scale = to?.scale ?? camera.scale;
         const target = camera.flight ? null : camera.target;
         if (target && target !== sun) return false;
-        const at = to?.anchor ?? target ?? camera;
+        const at = to?.anchor ?? camera.centered ?? camera;
         return Math.abs(Math.log(scale / DEFAULT_SCALE)) < HOME_SCALE && Math.hypot(at.x - sun.x, at.y - sun.y) * scale < HOME_PX;
     }
 
@@ -282,6 +307,7 @@ export class App {
     // of the screen the HUD leaves free
     goTo(level) {
         const scale = fitScale(level.radius, this.camera.free);
+        this.#context = null;
         if (level.target) {
             this.camera.follow(level.target, scale, { instant: this.still });
         } else {
