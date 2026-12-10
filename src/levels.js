@@ -255,16 +255,18 @@ export function timeSuggestions(universe, focus = null, { evolution = false } = 
     const { sun, planets } = universe.groups;
     const body = focus ?? sun;
     const list = [];
-    const add = (label, rate, what = `in ${SHOW_SECONDS} s`) => {
-        if (rate >= 1.5 && Number.isFinite(rate)) list.push({ label, rate, detail: `${what} · ${formatRate(rate)}` });
+    // `kind` says what it is about (suggestionFor): the body's own `orbit`, the `quickest` or another
+    // `child` of what goes around it, how it or its light `travel`s, or a star's `life`
+    const add = (label, rate, kind, what = `in ${SHOW_SECONDS} s`) => {
+        if (rate >= 1.5 && Number.isFinite(rate)) list.push({ label, rate, kind, detail: `${what} · ${formatRate(rate)}` });
     };
-    const orbitOf = other => {
+    const orbitOf = (other, kind) => {
         const p = period(other);
         if (!p) return;
-        add(other.parent === sun ? `A year on ${other.name}` : `${other.name}'s orbit`, p / SHOW_SECONDS);
+        add(other.parent === sun ? `A year on ${other.name}` : `${other.name}'s orbit`, p / SHOW_SECONDS, kind);
     };
 
-    if (!isRoot(body.parent) && !isFlying(body)) orbitOf(body);
+    if (!isRoot(body.parent) && !isFlying(body)) orbitOf(body, 'orbit');
 
     // What goes around it: the quickest and the slowest; around the Sun, the planets
     const children = body === sun
@@ -272,41 +274,55 @@ export function timeSuggestions(universe, focus = null, { evolution = false } = 
         : universe.pickable.filter(other => other.parent === body && !other.hidden && !isFlying(other));
     const timed = children.filter(other => period(other) > 0).sort((a, b) => period(a) - period(b));
     if (timed.length) {
-        orbitOf(timed[0]);
+        orbitOf(timed[0], 'quickest');
         const earth = timed.find(other => other.name === 'Earth');
-        if (earth) orbitOf(earth);
-        if (period(timed.at(-1)) > MIN_GAP * period(timed[0])) orbitOf(timed.at(-1));
+        if (earth) orbitOf(earth, 'child');
+        if (period(timed.at(-1)) > MIN_GAP * period(timed[0])) orbitOf(timed.at(-1), 'child');
     }
 
     // Something flying away: the distances it crosses
     if (body.type === 'Photon') {
-        add('Light crosses 1 AU', AU / C / SHOW_SECONDS);
-        add('Light crosses a light-year', LY / C / SHOW_SECONDS);
+        add('Light crosses 1 AU', AU / C / SHOW_SECONDS, 'travel');
+        add('Light crosses a light-year', LY / C / SHOW_SECONDS, 'travel');
     } else if (body.type === 'Probe' && body.speed > 0) {
-        add(`${body.name} flies 1 AU`, AU / body.speed / SHOW_SECONDS);
+        add(`${body.name} flies 1 AU`, AU / body.speed / SHOW_SECONDS, 'travel');
     }
 
     // Something far away: light from it to us, and across it
     const distance = body.distanceTo(sun);
     const around = body.type === 'Galaxy' && distance < body.radius;   // a structure the Sun is in
-    if (FAR_TYPES.includes(body.type) && distance > .05 * LY && !around) add('Its light on the way to us', distance / C / SHOW_SECONDS);
-    if (body.type === 'Galaxy') add(`Light crosses ${body.name}`, 2 * body.radius / C / SHOW_SECONDS);
+    if (FAR_TYPES.includes(body.type) && distance > .05 * LY && !around) add('Its light on the way to us', distance / C / SHOW_SECONDS, 'travel');
+    if (body.type === 'Galaxy') add(`Light crosses ${body.name}`, 2 * body.radius / C / SHOW_SECONDS, 'travel');
 
     // A star's life, while stellar evolution is on
     const life = body.life;
     if (evolution && life?.track && life.state) {
         const lifetime = life.track.lifetime;
-        if (Number.isFinite(lifetime)) add(`The life of ${body === sun ? 'the Sun' : body.name}`, lifetime * MYR / LIFE_SECONDS, `in ${LIFE_SECONDS / 60} min`);
+        if (Number.isFinite(lifetime)) add(`The life of ${body === sun ? 'the Sun' : body.name}`, lifetime * MYR / LIFE_SECONDS, 'life', `in ${LIFE_SECONDS / 60} min`);
         const phase = life.state.phase;
         if (phase && Number.isFinite(phase.end) && phase.end > life.state.age) {
             const next = life.track.phases.find(p => p.start >= phase.end);
-            if (next) add(`Until it is a ${phaseName(next.kw).toLowerCase()}`, (phase.end - life.state.age) * MYR / SHOW_SECONDS);
+            if (next) add(`Until it is a ${phaseName(next.kw).toLowerCase()}`, (phase.end - life.state.age) * MYR / SHOW_SECONDS, 'life');
         }
     }
 
     // Slowest first, without two that are nearly the same
     list.sort((a, b) => a.rate - b.rate);
     return list.filter((item, i) => i === 0 || item.rate / list[i - 1].rate > 1.3);
+}
+
+/**
+ * The one of `list` (timeSuggestions) that fits the view of the followed body, for its card: in its
+ * context (contextLevel) its own orbit, or how it or its light travels; up close the quickest of what
+ * goes around it, which is what moves there. Null for an empty list.
+ */
+export function suggestionFor(list, inContext = false) {
+    const order = inContext ? ['orbit', 'travel', 'life', 'quickest'] : ['quickest', 'orbit', 'life', 'travel'];
+    for (const kind of order) {
+        const item = list.find(other => other.kind === kind);
+        if (item) return item;
+    }
+    return list[0] ?? null;
 }
 
 // The level nearest to `radius` (m), on a log scale, if it is within a factor of `within`

@@ -1577,21 +1577,117 @@ body.hud-hidden .focus-card {
     min-width: 0;
 }
 
+/* The name and the speed that fits the view; the speed goes under the name if both don't fit */
+.focus-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+    min-width: 0;
+}
+
 .focus-title h2 {
+    display: flex;
+    align-items: baseline;
+    min-width: 0;
     margin: 0;
-    overflow: hidden;
     font-size: 17px;
     font-weight: 650;
     letter-spacing: -.01em;
     line-height: 1.25;
     white-space: nowrap;
+}
+
+/* The name switches the view (up close, in its context): it looks like the title, not a button */
+.focus-name {
+    min-width: 0;
+    margin: -2px -5px;
+    padding: 2px 5px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-align: left;
+    cursor: zoom-in;
+    transition: background-color .15s;
+}
+
+.focus-name>span {
+    display: block;
+    overflow: hidden;
     text-overflow: ellipsis;
 }
 
+.focus-name:hover {
+    background: var(--surface-hover);
+}
+
+.focus-card.in-context .focus-name {
+    cursor: zoom-out;
+}
+
 .focus-symbol {
-    margin-left: 4px;
+    flex: none;
+    margin-left: 6px;
     color: var(--text-faint);
     font-weight: 400;
+}
+
+/* The speed that fits the view, as a pill */
+.focus-time {
+    display: inline-flex;
+    flex: 0 1 auto;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    max-width: 100%;
+    height: 24px;
+    padding: 0 9px 0 7px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .03);
+    color: var(--text-muted);
+    font: 500 12px/1 var(--font-sans);
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color .15s, border-color .15s, color .15s;
+}
+
+.focus-time[hidden] {
+    display: none;
+}
+
+.focus-time .icon {
+    flex: none;
+    width: 14px;
+    height: 14px;
+}
+
+.focus-time>span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.focus-time:hover {
+    border-color: var(--border-strong);
+    background: var(--surface-hover);
+    color: var(--text);
+}
+
+.focus-time.is-active {
+    border-color: rgba(140, 200, 255, .45);
+    background: var(--accent-soft);
+    color: var(--accent);
+}
+
+/* Touch-sized where the panels are a drawer */
+@media (max-width: 900px), (max-height: 520px) {
+    .focus-time {
+        height: 30px;
+        padding: 0 11px 0 9px;
+    }
 }
 
 .focus-title p {

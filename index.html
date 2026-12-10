@@ -240,7 +240,18 @@
         <header class="focus-head">
             <span class="dot"></span>
             <div class="focus-title">
-                <h2><span id="focus-name"></span> <span class="focus-symbol" id="focus-symbol"></span></h2>
+                <div class="focus-line">
+                    <!-- The name switches between the body up close and in its context -->
+                    <h2><button id="focus-view" class="focus-name" type="button" data-tip-pos="top"><span id="focus-name"></span></button><span class="focus-symbol" id="focus-symbol"></span></h2>
+                    <!-- The speed that fits the view: what moves there, or its own orbit -->
+                    <button id="focus-time" class="focus-time" type="button" aria-pressed="false" data-tip-pos="top" hidden>
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="9" />
+                            <path d="M12 7v5l3 2" />
+                        </svg>
+                        <span id="focus-time-label"></span>
+                    </button>
+                </div>
                 <p id="focus-sub"></p>
             </div>
             <button id="focus-close" class="icon-btn" type="button" aria-label="Stop following" data-tip="Stop following (Esc)" data-tip-align="end">

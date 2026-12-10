@@ -5,7 +5,7 @@ import { Renderer } from './render/Renderer.js';
 import { DEFAULT_SCALE, FOLLOW_SIZE, HOVER_DISTANCE } from './constants.js';
 import { DEFAULT_QUALITY, FrameMeter } from './quality.js';
 import { MYR, describeChange } from './evolution.js';
-import { contextLevel, fitScale, fittedRadius, systemReach, timeSuggestions, zoomLevels } from './levels.js';
+import { contextLevel, fitScale, fittedRadius, suggestionFor, systemReach, timeSuggestions, zoomLevels } from './levels.js';
 
 // Longest wall-clock step, so the simulation doesn't jump after the tab was in the background
 const MAX_FRAME_SECONDS = .1;
@@ -145,6 +145,11 @@ export class App {
         return timeSuggestions(this.universe, this.followed, { evolution: this.universe.evolution.enabled });
     }
 
+    // The speed that fits the view of the followed body (suggestionFor), for its card, or null
+    focusSuggestion() {
+        return this.followed ? suggestionFor(this.timeSuggestions(), this.inContext) : null;
+    }
+
     // Back to today: the current date and where everything is now
     goLive() {
         this.clock.goLive();
@@ -205,28 +210,31 @@ export class App {
     }
 
     /**
-     * Fly to `body` and keep it centered (with reduced motion, go there at once). The zoom:
-     * - `zoom: true` (chosen from the panels): its system in view, or the body FOLLOW_SIZE px in radius
-     * - `zoom: 'system'` (clicked on the canvas): its system in view if it has one, else as it is
-     * - otherwise as it is
-     * Chosen again either way, the view switches between it up close and in its context (showContext).
+     * Fly to `body` and keep it centered (with reduced motion, go there at once). With `zoom` (chosen on
+     * the map or in the panels) it is framed up close: its system in view, or the body FOLLOW_SIZE px in
+     * radius; chosen again, the view switches between that and its context (showContext). Without, the
+     * zoom stays as it is.
      */
     follow(body, { zoom = false } = {}) {
         if (zoom && body === this.camera.target) {
             this.showContext(body, this.#context !== body);
             return;
         }
-        const framed = zoom === true || (zoom === 'system' && systemReach(this.universe, body) > 0);
-        this.camera.follow(body, framed ? this.frameScale(body) : this.camera.scale, { instant: this.still });
-        this.#framing = framed ? body : null;
+        this.camera.follow(body, zoom ? this.frameScale(body) : this.camera.scale, { instant: this.still });
+        this.#framing = zoom ? body : null;
         this.#context = null;
+    }
+
+    // The view of `body` in its context (contextLevel), or null if it has none
+    contextOf(body) {
+        return contextLevel(this.universe, body, fittedRadius(this.frameScale(body), this.camera.free));
     }
 
     // Show the followed `body` in its context (contextLevel: its whole orbit, centered on what it goes
     // around, or it and the Sun), still following it; or, not `inContext` or without one, up close
     showContext(body, inContext = true) {
         const near = this.frameScale(body);
-        const context = inContext ? contextLevel(this.universe, body, fittedRadius(near, this.camera.free)) : null;
+        const context = inContext ? this.contextOf(body) : null;
         const scale = context ? fitScale(context.radius, this.camera.free) : near;
         this.camera.follow(body, scale, { instant: this.still, around: context?.around ?? null });
         this.#context = context ? body : null;

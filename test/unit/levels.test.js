@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createUniverse } from '../../src/universe.js';
-import { FIT, REGIONS, SHOW_SECONDS, fitScale, fittedRadius, ladder, levelAt, minorName, reach, contextLevel, regionInView, systemReach, timeSuggestions, zoomLevels } from '../../src/levels.js';
+import { FIT, REGIONS, SHOW_SECONDS, fitScale, fittedRadius, ladder, levelAt, minorName, reach, contextLevel, regionInView, suggestionFor, systemReach, timeSuggestions, zoomLevels } from '../../src/levels.js';
 import { AU, C, LY } from '../../src/constants.js';
 
 const data = JSON.parse(readFileSync(new URL('../../data/bodies.json', import.meta.url), 'utf8'));
@@ -255,6 +255,24 @@ test('suggested speeds for light, probes and far away bodies', () => {
     assert.ok(way.rate > 8 * LY / C / SHOW_SECONDS);
     // The Milky Way holds the Sun: only the light crossing it
     assert.deepEqual(labels(timeSuggestions(universe, get('Milky Way'))), ['Light crosses Milky Way']);
+});
+
+test('the focus card suggests the speed that fits the view: what moves up close, its own orbit in context', () => {
+    const pick = (name, inContext) => suggestionFor(timeSuggestions(universe, get(name)), inContext)?.label;
+    // Jupiter with its moons: the quickest of them; its whole orbit: a year on it
+    assert.equal(pick('Jupiter', false), "Amalthea's orbit");
+    assert.equal(pick('Jupiter', true), 'A year on Jupiter');
+    // Nothing goes around Europa: its own orbit either way
+    assert.equal(pick('Europa', false), "Europa's orbit");
+    assert.equal(pick('Europa', true), "Europa's orbit");
+    // The Sun has no orbit: its quickest planet
+    assert.equal(pick('Sun', true), 'A year on Mercury');
+    // Light and probes: how far they get
+    assert.equal(pick('C', true), 'Light crosses 1 AU');
+    assert.equal(pick('Voyager 1', false), 'Voyager 1 flies 1 AU');
+    assert.equal(pick('Sirius A', true), 'Its light on the way to us');
+    assert.equal(suggestionFor([]), null);
+    for (const item of timeSuggestions(universe, get('Jupiter'))) assert.ok(['orbit', 'quickest', 'child'].includes(item.kind), item.kind);
 });
 
 test('with stellar evolution, a star suggests its life and its next stage', () => {

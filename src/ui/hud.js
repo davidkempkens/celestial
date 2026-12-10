@@ -176,7 +176,10 @@ export class Hud {
             scaleLine: $('scale-line'),
             focusCard: $('focus-card'),
             focusName: $('focus-name'),
+            focusView: $('focus-view'),
             focusSymbol: $('focus-symbol'),
+            focusTime: $('focus-time'),
+            focusTimeLabel: $('focus-time-label'),
             focusSub: $('focus-sub'),
             focusAbout: $('focus-about'),
             focusMore: $('focus-more'),
@@ -529,6 +532,14 @@ export class Hud {
         e.followChip.addEventListener('click', () => app.goHome());
         e.zoomHome.addEventListener('click', () => app.goHome());
         e.focusClose.addEventListener('click', () => app.unfollow());
+        // The name switches the view between the body up close and in its context
+        e.focusView.addEventListener('click', () => {
+            if (app.followed) app.showContext(app.followed, !app.inContext);
+        });
+        // Its speed, or real time again if time runs at it already
+        e.focusTime.addEventListener('click', () => {
+            app.setRate(e.focusTime.classList.contains('is-active') ? MIN_RATE : Number(e.focusTime.dataset.rate));
+        });
         e.focusMore.addEventListener('click', () => this.#openAbout(!e.focusAbout.classList.contains('is-open')));
 
         e.playPause.addEventListener('click', () => app.clock.togglePause());
@@ -771,6 +782,37 @@ export class Hud {
             mark.tick.classList.toggle('is-on', on);
         }
         if (this.timePanelOpen) this.#layoutRateMarks();
+    }
+
+    // The name switches between the followed body up close and in its context (App.showContext), and
+    // the speed next to it is the one that fits the view (App.focusSuggestion)
+    #renderFocusView() {
+        const { app, el: e } = this;
+        const body = app.followed;
+        if (!body) return;   // the card fades out with its last content
+        const context = app.inContext ? null : app.contextOf(body);
+        const tip = app.inContext ? 'Zoom back in' : context ? `Zoom out: ${context.label}` : `Zoom in on ${body.name}`;
+        e.focusCard.classList.toggle('in-context', app.inContext);
+        e.focusView.dataset.tip = tip;
+        e.focusView.setAttribute('aria-label', `${body.name}: ${tip}`);
+        const item = app.focusSuggestion();
+        e.focusTime.hidden = !item;
+        if (item) {
+            e.focusTime.dataset.rate = String(item.rate);
+            e.focusTime.dataset.detail = `${item.label} ${item.detail}`;
+            e.focusTimeLabel.textContent = item.label;
+        }
+        this.#markFocusTime();
+    }
+
+    // The card's speed is lit while time runs at it; chosen then, it goes back to real time
+    #markFocusTime() {
+        const { app, el: e } = this;
+        if (e.focusTime.hidden) return;
+        const on = !app.clock.paused && sameRate(Number(e.focusTime.dataset.rate), app.clock.seconds);
+        e.focusTime.classList.toggle('is-active', on);
+        e.focusTime.setAttribute('aria-pressed', String(on));
+        e.focusTime.dataset.tip = on ? 'Back to real time' : e.focusTime.dataset.detail;
     }
 
     // ---- Scale levels ----
@@ -1023,6 +1065,10 @@ export class Hud {
             if (app.followed) this.#refreshStats(app.followed);
             if (evolution.enabled) this.#refreshLists();
         }
+
+        // The card's name and speed fit the view: up close or in its context
+        if (this.#changed('focusView', app.followed && `${app.followed.name} ${app.inContext} ${evolution.enabled}`)) this.#renderFocusView();
+        if (this.#changed('focusRate', `${clock.seconds} ${clock.paused}`)) this.#markFocusTime();
     }
 
     // News about stars: the most important of what happened since the last frame

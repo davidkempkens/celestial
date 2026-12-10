@@ -64,8 +64,11 @@ luminosity, temperature and constellation. On a phone held upright, tabs switch 
 
 ![Snapshot of Jupiter](img/jupiter.png)
 
-Choose a planet, on the map or in the panels, and it is framed with all its moons. Choose it again for
-its whole orbit around the Sun (a moon's around its planet, a star's way to us), and once more to go back.
+Choose a planet, on the map or in the panels, and it is framed with all its moons. Choose it again, or
+click its name in its card, for its whole orbit around the Sun (a moon's around its planet, a star's way
+to us), and once more to go back. Next to the name, the card suggests a speed for what you see: up close
+an orbit of its quickest moon, in its context one of its years. Click it to run time at that speed, and
+again for real time.
 
 #### Asteroids, comets and spacecraft
 

@@ -148,6 +148,53 @@ test('choosing a body again shows its whole orbit, and once more its moons', asy
     expect(near(jupiter.x, 0) && near(jupiter.y, 0)).toBe(true);
 });
 
+test('a click on a body without moons on the map frames it up close', async ({ app, page }) => {
+    await page.keyboard.press('s');
+    const at = await app.screenPosition('Venus');
+    await page.mouse.click(at.x, at.y);
+    await app.settle();
+    expect((await app.state()).followed).toBe('Venus');
+    const framed = await app.run(app => app.frameScale(app.universe.get('Venus')));
+    expect((await app.state()).scale / framed).toBeCloseTo(1, 1);
+});
+
+test('the name in the focus card switches the view, and the speed next to it fits the view', async ({ app, page }) => {
+    await page.keyboard.press('s');
+    await page.locator('.nav-item', { hasText: 'Jupiter' }).click();
+    await app.settle();
+    const close = (await app.state()).scale;
+    const name = page.locator('#focus-view');
+    const speed = page.locator('#focus-time');
+    // Up close with its moons, what moves there: the quickest of them
+    await expect(name).toHaveAttribute('data-tip', "Zoom out: Jupiter's orbit");
+    await expect(speed).toHaveText("Amalthea's orbit");
+
+    // The name: its whole orbit, and a year on it
+    await name.click();
+    await app.settle();
+    expect((await app.state()).followed).toBe('Jupiter');
+    await expect(page.locator('#zoom-value')).toHaveText("Jupiter's orbit");
+    await expect(name).toHaveAttribute('data-tip', 'Zoom back in');
+    await expect(speed).toHaveText('A year on Jupiter');
+
+    // The speed runs time at a year on Jupiter in a few seconds, also from a pause; chosen again, real time
+    const year = await app.run(app => app.universe.get('Jupiter').orbit.period / 10);
+    await speed.click();
+    expect(await app.run(app => app.clock.seconds) / year).toBeCloseTo(1, 6);
+    expect((await app.state()).paused).toBe(false);
+    await expect(speed).toHaveClass(/is-active/);
+    await expect(speed).toHaveAttribute('aria-pressed', 'true');
+    await speed.click();
+    expect(await app.run(app => app.clock.seconds)).toBe(1);
+    await expect(speed).not.toHaveClass(/is-active/);
+
+    // The name again: back to it with its moons
+    await name.click();
+    await app.settle();
+    expect((await app.state()).scale / close).toBeCloseTo(1, 1);
+    await expect(speed).toHaveText("Amalthea's orbit");
+});
+
 test('every body in the panels can be followed', async ({ app, page }) => {
     // One by one, over forty of them. Of the 200 and more stars, the nearest and the farthest of each
     // band, which are opened first
