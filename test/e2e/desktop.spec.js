@@ -127,6 +127,17 @@ test('moon chips follow moons and show their siblings', async ({ app, page }) =>
     await expect(page.locator('.moon-chip.is-active')).toHaveText('Europa');
 });
 
+test('the card of a structure says what it is', async ({ app, page }) => {
+    await page.locator('.nav-item', { hasText: 'Heliosphere' }).click();
+    await expect(page.locator('#focus-sub')).toHaveText('Bubble of the solar wind');
+    await expect(page.locator('#focus-about')).toContainText('heliopause');
+    // All of it, on a large screen
+    await expect(page.locator('#focus-more')).toBeHidden();
+    // Not for a planet
+    await page.locator('.nav-item', { hasText: 'Jupiter' }).click();
+    await expect(page.locator('#focus-about')).toBeHidden();
+});
+
 test('Earth lists its moon and satellites', async ({ page }) => {
     await page.goto('/');
     await page.locator('.nav-item', { hasText: 'Earth' }).click();

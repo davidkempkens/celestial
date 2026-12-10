@@ -4056,7 +4056,9 @@
     "mass": 0,
     "color": "#F2A516",
     "type": "Galaxy",
-    "look": "bubble"
+    "look": "bubble",
+    "kind": "Bubble of the solar wind",
+    "about": "The solar wind, a stream of charged particles from the Sun, blows a bubble into the thin gas between the stars. About 90 AU out it slows below the speed of sound (the termination shock); at the heliopause, about 120 AU out, it meets the wind between the stars and stops. Voyager 1 crossed the heliopause in 2012, Voyager 2 in 2018."
   },
   {
     "name": "Hill Sphere",
@@ -4067,7 +4069,9 @@
     "mass": 0,
     "color": "#9B8CFF",
     "type": "Galaxy",
-    "look": "bubble"
+    "look": "bubble",
+    "kind": "Reach of the Sun's gravity",
+    "about": "Inside it, the Sun's gravity beats the pull of the rest of the Milky Way, so a body there can orbit the Sun; farther out, the galaxy's tides and passing stars pull it away. Its edge, about 2 light-years out, is where the Oort cloud of icy comets fades out: the outer edge of the Solar System."
   },
   {
     "name": "Local Interstellar Cloud",
@@ -4078,7 +4082,9 @@
     "mass": 2.01e30,
     "color": "#6FD3E8",
     "type": "Galaxy",
-    "look": "cloud"
+    "look": "cloud",
+    "kind": "Cloud of gas between the stars",
+    "about": "A wisp of gas about 30 light-years across that the Sun is passing through, near its edge. At some 7,000 K it is hot, but with about one atom in every 3 cubic centimeters it is far thinner than the best vacuum made on Earth. It drifts inside the Local Bubble, a cavity of even thinner gas blown out by supernovae over the last 14 million years."
   },
   {
     "name": "Orion Arm",
@@ -4089,7 +4095,9 @@
     "mass": 8.2e36,
     "color": "#8FB8FF",
     "type": "Galaxy",
-    "look": "region"
+    "look": "region",
+    "kind": "Spiral arm of the Milky Way",
+    "about": "Also called the Local Arm: a minor spiral arm about 10,000 light-years long and 3,500 wide, between the larger Sagittarius and Perseus arms. The Sun lies near its inner edge, about halfway along it. Nearly every star you can see without a telescope belongs to it, and so does the Orion Nebula."
   },
   {
     "name": "Milky Way",
@@ -4100,7 +4108,9 @@
     "mass": 1.15e42,
     "color": "#FFE3B8",
     "type": "Galaxy",
-    "look": "spiral"
+    "look": "spiral",
+    "kind": "Barred spiral galaxy",
+    "about": "Our galaxy: 100 to 400 billion stars, seen from inside as the band of light across the night sky. Its bright disk is about 100,000 light-years across, and its faintest stars reach about twice as far. The Sun is some 26,000 light-years from the center, where the black hole Sagittarius A* sits, and goes once around it every 230 million years or so."
   },
   {
     "name": "Local Group",
@@ -4111,7 +4121,9 @@
     "mass": 4e42,
     "color": "#B9A7FF",
     "type": "Galaxy",
-    "look": "group"
+    "look": "group",
+    "kind": "Group of galaxies",
+    "about": "The Milky Way's home: more than 80 galaxies, most of them small dwarfs, held together by their gravity. Andromeda and the Milky Way are the two largest, then Triangulum. Andromeda is coming toward us at about 110 km/s, and the two may merge within the next 10 billion years."
   },
   {
     "name": "Virgo Supercluster",
@@ -4122,7 +4134,9 @@
     "mass": 2.96e45,
     "color": "#7FC8FF",
     "type": "Galaxy",
-    "look": "web"
+    "look": "web",
+    "kind": "Supercluster of galaxies",
+    "about": "Also called the Local Supercluster: at least 100 groups and clusters of galaxies, the Local Group among them, around the Virgo Cluster and its giant galaxy M87, about 54 million light-years away. Since 2014 it counts as one lobe of the far larger Laniakea Supercluster."
   },
   {
     "name": "Laniakea Supercluster",
@@ -4133,7 +4147,9 @@
     "mass": 2e47,
     "color": "#FFB27F",
     "type": "Galaxy",
-    "look": "web"
+    "look": "web",
+    "kind": "Supercluster of galaxies",
+    "about": "Our home supercluster, mapped in 2014 by how galaxies move rather than where they are: some 100,000 galaxies within it stream toward a common center, the Great Attractor. Its name is Hawaiian for “immeasurable heaven”. It holds about 100 quadrillion times the mass of the Sun."
   },
   {
     "name": "Pisces-Cetus Supercluster Complex",
@@ -4144,7 +4160,9 @@
     "mass": 2e48,
     "color": "#8FF0C8",
     "type": "Galaxy",
-    "look": "web"
+    "look": "web",
+    "kind": "Filament of galaxies",
+    "about": "One of the largest structures known: a filament of about 60 clusters of galaxies, some billion light-years long, Laniakea among them. R. Brent Tully found it in 1987. Between such filaments lie voids, nearly empty spaces hundreds of millions of light-years wide."
   },
   {
     "name": "Observable Universe",
@@ -4155,7 +4173,9 @@
     "mass": 1.5e53,
     "color": "#D7C2FF",
     "type": "Galaxy",
-    "look": "web"
+    "look": "web",
+    "kind": "All that can be seen",
+    "about": "As far as light could have come to us in the 13.8 billion years since the Big Bang. Space has stretched while it traveled, so the places it set out from are now about 46.5 billion light-years away. It holds hundreds of billions of galaxies; the universe goes on beyond, but its light has not reached us yet."
   },
   {
     "name": "M87",
@@ -4166,7 +4186,9 @@
     "mass": 1.2e43,
     "color": "#FFD9A0",
     "type": "Galaxy",
-    "look": "elliptical"
+    "look": "elliptical",
+    "kind": "Giant elliptical galaxy",
+    "about": "One of the most massive galaxies nearby, at the heart of the Virgo Cluster, with trillions of stars and some 12,000 globular clusters. Its black hole, M87*, was the first ever pictured, by the Event Horizon Telescope in 2019, and shoots out a jet of plasma 5,000 light-years long."
   },
   {
     "name": "Andromeda",
@@ -4178,7 +4200,9 @@
     "color": "#CFE0FF",
     "type": "Galaxy",
     "phi": 332,
-    "look": "spiral"
+    "look": "spiral",
+    "kind": "Spiral galaxy",
+    "about": "The nearest large galaxy, also known as M31, with about a trillion stars. On a dark night it can be seen without a telescope, a faint smudge in the constellation Andromeda: light that set out 2.5 million years ago, the farthest most people can see with the naked eye."
   },
   {
     "name": "God",

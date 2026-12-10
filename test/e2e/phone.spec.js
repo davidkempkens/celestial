@@ -64,6 +64,22 @@ test('a star is found by name and followed from the search field', async ({ app,
     await expect(page.locator('#focus-sub')).toHaveText('Blue-white supergiant');
 });
 
+test('on a phone the text about a structure opens with a button', async ({ app, page }) => {
+    await app.run(app => app.follow(app.universe.get('Hill Sphere')));
+    const about = page.locator('#focus-about');
+    const more = page.locator('#focus-more');
+    await expect(about).toContainText('Milky Way');
+    await expect(more).toHaveText('More');
+    const short = await about.evaluate(node => node.clientHeight);
+    await more.tap();
+    await expect(more).toHaveText('Less');
+    await expect(more).toHaveAttribute('aria-expanded', 'true');
+    expect(await about.evaluate(node => node.clientHeight)).toBeGreaterThan(short);
+    // Another body starts short again
+    await app.run(app => app.follow(app.universe.get('Heliosphere')));
+    await expect(more).toHaveText('More');
+});
+
 test('tapping a body in the drawer follows it and closes the drawer', async ({ app, page }) => {
     await page.locator('#toggle-panels').tap();
     await page.locator('.nav-item', { hasText: 'Saturn' }).tap();

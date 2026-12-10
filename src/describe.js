@@ -64,12 +64,12 @@ export function starKind(spectral = '') {
     return 'KM'.includes(letter) ? dwarf : `${color} star`;
 }
 
-// e.g. "Planet · orbits the Sun", "Red dwarf · orbits Alpha Centauri A", or with stellar evolution
-// "Star · Red giant"
+// e.g. "Planet · orbits the Sun", "Red dwarf · orbits Alpha Centauri A", "Bubble of the solar wind" (the
+// `kind` of the data), or with stellar evolution "Star · Red giant"
 export function subtitle(body) {
     const state = body.life?.state;
     if (state) return state.kw < 0 ? 'Star · not born yet' : `Star · ${phaseName(state.kw)}`;
-    const parts = [body.type === 'Star' ? starKind(body.spectral) : typeLabel(body)];
+    const parts = [body.kind ?? (body.type === 'Star' ? starKind(body.spectral) : typeLabel(body))];
     if (body.hidden) parts.push(whyHidden(body));
     else if (orbitsParent(body)) parts.push(`orbits ${parentName(body)}`);
     return parts.filter(Boolean).join(' · ');

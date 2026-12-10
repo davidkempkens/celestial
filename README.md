@@ -66,6 +66,10 @@ luminosity, temperature and constellation. On a phone held upright, tabs switch 
 
 ![Snapshot of Galaxies](img/fancy-galaxies.png)
 
+Follow one of the scales the Sun sits in, from the heliosphere and the reach of its gravity (the Hill
+sphere) to the Local Group, the Laniakea Supercluster and the observable universe, and its card says
+what it is.
+
 #### Watch stars live and die
 
 Turn on **stellar evolution** in the settings (or press `E`) and speed up time. The stars age with the

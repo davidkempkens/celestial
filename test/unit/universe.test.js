@@ -172,7 +172,15 @@ test('descriptions', () => {
     assert.equal(subtitle(get('Sirius B')), 'White dwarf · orbits Sirius A');
     assert.equal(subtitle(get('Betelgeuse')), 'Red supergiant');
     assert.equal(subtitle(get('Voyager 1')), 'Space probe');
-    assert.equal(subtitle(get('Milky Way')), '');
+    // A structure says what kind of thing it is, and what that means
+    assert.equal(subtitle(get('Milky Way')), 'Barred spiral galaxy');
+    assert.equal(subtitle(get('Heliosphere')), 'Bubble of the solar wind');
+    assert.match(get('Heliosphere').about, /heliopause/);
+    assert.match(get('Hill Sphere').about, /gravity/);
+    for (const structure of universe.groups.structures) {
+        assert.ok(structure.kind && structure.about.length > 100, structure.name);
+    }
+    assert.equal(get('Earth').about, undefined);
     assert.equal(typeLabel(get('M87*')), 'Black hole');
 
     assert.deepEqual(stats(get('Voyager 1')).map(([label]) => label), ['Mass', 'Distance', 'Speed']);

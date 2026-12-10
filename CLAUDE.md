@@ -68,7 +68,7 @@ There is no linter or bundler.
   - `Galaxy`: meters and kg
   - `Planet`, `Exoplanet`, `Dwarf`, `Moon`: radius, `periapsis` and `apoapsis` in meters, mass in kg
 - `look` (Galaxy): what it is painted as: `spiral`, `elliptical`, `group`, `web`, `cloud`, or an empty `bubble` or `region`.
-- Optional fields: `rings` (Planet), `colors` (black holes), `velocity` in m/s (circular motion for the types that don't use apsides).
+- Optional fields: `rings` (Planet), `colors` (black holes), `velocity` in m/s (circular motion for the types that don't use apsides), and for any type `kind` (what it is, the focus card's subtitle in place of the type) and `about` (a few sentences on what it is, shown in the focus card). Every structure has both; `universe.test.js` checks it.
 
 `createUniverse(data, { random, date })` also generates bodies in code:
 
@@ -138,7 +138,7 @@ Off by default; the settings popover and `E` turn it on (`universe.setEvolution(
 
 ### HUD and input
 
-- The HUD is HTML over the canvas (`index.html`, `style/style.css`, whose design tokens are custom properties at the top). It has a top bar (follow chip, time bar, actions), body lists in two side panels, a focus card for the followed body (stats, plus chips for what orbits it), a scale bar, zoom controls and a `<dialog>` of shortcuts.
+- The HUD is HTML over the canvas (`index.html`, `style/style.css`, whose design tokens are custom properties at the top). It has a top bar (follow chip, time bar, actions), body lists in two side panels, a focus card for the followed body (its `about` text, stats, plus chips for what orbits it; on phones the text shows three lines and a More button, `#fitAbout`), a scale bar, zoom controls and a `<dialog>` of shortcuts.
 - The two side panels are one ladder of `REGIONS` (`#buildLadder`): a rail with a node per region, its name and a pill with how far it reaches that zooms out to it, and its bodies, each with a mark of its kind (`kindOf`: star, planet, small body, craft, black hole, galaxy, region) and how far out it is (`#meta`). The left panel ("Solar System") ends with a button on to the right one. The region in view (`regionInView`) is lit up and `aria-current`, and on a phone upright the tab of its panel gets a dot.
 - The right panel ("Stars & beyond") starts with a search field in a bar that stays at its top (`/` focuses it; Enter follows the first result, arrows move through them, Esc clears and then leaves). While it has text, the results replace the ladder. The stars of a region with bands are listed in them by distance, nearest open, each with a button that flies to the Sun's point at that scale; following a star opens its band and scrolls to it (`#reveal`), also when a closed drawer is opened. Jumping to a point (a band, a zoom level without a body) stops following first and re-measures the free part of the screen, so the view fits the room the closed focus card leaves (`Hud.#goTo`).
 - Away from the start view (`app.isHome`), a house button slides in at the left of the zoom (`.zoom.is-away`) and calls `app.goHome()`, as do the follow chip and `C`.

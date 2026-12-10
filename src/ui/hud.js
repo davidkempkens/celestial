@@ -177,6 +177,8 @@ export class Hud {
             focusName: $('focus-name'),
             focusSymbol: $('focus-symbol'),
             focusSub: $('focus-sub'),
+            focusAbout: $('focus-about'),
+            focusMore: $('focus-more'),
             focusStats: $('focus-stats'),
             focusClose: $('focus-close'),
             orbiters: $('focus-orbiters'),
@@ -506,6 +508,7 @@ export class Hud {
         e.followChip.addEventListener('click', () => app.goHome());
         e.zoomHome.addEventListener('click', () => app.goHome());
         e.focusClose.addEventListener('click', () => app.unfollow());
+        e.focusMore.addEventListener('click', () => this.#openAbout(!e.focusAbout.classList.contains('is-open')));
 
         e.playPause.addEventListener('click', () => app.clock.togglePause());
         e.goLive.addEventListener('click', () => app.goLive());
@@ -842,9 +845,27 @@ export class Hud {
         if (e.focusCard.classList.contains('is-open') && (drawer || !this.panelsHidden)) nodes.push(e.focusCard);
         // A drawer is open only for a moment, and the view shouldn't jump for it
         if (!drawer && !this.panelsHidden) nodes.push(e.panelLeft, e.panelRight);
+        this.#fitAbout();
         const boxes = nodes.map(node => node.getBoundingClientRect());
         // With reduced motion the view doesn't glide
         camera.setInsets(insetsAround(boxes, camera.width, camera.height, INSET_GAP), { instant: this.app.still });
+    }
+
+    // On a phone, the text about a structure shows its first lines and a button for the rest
+    #openAbout(open) {
+        const { focusAbout: about, focusMore: more } = this.el;
+        about.classList.toggle('is-open', open);
+        more.textContent = open ? 'Less' : 'More';
+        more.setAttribute('aria-expanded', String(open));
+        this.#fitAbout();
+    }
+
+    // The button only where the text is cut, or opened
+    #fitAbout() {
+        const { focusAbout: about, focusMore: more } = this.el;
+        const open = about.classList.contains('is-open');
+        const show = !about.hidden && (open || about.scrollHeight > about.clientHeight + 1);
+        if (more.hidden === show) more.hidden = !show;
     }
 
     // ---- Every frame ----
@@ -1030,6 +1051,9 @@ export class Hud {
         const sub = subtitle(body);
         e.focusSub.textContent = sub;
         e.focusSub.hidden = !sub;
+        e.focusAbout.textContent = body.about ?? '';
+        e.focusAbout.hidden = !body.about;
+        this.#openAbout(false);
 
         this.#renderStats(stats(body));
         this.#lifeTrack = null;

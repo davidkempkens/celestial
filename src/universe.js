@@ -171,6 +171,9 @@ export function createUniverse(data, { random = Math.random, date = Date.now() }
         const parent = byName.get(entry.center);
         if (!parent) throw new Error(`Unknown center "${entry.center}" for ${entry.name}: centers must come earlier in the file`);
         const body = createBody(entry, parent, random, days);
+        // What it is and what that means, in words, for the focus card (structures have them)
+        if (entry.kind) body.kind = entry.kind;
+        if (entry.about) body.about = entry.about;
         byName.set(body.name, body);
 
         if (body.type === 'Star' && body.name === 'Sun') groups.sun = body;
