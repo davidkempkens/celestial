@@ -35,6 +35,7 @@ const SATELLITE_ORBITS_FROM = 1e-7;
 const MIN_STRUCTURE = 5;             // px: smallest structure circle drawn
 
 // Rings around the Sun at round distances, among the stars: 1, 2 and 5 light-years times a power of ten
+const VOID = '#000';                 // past the edge of the observable universe: black, without background stars
 const RINGS = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1e3, 2e3, 5e3, 1e4, 2e4, 5e4].map(ly => ly * LY);
 const MIN_RING = 60;                 // px: smallest ring drawn
 const MAX_RINGS = 3;
@@ -430,6 +431,7 @@ export class Renderer {
         ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
         ctx.clearRect(0, 0, camera.width, camera.height);
         this.starfield.draw(ctx, seconds);
+        if (universe.edge) this.drawVoid(universe.edge);
 
         const structures = g.structures.filter(s => this.isStructureShown(s));
         const there = body => !body.hidden;
@@ -558,6 +560,26 @@ export class Renderer {
         }
 
         if (hovered) this.details(hovered, { rank: Infinity, backdrop: true });
+    }
+
+    // Nothing past the edge of the observable universe: the screen around it is black, the background
+    // stars and the sky's glow only inside it
+    drawVoid(edge) {
+        const { ctx } = this;
+        const { width, height } = this.camera;
+        const r = edge.radius * this.scale;
+        const sx = this.sx(edge.x);
+        const sy = this.sy(edge.y);
+        // All of the screen inside it, so the edge is out of sight (and its radius may be too large to draw)
+        if (Math.hypot(Math.max(sx, width - sx), Math.max(sy, height - sy)) <= r) return;
+        ctx.fillStyle = VOID;
+        ctx.beginPath();
+        ctx.rect(0, 0, width, height);
+        // Unless all of it lies off the screen, leave a hole where it is
+        const nearX = Math.min(Math.max(sx, 0), width);
+        const nearY = Math.min(Math.max(sy, 0), height);
+        if (Math.hypot(sx - nearX, sy - nearY) < r) ctx.arc(sx, sy, r, 0, TAU);
+        ctx.fill('evenodd');
     }
 
     // Rings around the Sun at round distances while stars are in view, so how far they are can be read

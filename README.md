@@ -85,7 +85,7 @@ region of the panels keeps them in a group of their own that opens.
 
 Follow one of the scales the Sun sits in, from the heliosphere and the reach of its gravity (the Hill
 sphere) to the Local Group, the Laniakea Supercluster and the observable universe, and its card says
-what it is.
+what it is. Past the edge of the observable universe there is only black.
 
 #### Watch stars live and die
 

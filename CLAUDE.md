@@ -97,6 +97,7 @@ There is no linter or bundler.
 - `pickable`: what can be hovered and followed
 - `bodies`: everything that updates, sorted by depth so a parent is always updated before its children
 - `get(name)` and `orbitersOf(body)`
+- `edge`: the largest structure, the observable universe
 
 ### Stellar evolution (`evolution.js`)
 
@@ -132,6 +133,7 @@ Off by default; the settings popover and `E` turn it on (`universe.setEvolution(
   - `textures` and `image`: pictures from `textures.js`. Each is painted once, spread over frames within 3 ms per frame (the painters are generators), and is null until it is finished. Pictures that fill the screen are the most expensive thing to draw on slow phones, so `Galaxy.detail()` fades out structures larger than the screen.
   - `batch(fn)`: circles filled inside `fn` are grouped by color and drawn when it returns, each group setting the canvas state once, and dots up to 1.5 px across become squares. Use it around any loop over many small bodies (the belts). Drawing order inside a batch isn't kept, and `globalAlpha` set inside it is ignored.
   - `isNearPointer`, `isSeparated`
+- Past the edge of the observable universe (`universe.edge`) there is nothing: `drawVoid` paints the screen around it `VOID` black, over the background stars and the canvas's CSS gradient, once its edge comes into view.
 - Distances: each structure has a dashed line from its center to its edge with its size (`queueReach`), and another one runs from the Sun to the followed or hovered star or black hole and to other galaxies (`drawDistance`). Dashed rings around the Sun mark 1 to 50,000 ly (`RINGS`, at most `MAX_RINGS` at a time, each at least `MIN_RING` px).
 - Labels are queued during the frame with `view.label()`, then placed so they don't overlap. Higher `rank` goes first: bodies that are bigger on screen win, the followed body ranks above them, and `Infinity` (the hovered body's details and its size comparison) always shows. Label colors go through `labelColor()`, which lightens dark body colors to stay readable. Small bodies and spacecraft (`minor`) are named in `MINOR_COLOR` at rank 0, so they only fill room the rest leave, and probes then show only their name; followed, they are named like the rest. A label without a backdrop is drawn once, with its shadow, into a small cached canvas that later frames copy (up to 8 new ones per frame; the rest are drawn directly until their turn). Only the hovered body's details are drawn directly every frame.
 

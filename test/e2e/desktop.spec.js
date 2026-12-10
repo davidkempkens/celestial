@@ -853,6 +853,23 @@ test('slow motion holds time back while the Sun becomes a red giant, and the new
     expect(await app.run(app => app.universe.get('Sun').life.state.kw)).toBeGreaterThanOrEqual(3);
 });
 
+test('past the edge of the observable universe there is only black', async ({ app, page }) => {
+    await page.keyboard.press('s');
+    // The observable universe 200 px across, around the Sun in the middle of the free view
+    await app.run(app => app.camera.setScale(100 / app.universe.edge.radius));
+    await app.frames(2);
+    // The lower left of the canvas, far outside it (and away from its label on the lower right)
+    const notBlack = await page.evaluate(() => {
+        const canvas = document.getElementById('canvas');
+        const { width, height } = canvas;
+        const { data } = canvas.getContext('2d').getImageData(0, Math.round(height * .7), Math.round(width * .2), Math.round(height * .3));
+        let count = 0;
+        for (let i = 0; i < data.length; i += 4) if (data[i] || data[i + 1] || data[i + 2] || data[i + 3] !== 255) count++;
+        return count;
+    });
+    expect(notBlack).toBe(0);
+});
+
 test('every zoom level renders', async ({ app }) => {
     for (let exponent = 3; exponent >= -28; exponent--) {
         await app.run((app, scale) => app.setScale(scale), 10 ** exponent);

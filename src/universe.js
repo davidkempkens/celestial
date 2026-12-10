@@ -138,6 +138,8 @@ export class Universe {
             ...belts.main, ...belts.kuiper, ...belts.oort]
             .sort((a, b) => a.depth - b.depth);
         this.byName = new Map([...this.pickable, ...structures, god].map(body => [body.name, body]));
+        // The largest structure, the observable universe: past its edge there is nothing to see
+        this.edge = structures.reduce((largest, structure) => (structure.radius > (largest?.radius ?? 0) ? structure : largest), null);
         this.elapsed = 0;   // simulated seconds since the start
         // Stars that age with the time, when it is on
         this.evolution = new Evolution(this.bodies);
