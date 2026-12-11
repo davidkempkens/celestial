@@ -305,6 +305,37 @@ export const DE = {
     'Orbiting {0:acc}': 'Um {0:acc}',
     'Heavier than the model goes (100 M☉): it lives the life of a 100 M☉ star, {0} times as heavy.': 'Schwerer, als das Modell reicht (100 M☉): Er lebt das Leben eines Sterns mit 100 M☉, {0}-mal so schwer.',
 
+    // ---- The tour (tour.js, hud.js) ----
+    'Next station: {0}': 'Nächste Station: {0}',
+    'Back: {0}': 'Zurück: {0}',
+    'Back to the start': 'Zurück zum Anfang',
+    'Our star: it gives us light and warmth': 'Unser Stern: Er schenkt uns Licht und Wärme',
+    'The smallest planet, nearest the Sun': 'Der kleinste Planet, ganz nah an der Sonne',
+    'The hottest planet, under thick clouds': 'Der heißeste Planet, unter dicken Wolken',
+    'Our home': 'Unser Zuhause',
+    'A house in space, 400 km up': 'Ein Haus im All, 400 km über uns',
+    'The only other world people have walked on': 'Die einzige andere Welt, die Menschen betreten haben',
+    'The red planet, with the highest volcano': 'Der rote Planet mit dem höchsten Vulkan',
+    'Rocks left over from when the planets formed': 'Felsbrocken, übrig von der Entstehung der Planeten',
+    'The largest planet: 1,300 Earths would fit inside': 'Der größte Planet: 1.300 Erden passen hinein',
+    'The planet with the brightest rings': 'Der Planet mit den hellsten Ringen',
+    'It rolls around the Sun on its side': 'Er rollt auf der Seite liegend um die Sonne',
+    'The windiest planet, far out in the cold': 'Der stürmischste Planet, weit draußen in der Kälte',
+    'A small icy world with a heart on it': 'Eine kleine Eiswelt mit einem Herz darauf',
+    'Farther away than anything else people have built': 'Weiter weg als alles andere, was Menschen gebaut haben',
+    'A huge cloud of icy comets around the Sun': 'Eine riesige Wolke eisiger Kometen um die Sonne',
+    'The nearest star: its light takes over 4 years to reach us': 'Der nächste Stern: Sein Licht braucht über 4 Jahre zu uns',
+    'The brightest star in the night sky': 'Der hellste Stern am Nachthimmel',
+    'Young stars born together: the Seven Sisters': 'Junge Sterne, zusammen geboren: das Siebengestirn',
+    'So big it would reach almost to Jupiter': 'So groß, dass er fast bis zum Jupiter reichen würde',
+    'The giant black hole at the heart of our galaxy': 'Das riesige Schwarze Loch im Herzen unserer Galaxie',
+    'Our galaxy, with hundreds of billions of stars': 'Unsere Galaxie, mit Hunderten Milliarden Sternen',
+    'Our neighbor galaxy, 2.5 million light-years away': 'Unsere Nachbargalaxie, 2,5 Millionen Lichtjahre entfernt',
+    'Our galaxy and its neighbors': 'Unsere Galaxie und ihre Nachbarn',
+    'The first black hole anyone took a picture of': 'Das erste Schwarze Loch, von dem es ein Foto gibt',
+    'Our home among 100,000 galaxies': 'Unsere Heimat unter 100.000 Galaxien',
+    'As far as we can see': 'So weit wir sehen können',
+
     // ---- index.html ----
     'Celestial · Solar System': 'Celestial · Sonnensystem',
     'Time speed': 'Zeitraffer',
@@ -383,5 +414,7 @@ export const DE = {
     'Zoom out (−)': 'Hinauszoomen (−)',
     'Zoom in': 'Heranzoomen',
     'Zoom in (+)': 'Heranzoomen (+)',
-    'Close': 'Schließen'
+    'Close': 'Schließen',
+    'Tour through the universe': 'Tour durchs Universum',
+    'Next station': 'Nächste Station'
 };

@@ -20,6 +20,15 @@ When time runs so fast that a planet or moon goes round quicker than the eye can
 its motion: first a streak along its orbit, the longer the faster, and at a few orbits a second a band
 of dashes that flow the way it goes, labeled with how many times it goes round each second.
 
+#### Take the tour
+
+For anyone who doesn't know their way around the universe yet, a button at the bottom always suggests
+the next station, with a line on why it is worth a look: from the Sun past the planets, the asteroid
+belt, Voyager 1 and the Oort cloud to the nearest stars, the Pleiades, the black hole at the heart of
+the Milky Way, our neighbor galaxies and out to the edge of the observable universe. It goes on from
+wherever you are, so after looking around on your own it picks up from there, and a small button beside
+it goes back to the station before. A thin line shows how far along the tour you are.
+
 #### Jump between scales and speeds
 
 The zoom names the scale you are looking at. Open it (or press `L`) for scale levels to jump to, from the

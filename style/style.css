@@ -38,6 +38,8 @@
     --edge-left: calc(var(--edge) + env(safe-area-inset-left));
     --panel-top: calc(var(--edge-top) + var(--control-h) + 12px);
     --panel-bottom: calc(var(--edge-bottom) + var(--control-h) + 12px);
+    /* Where the focus card ends: over the bottom row, and over the tour where it is a row of its own */
+    --card-bottom: var(--panel-bottom);
 
     --shadow: 0 16px 40px -16px rgba(0, 0, 0, .75), 0 2px 8px -2px rgba(0, 0, 0, .4);
     --glass: blur(16px) saturate(150%);
@@ -1551,7 +1553,7 @@ body.hud-hidden #panel-right {
 .focus-card {
     position: fixed;
     left: 50%;
-    bottom: var(--edge-bottom);
+    bottom: var(--card-bottom);
     z-index: 6;
     width: min(560px, calc(100% - 2 * (var(--panel-w) + 2 * var(--edge))));
     padding: 14px 14px 16px 18px;
@@ -2189,6 +2191,167 @@ body.hud-hidden .focus-card {
     }
 }
 
+/* ---------- Tour ----------
+   The next station from wherever the view is (tour.js), with its mark, its name and a line on why to go
+   there, and how far along the tour that is; to its left a small way back to the one before. At the
+   bottom in the middle, under the focus card; a row of its own on phones and tablets upright, and
+   between the scale bar and the zoom on phones lying down. */
+
+.tour {
+    position: fixed;
+    left: 50%;
+    bottom: var(--edge-bottom);
+    z-index: 6;
+    display: grid;
+    /* The way back, the station, and as much room on the right, so the station is in the middle */
+    grid-template-columns: var(--btn) minmax(0, auto) var(--btn);
+    align-items: center;
+    gap: 6px;
+    width: max-content;
+    max-width: min(500px, calc(100% - 2 * (var(--panel-w) + 2 * var(--edge))));
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+
+.tour::after {
+    content: "";
+}
+
+.tour[hidden] {
+    display: none;
+}
+
+.tour>button {
+    pointer-events: auto;
+}
+
+.tour-back {
+    display: grid;
+    place-items: center;
+    width: var(--btn);
+    height: var(--btn);
+    padding: 0;
+    border-radius: 999px;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: color .15s, border-color .15s, opacity .2s, visibility .2s, transform .1s;
+}
+
+.tour-back .icon {
+    width: 16px;
+    height: 16px;
+}
+
+.tour-back:active {
+    transform: scale(.92);
+}
+
+/* At the start there is no station before */
+.tour:not(.has-back) .tour-back {
+    opacity: 0;
+    visibility: hidden;
+}
+
+.tour-next {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    height: var(--control-h);
+    padding: 0 3px 0 15px;
+    border-radius: 999px;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color .15s, transform .1s;
+}
+
+.tour-next:active {
+    transform: scale(.98);
+}
+
+
+.tour-text {
+    display: grid;
+    min-width: 0;
+    padding-right: 2px;
+    line-height: 1.2;
+}
+
+.tour-name,
+.tour-teaser {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.tour-name {
+    font-size: 13px;
+    font-weight: 650;
+}
+
+.tour-teaser {
+    color: var(--text-muted);
+    font-size: 11.5px;
+}
+
+.tour-go {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: calc(var(--control-h) - 8px);
+    height: calc(var(--control-h) - 8px);
+    margin-left: auto;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    transition: background-color .15s, color .15s;
+}
+
+.tour-go .icon {
+    width: 16px;
+    height: 16px;
+}
+
+/* Only where a pointer really hovers, so a tap doesn't leave the button lit */
+@media (hover: hover) {
+    .tour-back:hover {
+        border-color: var(--border-strong);
+        color: var(--text);
+    }
+
+    .tour-next:hover {
+        border-color: var(--border-strong);
+    }
+
+    .tour-next:hover .tour-go {
+        background: var(--accent);
+        color: var(--surface-solid);
+    }
+}
+
+/* How far along the tour the view is: a hairline under the text */
+.tour-progress {
+    position: absolute;
+    left: 15px;
+    right: calc(var(--control-h) + 2px);
+    bottom: 3px;
+    height: 2px;
+    overflow: hidden;
+    border-radius: 1px;
+    background: rgba(255, 255, 255, .07);
+}
+
+.tour-progress>span {
+    display: block;
+    height: 100%;
+    background: color-mix(in srgb, var(--accent) 75%, transparent);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform .6s var(--ease);
+}
+
 /* ---------- Load error ---------- */
 
 .load-error {
@@ -2416,11 +2579,10 @@ kbd {
         width: 112px;
     }
 
-    /* Above the scale bar and zoom, which it would cover at this width */
+    /* Above the scale bar and zoom, which it would cover at this width, and the tour */
     .focus-card {
-        bottom: var(--panel-bottom);
         width: min(560px, calc(100% - 2 * var(--edge)));
-        max-height: min(45vh, calc(100% - var(--panel-top) - var(--panel-bottom)));
+        max-height: min(45vh, calc(100% - var(--panel-top) - var(--card-bottom)));
         overflow-y: auto;
         overscroll-behavior: contain;
         scrollbar-width: thin;
@@ -2437,6 +2599,26 @@ kbd {
     .level,
     .level-here {
         min-height: 40px;
+    }
+}
+
+/* ---------- Tablets and phones upright ----------
+   The tour is a row of its own over the scale bar and zoom, which leave it too little room beside them,
+   and the focus card is over the tour. */
+
+@media (max-width: 900px) and (min-height: 521px) {
+    :root {
+        --card-bottom: calc(var(--panel-bottom) + var(--control-h) + 8px);
+    }
+
+    .tour {
+        bottom: var(--panel-bottom);
+        max-width: min(500px, calc(100% - 2 * var(--edge)));
+    }
+
+    /* In the lower half, so the view keeps the room above it (insetsAround in camera.js); longer, it scrolls */
+    .focus-card {
+        max-height: min(45vh, calc(50% - var(--card-bottom) - 16px));
     }
 }
 
@@ -2593,9 +2775,8 @@ kbd {
     .focus-card {
         left: var(--edge-left);
         right: var(--edge-right);
-        bottom: var(--panel-bottom);
         width: auto;
-        max-height: min(40vh, calc(100% - var(--panel-top) - var(--panel-bottom)));
+        max-height: min(40vh, calc(50% - var(--card-bottom) - 16px));
         padding: 12px 12px 14px 14px;
         overflow-y: auto;
         overscroll-behavior: contain;
@@ -2628,6 +2809,28 @@ kbd {
     /* Beside the scale bar on the narrowest phones too */
     .scale-bar {
         padding: 0 12px;
+    }
+
+    /* As wide as the focus card over it */
+    .tour {
+        left: var(--edge-left);
+        right: var(--edge-right);
+        width: auto;
+        max-width: none;
+        grid-template-columns: var(--btn) minmax(0, 1fr);
+        transform: none;
+    }
+
+    .tour::after {
+        display: none;
+    }
+
+    .tour:not(.has-back) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .tour:not(.has-back) .tour-back {
+        display: none;
     }
 
     .zoom-value {
@@ -2713,6 +2916,29 @@ kbd {
 
     .zoom-panel {
         width: min(320px, 50%);
+    }
+
+    /* Between the scale bar and the zoom, as hud.js measures them */
+    .tour {
+        left: var(--tour-left, var(--edge-left));
+        right: var(--tour-right, var(--edge-right));
+        width: auto;
+        max-width: none;
+        grid-template-columns: var(--btn) minmax(0, max-content);
+        justify-content: center;
+        transform: none;
+    }
+
+    .tour::after {
+        display: none;
+    }
+
+    .tour:not(.has-back) {
+        grid-template-columns: minmax(0, max-content);
+    }
+
+    .tour:not(.has-back) .tour-back {
+        display: none;
     }
 }
 

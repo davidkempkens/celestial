@@ -43,6 +43,7 @@
     <link rel="modulepreload" href="src/render/textures.js">
     <link rel="modulepreload" href="src/search.js">
     <link rel="modulepreload" href="src/stellar.js">
+    <link rel="modulepreload" href="src/tour.js">
     <link rel="modulepreload" href="src/ui/hud.js">
     <link rel="modulepreload" href="src/ui/input.js">
     <link rel="modulepreload" href="src/universe.js">
@@ -329,6 +330,29 @@
             </svg>
         </button>
     </div>
+
+    <!-- TOUR: the next station from wherever the view is, from the Sun out to the edge of the universe;
+         and a small way back to the one before -->
+    <nav class="tour" id="tour" aria-label="Tour through the universe">
+        <button id="tour-back" class="tour-back glass" type="button" data-tip-pos="top">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14.5 6.5 9 12l5.5 5.5" />
+            </svg>
+        </button>
+        <button id="tour-next" class="tour-next glass" type="button" data-tip="Next station" data-tip-pos="top">
+            <span class="dot" id="tour-dot"></span>
+            <span class="tour-text">
+                <span class="tour-name" id="tour-name"></span>
+                <span class="tour-teaser" id="tour-teaser"></span>
+            </span>
+            <span class="tour-go" aria-hidden="true">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5" />
+                </svg>
+            </span>
+            <span class="tour-progress" aria-hidden="true"><span id="tour-progress"></span></span>
+        </button>
+    </nav>
 
     <!-- SCALE LEVELS: opened from the zoom; views worth jumping to, around where the view is now -->
     <div class="panel zoom-panel glass" id="zoom-panel" popover aria-labelledby="zoom-panel-title">

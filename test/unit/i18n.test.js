@@ -6,6 +6,7 @@ import { nameIn, preferredLanguage, setLanguage, language, t } from '../../src/i
 import { createUniverse } from '../../src/universe.js';
 import { subtitle, stats, typeLabel, wikiLink, starKind } from '../../src/describe.js';
 import { REGIONS, minorName, zoomLevels } from '../../src/levels.js';
+import { STATIONS } from '../../src/tour.js';
 import { TIME_SPEEDS } from '../../src/clock.js';
 import { WINDS } from '../../src/evolution.js';
 import { TYPES, phaseName } from '../../src/stellar.js';
@@ -73,13 +74,14 @@ test('every text of index.html has a German one', () => {
     assert.deepEqual(missing, []);
 });
 
-test('the names of the panels, speeds, stages, winds, kinds and constellations are in German', () => {
+test('the names of the panels, speeds, stages, winds, kinds, constellations and tour stations are in German', () => {
     const keys = [
         ...REGIONS.flatMap(region => [region.name, ...(region.bands ?? []).map(band => band.label)]),
         ...TIME_SPEEDS.flatMap(speed => [speed.label, speed.short]),
         ...WINDS.map(wind => wind.label),
         ...TYPES.flatMap((type, kw) => [phaseName(kw), type.about]),
-        ...data.flatMap(entry => [entry.constellation, entry.group]).filter(Boolean)
+        ...data.flatMap(entry => [entry.constellation, entry.group]).filter(Boolean),
+        ...STATIONS.flatMap(station => [station.teaser, station.region ?? station.group]).filter(Boolean)
     ];
     for (const entry of data) {
         const label = typeLabel({ type: entry.type });

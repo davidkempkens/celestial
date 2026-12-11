@@ -2,7 +2,7 @@
 // in playwright.config.js). The HUD has to fit, and the followed body has to stay in the open.
 import { test, expect } from './fixtures.js';
 
-const BARS = ['.brand', '#time', '.actions', '.zoom', '.scale-bar'];
+const BARS = ['.brand', '#time', '.actions', '.zoom', '.scale-bar', '#tour'];
 
 // Boxes of the HUD elements that are shown, by selector
 function boxes(page, selectors) {

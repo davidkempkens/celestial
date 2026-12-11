@@ -151,6 +151,26 @@ test('with stellar evolution the focus card of a star stays in the lower half', 
     await expect(page.locator('#life-hrd')).toBeInViewport();
 });
 
+test('the tour is a row of its own over the scale bar and zoom, under the focus card', async ({ app, page }) => {
+    const next = page.locator('#tour-next');
+    await next.tap();
+    await app.settle();
+    expect((await app.state()).followed).toBe('Sun');
+    await expect(page.locator('#focus-card')).toHaveClass(/is-open/);
+    await page.waitForTimeout(400);
+    const box = selector => page.locator(selector).boundingBox();
+    const [tour, card, zoom] = [await box('#tour'), await box('#focus-card'), await box('.zoom')];
+    expect(tour.y + tour.height).toBeLessThanOrEqual(zoom.y);
+    expect(card.y + card.height).toBeLessThanOrEqual(tour.y);
+    // Nothing before the Sun; after it, the way back takes its place on the left
+    await expect(page.locator('#tour-back')).toBeHidden();
+    await next.tap();
+    await app.settle();
+    await expect(page.locator('#tour-back')).toBeVisible();
+    const back = await box('#tour-back');
+    expect(back.x + back.width).toBeLessThanOrEqual((await box('#tour-next')).x);
+});
+
 test('a followed body stays in the middle of what the bars and its card leave free', async ({ app, page }) => {
     await page.locator('#toggle-panels').tap();
     await page.locator('#ladder-near .nav-item', { hasText: 'Jupiter' }).tap();

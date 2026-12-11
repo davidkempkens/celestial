@@ -5,7 +5,8 @@ import { FLIGHT_SPEEDS, DEFAULT_FLIGHT_SPEED } from '../flight.js';
 import { QUALITIES, DEFAULT_QUALITY } from '../quality.js';
 import { formatDate, formatLength, formatPlain, formatShort, formatSolar, scaleBar } from '../format.js';
 import { LANGUAGES, aboutText, akaText, language, nameOf, preferredLanguage, setLanguage, t } from '../i18n.js';
-import { REGIONS, fittedRadius, holdsSun, ladder, ladderDistance, levelAt, minorName, regionInView } from '../levels.js';
+import { REGIONS, fitScale, fittedRadius, holdsSun, ladder, ladderDistance, levelAt, minorName, regionInView } from '../levels.js';
+import { nextStation, previousStation, tour, tourPosition } from '../tour.js';
 import { findBodies } from '../search.js';
 import { LabelLayout } from '../render/labels.js';
 import { insetsAround } from '../camera.js';
@@ -30,6 +31,8 @@ const LEVELS_INTERVAL = 1000; // ms between working out the scale levels again (
 const LEVEL_MATCH = 1.6;      // the zoom is named after a scale level within this factor of it
 const INSETS_INTERVAL = 200;  // ms between measuring what the HUD covers on a phone
 const INSET_GAP = 8;          // px kept free between the HUD and what the camera fits into view
+const REGION_COLOR = '#8cc8ff'; // the mark of a region around the Sun
+const REFIT_STATION = .05;    // a station's view is fitted again into the room the focus card leaves if off by more
 // localStorage keys for the settings
 const FLIGHT_SPEED_KEY = 'celestial.flightSpeed';
 const QUALITY_KEY = 'celestial.quality';
@@ -99,6 +102,10 @@ export class Hud {
     #staticAttributes = [];      // { node, before, text, after } and { element, name, text }
     #title = '';
     #built = false;              // the HUD is built, so a new language rebuilds it
+    #stations = [];              // the tour's stations (tour.js)
+    #tourNext = null;            // the station the tour suggests next, and the one before: { station, index }
+    #tourBack = null;
+    #fitting = null;             // a station gone to, to fit into view again once the focus card is open
     panelsHidden = false;
 
     constructor(doc, app) {
@@ -201,7 +208,14 @@ export class Hud {
             helpClose: $('help-close'),
             ladderNear: $('ladder-near'),
             ladderFar: $('ladder-far'),
-            ladderNext: $('ladder-next')
+            ladderNext: $('ladder-next'),
+            tour: $('tour'),
+            tourBack: $('tour-back'),
+            tourNext: $('tour-next'),
+            tourDot: $('tour-dot'),
+            tourName: $('tour-name'),
+            tourTeaser: $('tour-teaser'),
+            tourProgress: $('tour-progress')
         };
         // Tablets upright and phones get the side panels as a drawer; phones upright also a smaller scale bar
         this.compact = window.matchMedia(DRAWER);
@@ -212,6 +226,7 @@ export class Hud {
         const saved = storage()?.getItem(LANGUAGE_KEY);
         this.setLanguage(LANGUAGES.includes(saved) ? saved : preferredLanguage(navigator.languages ?? [navigator.language]), { save: false });
         this.#buildLadder();
+        this.#stations = tour(app.universe);
         this.#bindControls();
         this.#loadSettings();
         this.setDrawerSide('left');
@@ -279,7 +294,7 @@ export class Hud {
         this.setPanelsHidden(this.panelsHidden);
         this.#openAbout(this.el.focusAbout.classList.contains('is-open'));
         // What update() writes when it changes, it writes again
-        for (const key of ['scale', 'zoomName', 'region', 'speed', 'paused', 'lowDetail', 'live', 'date', 'dateStep', 'dateMain', 'dateDetail', 'slowMotion', 'focusView', 'focusRate']) delete this.#shown[key];
+        for (const key of ['scale', 'zoomName', 'region', 'tour', 'speed', 'paused', 'lowDetail', 'live', 'date', 'dateStep', 'dateMain', 'dateDetail', 'slowMotion', 'focusView', 'focusRate']) delete this.#shown[key];
         this.#levelsFor = undefined;
         this.#renderFocus(this.app.followed);
         this.#refreshLists();
@@ -632,6 +647,12 @@ export class Hud {
             app.setRate(e.focusTime.classList.contains('is-active') ? MIN_RATE : Number(e.focusTime.dataset.rate));
         });
         e.focusMore.addEventListener('click', () => this.#openAbout(!e.focusAbout.classList.contains('is-open')));
+        e.tourNext.addEventListener('click', () => {
+            if (this.#tourNext) this.#visit(this.#tourNext.station);
+        });
+        e.tourBack.addEventListener('click', () => {
+            if (this.#tourBack) this.#visit(this.#tourBack.station);
+        });
 
         e.playPause.addEventListener('click', () => app.clock.togglePause());
         e.goLive.addEventListener('click', () => app.goLive());
@@ -991,6 +1012,95 @@ export class Hud {
         this.app.goTo(level);
     }
 
+    // ---- Tour ----
+
+    // Where along the tour the view is (tour.js): at a station or between two, by what is followed or
+    // else what the view shows; where a flight goes rather than where it is on the way
+    #tourPosition() {
+        const { app } = this;
+        const { camera } = app;
+        const to = camera.flight?.to;
+        return tourPosition(this.#stations, {
+            sun: app.universe.groups.sun,
+            followed: app.followed,
+            home: app.isHome,
+            radius: fittedRadius(to?.scale ?? camera.scale, camera.free),
+            center: to?.anchor ?? camera
+        });
+    }
+
+    #stationName(station) {
+        return station.region || station.group ? t(station.region ?? station.group) : nameOf(station.body);
+    }
+
+    // The button on to the next station: its mark, name and why to go there, and how far along the tour
+    // that is; and the small one back, where there is a station before
+    #renderTour(position) {
+        const e = this.el;
+        const next = nextStation(this.#stations, position);
+        const back = previousStation(this.#stations, position);
+        this.#tourNext = next;
+        this.#tourBack = back;
+        e.tour.hidden = !next;
+        if (!next) return;
+        const { station, again } = next;
+        const name = this.#stationName(station);
+        const teaser = again ? t('Back to the start') : t(station.teaser);
+        e.tourNext.style.setProperty('--c', station.body?.color ?? REGION_COLOR);
+        e.tourDot.className = `dot is-${station.body ? kindOf(station.body) : 'region'}`;
+        e.tourName.textContent = name;
+        e.tourTeaser.textContent = teaser;
+        e.tourNext.setAttribute('aria-label', `${t('Next station: {0}', name)}. ${teaser}`);
+        // The stations passed, the one the view is at included
+        e.tourProgress.style.transform = `scaleX(${Math.max(0, Math.floor(position) + 1) / this.#stations.length})`;
+        e.tour.classList.toggle('has-back', back !== null);
+        e.tourBack.tabIndex = back ? 0 : -1;
+        e.tourBack.setAttribute('aria-hidden', String(!back));
+        if (back) {
+            const label = t('Back: {0}', this.#stationName(back.station));
+            e.tourBack.dataset.tip = label;
+            e.tourBack.setAttribute('aria-label', label);
+        }
+    }
+
+    // Go to a station: follow its body, framed as from the panels, or with all of it in view; or fly to
+    // a region around the Sun
+    #visit(station) {
+        const { app } = this;
+        const { body } = station;
+        if (station.region) {
+            const { sun } = app.universe.groups;
+            this.#goTo({ label: this.#stationName(station), radius: station.radius, x: sun.x, y: sun.y, color: REGION_COLOR });
+        } else if (station.radius) {
+            this.#goTo({ label: this.#stationName(station), radius: station.radius, target: body });
+        } else if (station.context) {
+            app.showContext(body);
+        } else if (app.followed === body) {
+            app.showContext(body, false);
+        } else {
+            app.follow(body, { zoom: true });
+        }
+        this.#fitting = station.radius || station.context ? station : null;
+        if (this.isCompact) this.setPanelsHidden(true);
+    }
+
+    // A station's view was fitted into the room the view had before its focus card opened: fit it into
+    // what the card leaves (as app.refit does for a body framed up close)
+    #refitStation() {
+        const station = this.#fitting;
+        this.#fitting = null;
+        const { app } = this;
+        if (!station || app.followed !== station.body) return;
+        if (station.context) {
+            app.showContext(station.body);
+            return;
+        }
+        const planned = app.camera.flight?.to.scale ?? app.camera.scale;
+        if (Math.abs(Math.log(fitScale(station.radius, app.camera.free) / planned)) > REFIT_STATION) {
+            app.goTo({ label: this.#stationName(station), radius: station.radius, target: station.body });
+        }
+    }
+
     // ---- Room for the view ----
 
     // The HUD covers much of a phone or tablet, and some of a desktop: the camera keeps the followed body
@@ -1002,13 +1112,17 @@ export class Hud {
         const { camera } = this.app;
         const e = this.el;
         const drawer = this.isCompact;
-        const nodes = [e.brand, e.time, e.actions, e.zoom, e.scaleBar];
+        const nodes = [e.brand, e.time, e.actions, e.zoom, e.scaleBar, e.tour];
         // The focus card hides with the panels, except where they are a drawer
         if (e.focusCard.classList.contains('is-open') && (drawer || !this.panelsHidden)) nodes.push(e.focusCard);
         // A drawer is open only for a moment, and the view shouldn't jump for it
         if (!drawer && !this.panelsHidden) nodes.push(e.panelLeft, e.panelRight);
         this.#fitAbout();
         const boxes = nodes.map(node => node.getBoundingClientRect());
+        // On a phone lying down, the tour has the room between the scale bar and the zoom (style.css)
+        const [zoom, scaleBar] = [boxes[3], boxes[4]];
+        e.tour.style.setProperty('--tour-left', `${Math.round(scaleBar.right + INSET_GAP)}px`);
+        e.tour.style.setProperty('--tour-right', `${Math.round(camera.width - zoom.left + INSET_GAP)}px`);
         // With reduced motion the view doesn't glide
         camera.setInsets(insetsAround(boxes, camera.width, camera.height, INSET_GAP), { instant: this.app.still });
     }
@@ -1075,6 +1189,11 @@ export class Hud {
             e.tabLeft.classList.toggle('has-view', REGIONS[inView].near === true);
             e.tabRight.classList.toggle('has-view', REGIONS[inView].near !== true);
         }
+
+        // The tour's next station, and the one before, from where the view is or is going
+        // (and again when stellar evolution has taken the next one away)
+        const position = this.#tourPosition();
+        if (this.#changed('tour', `${position} ${this.#tourNext?.station.body?.hidden}`)) this.#renderTour(position);
 
         if (this.#changed('speed', clock.seconds)) {
             const label = t(clock.speed.label);
@@ -1152,12 +1271,17 @@ export class Hud {
 
         // Following changes from the panels, the canvas and the keyboard
         const now = performance.now();
+        // The card's name and speed fit the view: up close or in its context
+        const focusView = app.followed && `${app.followed.name} ${app.inContext} ${evolution.enabled}`;
         if (this.#changed('followed', app.followed)) {
             this.#statsAt = now;
             this.#renderFocus(app.followed);
+            // With them, as the speed may take another line of the card
+            if (this.#changed('focusView', focusView)) this.#renderFocusView();
             // The card is open now: fit a chosen body's view into what it leaves free
             this.#updateInsets(true);
             app.refit();
+            this.#refitStation();
             if (this.timePanelOpen) this.#renderTimeSuggestions();
         } else if (now - this.#statsAt > STATS_INTERVAL) {
             this.#statsAt = now;
@@ -1165,8 +1289,7 @@ export class Hud {
             if (evolution.enabled) this.#refreshLists();
         }
 
-        // The card's name and speed fit the view: up close or in its context
-        if (this.#changed('focusView', app.followed && `${app.followed.name} ${app.inContext} ${evolution.enabled}`)) this.#renderFocusView();
+        if (this.#changed('focusView', focusView)) this.#renderFocusView();
         if (this.#changed('focusRate', `${clock.seconds} ${clock.paused}`)) this.#markFocusTime();
     }
 

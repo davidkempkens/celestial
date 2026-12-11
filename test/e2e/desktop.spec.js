@@ -355,6 +355,70 @@ test('away from the inner planets, a button by the zoom goes back to them', asyn
     expect(state.scale).toBeCloseTo(DEFAULT_SCALE, 20);
 });
 
+test('the tour suggests the next station from wherever the view is, and the one before', async ({ app, page }) => {
+    const name = page.locator('#tour-name');
+    const teaser = page.locator('#tour-teaser');
+    const next = page.locator('#tour-next');
+    const back = page.locator('#tour-back');
+    // A station is gone to, its focus card opens and the view is fitted into what it leaves; then it lands
+    const go = async button => {
+        await button.click();
+        await app.frames(3);
+        await app.run(app => app.camera.land());
+    };
+
+    // From the start the Sun first, with nothing before it
+    await expect(name).toHaveText('Sun');
+    await expect(teaser).toHaveText('Our star: it gives us light and warmth');
+    await expect(next).toHaveAttribute('aria-label', 'Next station: Sun. Our star: it gives us light and warmth');
+    await expect(back).toBeHidden();
+    await go(next);
+    expect((await app.state()).followed).toBe('Sun');
+    await expect(name).toHaveText('Mercury');
+    await expect(back).toBeHidden();
+    await go(next);
+    expect((await app.state()).followed).toBe('Mercury');
+    await expect(name).toHaveText('Venus');
+    await expect(back).toBeVisible();
+    await expect(back).toHaveAttribute('aria-label', 'Back: Sun');
+    await go(back);
+    expect((await app.state()).followed).toBe('Sun');
+
+    // It goes on from wherever the view is: from a moon of Mars to the asteroid belt, a view around the Sun
+    await app.run(app => app.follow(app.universe.get('Phobos'), { zoom: true }));
+    await expect(name).toHaveText('Asteroid belt');
+    await expect(back).toHaveAttribute('aria-label', 'Back: Mars');
+    await go(next);
+    let state = await app.state();
+    expect(state.followed).toBe(null);
+    expect(state.camera).toEqual({ x: 0, y: 0 });
+    await expect(page.locator('#zoom-value')).toHaveText('Asteroid belt');
+    await expect(name).toHaveText('Jupiter');
+    await expect(back).toHaveAttribute('aria-label', 'Back: Mars');
+
+    // A supercluster is seen whole, in the room the focus card leaves
+    await app.run(app => app.follow(app.universe.get('M87*'), { zoom: true }));
+    await expect(name).toHaveText('Laniakea Supercluster');
+    await go(next);
+    state = await app.state();
+    expect(state.followed).toBe('Laniakea Supercluster');
+    const share = await app.run(app => 2 * app.followed.radius * app.camera.scale / Math.min(app.camera.free.width, app.camera.free.height));
+    expect(share).toBeGreaterThan(.82);
+    expect(share).toBeLessThan(.88);
+
+    // After the last station the tour starts again
+    await expect(name).toHaveText('Observable Universe');
+    await go(next);
+    await expect(name).toHaveText('Sun');
+    await expect(teaser).toHaveText('Back to the start');
+    await expect(page.locator('#tour-progress')).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
+
+    // In German too
+    await page.evaluate(() => window.celestial.hud.setLanguage('de', { save: false }));
+    await expect(name).toHaveText('Sonne');
+    await expect(teaser).toHaveText('Zurück zum Anfang');
+});
+
 test('time controls', async ({ app, page }) => {
     const [speed, slider, live] = [page.locator('#speed'), page.locator('#speed-slider'), page.locator('#go-live')];
 
