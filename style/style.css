@@ -1696,37 +1696,39 @@ body.hud-hidden .focus-card {
     font-size: 12.5px;
 }
 
-/* Its article on Wikipedia: quiet, after what it is */
+/* Its article on Wikipedia: a small W after what it is, with room around it to tap */
 .focus-wiki {
+    display: inline-block;
+    margin: -5px -5px -5px 1px;
+    padding: 5px;
+    vertical-align: middle;
     color: var(--text-faint);
     text-decoration: none;
-    white-space: nowrap;
     transition: color .15s;
 }
 
-.focus-wiki::before {
-    content: '·';
-    display: inline-block;
-    margin: 0 .45em;
-    color: var(--text-muted);
+.focus-wiki[hidden] {
+    display: none;
 }
 
-#focus-sub[hidden]+.focus-wiki::before {
-    content: none;
-}
-
-.focus-wiki .icon {
-    display: inline-block;
-    width: 11px;
-    height: 11px;
-    margin-left: 2px;
-    vertical-align: -1px;
+.focus-wiki>span {
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    border: 1px solid var(--border-strong);
+    border-radius: 50%;
+    font: 400 11px/1 "Linux Libertine", Georgia, "Times New Roman", serif;
+    transition: border-color .15s, background-color .15s;
 }
 
 .focus-wiki:hover {
-    color: var(--accent);
-    text-decoration: underline;
-    text-underline-offset: 2px;
+    color: var(--text);
+}
+
+.focus-wiki:hover>span {
+    border-color: rgba(255, 255, 255, .3);
+    background: var(--surface-hover);
 }
 
 /* What a structure is: the heliosphere, the Hill sphere, a supercluster... */
