@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createUniverse } from '../../src/universe.js';
-import { distanceFromSun, reachLines, subtitle, stats, detailLines, typeLabel } from '../../src/describe.js';
+import { distanceFromSun, reachLines, subtitle, stats, detailLines, typeLabel, wikiLink } from '../../src/describe.js';
 import { TIME_SPEEDS } from '../../src/clock.js';
 import { AU, C, G, SOLAR_MASS } from '../../src/constants.js';
 
@@ -237,4 +237,21 @@ test('asteroids work out their position only when it is read, and get it right',
     }
     assert.ok(Math.abs(lazy.x - eager.x) <= Math.abs(eager.x) * 1e-12);
     assert.ok(Math.abs(lazy.y - eager.y) <= Math.abs(eager.y) * 1e-12);
+});
+
+test('a body links its article on Wikipedia: its name, or the title the data gives', () => {
+    const universe = createUniverse(data, { random: () => .5 });
+    const link = name => wikiLink(universe.get(name));
+    assert.equal(link('Jupiter'), 'https://en.wikipedia.org/wiki/Jupiter');
+    assert.equal(link('Io'), 'https://en.wikipedia.org/wiki/Io_(moon)');
+    assert.equal(link('Peacock'), 'https://en.wikipedia.org/wiki/Alpha_Pavonis');
+    assert.equal(link("Barnard's Star"), "https://en.wikipedia.org/wiki/Barnard's_Star");
+    assert.equal(link('Sagittarius A*'), 'https://en.wikipedia.org/wiki/Sagittarius_A*');
+    assert.equal(wikiLink({ wiki: '67P/Churyumov–Gerasimenko' }), 'https://en.wikipedia.org/wiki/67P/Churyumov%E2%80%93Gerasimenko');
+    assert.equal(link('C'), 'https://en.wikipedia.org/wiki/Speed_of_light');
+    // Made up, or without an article of its own
+    for (const name of ['Elisabeth', 'Rosalie', 'God', 'Gliese 300']) assert.equal(link(name), null, name);
+    // Every other body that can be followed has one
+    const without = universe.pickable.filter(body => !wikiLink(body)).map(body => body.name);
+    assert.deepEqual(without.sort(), ['Elisabeth', 'Gliese 300', 'Rosalie']);
 });

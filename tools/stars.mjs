@@ -9,6 +9,7 @@
 // - age (Myr), birthMass (M☉), metallicity (Z): for stellar evolution; empty is worked out or the default
 // - pmra, pmdec (proper motion in mas a year, pmra times cos dec, as catalogs give it) and rv (radial
 //   velocity, km/s): how it moves; empty is unknown (0)
+// - wiki: the title of its article on the English Wikipedia; empty is its name, '-' none
 //
 // From these it works out:
 // - phi, the angle on screen. The map is seen from the north of the Earth's orbit with the vernal equinox
@@ -186,6 +187,7 @@ export function starEntries(rows, { log = () => {} } = {}) {
         if (row.spectral) entry.spectral = row.spectral;
         if (row.aka) entry.aka = row.aka;
         if (row.group) entry.group = row.group;
+        if (row.wiki) entry.wiki = row.wiki === '-' ? null : row.wiki;
         return entry;
     });
 }

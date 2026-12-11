@@ -199,6 +199,8 @@ export function createUniverse(data, { random = Math.random, date = Date.now() }
         if (entry.kind) body.kind = entry.kind;
         if (entry.about) body.about = entry.about;
         if (entry.aka && !body.aka) body.aka = entry.aka;
+        // Its article on the English Wikipedia: `wiki` if the data gives one (null: none), else its name
+        body.wiki = entry.wiki === undefined ? entry.name : entry.wiki;
         // A small body or spacecraft: listed apart, and drawn quietly unless chosen
         body.minor = entry.minor === true;
         byName.set(body.name, body);

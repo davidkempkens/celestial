@@ -232,6 +232,11 @@ test('moon chips follow moons and show their siblings', async ({ app, page }) =>
     expect(state.followed).toBe('Europa');
     expect(state.scale).toBe(scale);
     await expect(page.locator('#focus-sub')).toHaveText('Moon · orbits Jupiter');
+    // Its article on Wikipedia, in a new tab
+    const wiki = page.locator('#focus-wiki');
+    await expect(wiki).toHaveAttribute('href', 'https://en.wikipedia.org/wiki/Europa_(moon)');
+    await expect(wiki).toHaveAttribute('target', '_blank');
+    await expect(wiki).toBeVisible();
     await expect(page.locator('#focus-orbiters-title')).toHaveText('Orbiting Jupiter');
     await expect(page.locator('.moon-chip.is-active')).toHaveText('Europa');
 });

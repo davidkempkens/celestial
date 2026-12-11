@@ -1696,6 +1696,39 @@ body.hud-hidden .focus-card {
     font-size: 12.5px;
 }
 
+/* Its article on Wikipedia: quiet, after what it is */
+.focus-wiki {
+    color: var(--text-faint);
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color .15s;
+}
+
+.focus-wiki::before {
+    content: '·';
+    display: inline-block;
+    margin: 0 .45em;
+    color: var(--text-muted);
+}
+
+#focus-sub[hidden]+.focus-wiki::before {
+    content: none;
+}
+
+.focus-wiki .icon {
+    display: inline-block;
+    width: 11px;
+    height: 11px;
+    margin-left: 2px;
+    vertical-align: -1px;
+}
+
+.focus-wiki:hover {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
 /* What a structure is: the heliosphere, the Hill sphere, a supercluster... */
 .focus-about {
     margin: 10px 0 0;

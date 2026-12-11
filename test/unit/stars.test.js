@@ -68,3 +68,11 @@ test('the nearest and the brightest stars are there', () => {
     const near = stars.filter(star => star.center === 'Center' && star.distance < 20);
     assert.ok(near.length >= 60, `${near.length} systems within 20 ly`);
 });
+
+test('a star links the Wikipedia article stars.csv names, or the one of its name', () => {
+    for (const row of rows) {
+        const star = byName.get(row.name);
+        if (!row.wiki) assert.equal(star.wiki, undefined, row.name);
+        else assert.equal(star.wiki, row.wiki === '-' ? null : row.wiki, row.name);
+    }
+});

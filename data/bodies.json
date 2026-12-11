@@ -15,6 +15,7 @@
   },
   {
     "name": "Mercury",
+    "wiki": "Mercury (planet)",
     "center": "Sun",
     "radius": 2440530,
     "periapsis": 46000730000,
@@ -128,6 +129,7 @@
   },
   {
     "name": "Ceres",
+    "wiki": "Ceres (dwarf planet)",
     "center": "Sun",
     "radius": 473000,
     "periapsis": 380788300000,
@@ -182,6 +184,7 @@
   },
   {
     "name": "Eris",
+    "wiki": "Eris (dwarf planet)",
     "center": "Sun",
     "radius": 1163000,
     "periapsis": 5723555000000,
@@ -195,6 +198,7 @@
   },
   {
     "name": "Eros",
+    "wiki": "433 Eros",
     "center": "Sun",
     "radius": 34400,
     "periapsis": 169525900000,
@@ -226,6 +230,7 @@
   },
   {
     "name": "Phobos",
+    "wiki": "Phobos (moon)",
     "center": "Mars",
     "radius": 26800,
     "periapsis": 9235190,
@@ -239,6 +244,7 @@
   },
   {
     "name": "Deimos",
+    "wiki": "Deimos (moon)",
     "center": "Mars",
     "radius": 15000,
     "periapsis": 23451830,
@@ -252,6 +258,7 @@
   },
   {
     "name": "Io",
+    "wiki": "Io (moon)",
     "center": "Jupiter",
     "radius": 1821600,
     "periapsis": 420310400,
@@ -265,6 +272,7 @@
   },
   {
     "name": "Europa",
+    "wiki": "Europa (moon)",
     "center": "Jupiter",
     "radius": 1560800,
     "periapsis": 664881700,
@@ -278,6 +286,7 @@
   },
   {
     "name": "Ganymede",
+    "wiki": "Ganymede (moon)",
     "center": "Jupiter",
     "radius": 2634100,
     "periapsis": 1068590000,
@@ -291,6 +300,7 @@
   },
   {
     "name": "Callisto",
+    "wiki": "Callisto (moon)",
     "center": "Jupiter",
     "radius": 2410300,
     "periapsis": 1869203000,
@@ -304,6 +314,7 @@
   },
   {
     "name": "Amalthea",
+    "wiki": "Amalthea (moon)",
     "center": "Jupiter",
     "radius": 83500,
     "periapsis": 180767522,
@@ -344,6 +355,7 @@
   },
   {
     "name": "Tethys",
+    "wiki": "Tethys (moon)",
     "center": "Saturn",
     "radius": 533000,
     "periapsis": 294669300,
@@ -357,6 +369,7 @@
   },
   {
     "name": "Dione",
+    "wiki": "Dione (moon)",
     "center": "Saturn",
     "radius": 561700,
     "periapsis": 376944300,
@@ -370,6 +383,7 @@
   },
   {
     "name": "Rhea",
+    "wiki": "Rhea (moon)",
     "center": "Saturn",
     "radius": 764300,
     "periapsis": 526673500,
@@ -383,6 +397,7 @@
   },
   {
     "name": "Titan",
+    "wiki": "Titan (moon)",
     "center": "Saturn",
     "radius": 2576000,
     "periapsis": 1186820000,
@@ -396,6 +411,7 @@
   },
   {
     "name": "Hyperion",
+    "wiki": "Hyperion (moon)",
     "center": "Saturn",
     "radius": 138600,
     "periapsis": 1339744000,
@@ -409,6 +425,7 @@
   },
   {
     "name": "Iapetus",
+    "wiki": "Iapetus (moon)",
     "center": "Saturn",
     "radius": 735600,
     "periapsis": 3458788000,
@@ -422,6 +439,7 @@
   },
   {
     "name": "Miranda",
+    "wiki": "Miranda (moon)",
     "center": "Uranus",
     "radius": 235800,
     "periapsis": 129695100,
@@ -435,6 +453,7 @@
   },
   {
     "name": "Ariel",
+    "wiki": "Ariel (moon)",
     "center": "Uranus",
     "radius": 578900,
     "periapsis": 190837600,
@@ -461,6 +480,7 @@
   },
   {
     "name": "Titania",
+    "wiki": "Titania (moon)",
     "center": "Uranus",
     "radius": 788900,
     "periapsis": 435321800,
@@ -474,6 +494,7 @@
   },
   {
     "name": "Oberon",
+    "wiki": "Oberon (moon)",
     "center": "Uranus",
     "radius": 761400,
     "periapsis": 582475300,
@@ -487,6 +508,7 @@
   },
   {
     "name": "Triton",
+    "wiki": "Triton (moon)",
     "center": "Neptune",
     "radius": 1353400,
     "periapsis": 354716700,
@@ -500,6 +522,7 @@
   },
   {
     "name": "Proteus",
+    "wiki": "Proteus (moon)",
     "center": "Neptune",
     "radius": 210000,
     "periapsis": 117605883,
@@ -514,6 +537,7 @@
   },
   {
     "name": "Charon",
+    "wiki": "Charon (moon)",
     "center": "Pluto",
     "radius": 606000,
     "periapsis": 19592610,
@@ -527,6 +551,7 @@
   },
   {
     "name": "Nix",
+    "wiki": "Nix (moon)",
     "center": "Pluto",
     "radius": 19000,
     "periapsis": 48694000,
@@ -541,6 +566,7 @@
   },
   {
     "name": "Hydra",
+    "wiki": "Hydra (moon)",
     "center": "Pluto",
     "radius": 19000,
     "periapsis": 64738000,
@@ -555,6 +581,7 @@
   },
   {
     "name": "Dysnomia",
+    "wiki": "Dysnomia (moon)",
     "center": "Eris",
     "radius": 350000,
     "periapsis": 37310000,
@@ -565,6 +592,7 @@
   },
   {
     "name": "Halley",
+    "wiki": "Halley's Comet",
     "center": "Sun",
     "radius": 5.5e3,
     "periapsis": 85594880000,
@@ -582,6 +610,7 @@
   },
   {
     "name": "Elisabeth",
+    "wiki": null,
     "center": "Sun",
     "radius": 1.2,
     "periapsis": 5e12,
@@ -592,6 +621,7 @@
   },
   {
     "name": "Rosalie",
+    "wiki": null,
     "center": "Sun",
     "radius": 1.1,
     "periapsis": 3e12,
@@ -602,6 +632,7 @@
   },
   {
     "name": "Vesta",
+    "wiki": "4 Vesta",
     "center": "Sun",
     "radius": 262700,
     "periapsis": 321423881306,
@@ -619,6 +650,7 @@
   },
   {
     "name": "Pallas",
+    "wiki": "2 Pallas",
     "center": "Sun",
     "radius": 256000,
     "periapsis": 318792083474,
@@ -636,6 +668,7 @@
   },
   {
     "name": "Hygiea",
+    "wiki": "10 Hygiea",
     "center": "Sun",
     "radius": 216500,
     "periapsis": 420182073306,
@@ -652,6 +685,7 @@
   },
   {
     "name": "Psyche",
+    "wiki": "16 Psyche",
     "center": "Sun",
     "radius": 111000,
     "periapsis": 378583159167,
@@ -668,6 +702,7 @@
   },
   {
     "name": "Bennu",
+    "wiki": "101955 Bennu",
     "center": "Sun",
     "radius": 245,
     "periapsis": 134134227998,
@@ -684,6 +719,7 @@
   },
   {
     "name": "Apophis",
+    "wiki": "99942 Apophis",
     "center": "Sun",
     "radius": 170,
     "periapsis": 111607963173,
@@ -718,6 +754,7 @@
   },
   {
     "name": "Encke",
+    "wiki": "Comet Encke",
     "center": "Sun",
     "radius": 2400,
     "periapsis": 50690054346,
@@ -753,6 +790,7 @@
   },
   {
     "name": "Orcus",
+    "wiki": "Orcus (dwarf planet)",
     "center": "Sun",
     "radius": 455000,
     "periapsis": 4582258281707,
@@ -801,6 +839,7 @@
   },
   {
     "name": "Gonggong",
+    "wiki": "Gonggong (dwarf planet)",
     "center": "Sun",
     "radius": 615000,
     "periapsis": 4969134499969,
@@ -817,6 +856,7 @@
   },
   {
     "name": "Sedna",
+    "wiki": "Sedna (dwarf planet)",
     "center": "Sun",
     "radius": 500000,
     "periapsis": 11401582828726,
@@ -914,6 +954,7 @@
   },
   {
     "name": "C",
+    "wiki": "Speed of light",
     "center": "Sun",
     "color": "white",
     "type": "Photon",
@@ -933,6 +974,7 @@
   },
   {
     "name": "Tiangong",
+    "wiki": "Tiangong space station",
     "center": "Earth",
     "radius": 30,
     "periapsis": 6758137,
@@ -993,6 +1035,7 @@
   },
   {
     "name": "MRO",
+    "wiki": "Mars Reconnaissance Orbiter",
     "center": "Mars",
     "radius": 7,
     "periapsis": 3651190,
@@ -1331,7 +1374,8 @@
       25.526
     ],
     "constellation": "Aquarius",
-    "spectral": "M5Ve"
+    "spectral": "M5Ve",
+    "wiki": "EZ Aquarii"
   },
   {
     "name": "EZ Aquarii B",
@@ -1346,7 +1390,8 @@
     "type": "Star",
     "phi": 114.54,
     "constellation": "Aquarius",
-    "spectral": "M5.5Ve"
+    "spectral": "M5.5Ve",
+    "wiki": "EZ Aquarii"
   },
   {
     "name": "EZ Aquarii C",
@@ -1361,7 +1406,8 @@
     "type": "Star",
     "phi": 252.05,
     "constellation": "Aquarius",
-    "spectral": "M6.5V"
+    "spectral": "M6.5V",
+    "wiki": "EZ Aquarii"
   },
   {
     "name": "61 Cygni A",
@@ -1507,7 +1553,8 @@
     "type": "Star",
     "phi": 65.33,
     "constellation": "Andromeda",
-    "spectral": "M6Ve"
+    "spectral": "M6Ve",
+    "wiki": "Groombridge 34"
   },
   {
     "name": "DX Cancri",
@@ -1756,7 +1803,8 @@
       -17.421
     ],
     "constellation": "Monoceros",
-    "spectral": "M4.5Ve"
+    "spectral": "M4.5Ve",
+    "wiki": "Ross 614"
   },
   {
     "name": "Ross 614 B",
@@ -1771,7 +1819,8 @@
     "type": "Star",
     "phi": 351.83,
     "constellation": "Monoceros",
-    "spectral": "M5.5V"
+    "spectral": "M5.5V",
+    "wiki": "Ross 614"
   },
   {
     "name": "Wolf 1061",
@@ -1871,7 +1920,8 @@
     "type": "Star",
     "phi": 265.97,
     "constellation": "Virgo",
-    "spectral": "M7"
+    "spectral": "M7",
+    "wiki": "Wolf 424"
   },
   {
     "name": "TZ Arietis",
@@ -1976,7 +2026,8 @@
       -7.1323
     ],
     "constellation": "Cygnus",
-    "spectral": "M5.5Ve"
+    "spectral": "M5.5Ve",
+    "wiki": "GJ 1245"
   },
   {
     "name": "GJ 1245 B",
@@ -1991,7 +2042,8 @@
     "type": "Star",
     "phi": 131.16,
     "constellation": "Cygnus",
-    "spectral": "M6V"
+    "spectral": "M6V",
+    "wiki": "GJ 1245"
   },
   {
     "name": "Gliese 876",
@@ -2075,7 +2127,8 @@
       15.198
     ],
     "constellation": "Ursa Major",
-    "spectral": "M2V"
+    "spectral": "M2V",
+    "wiki": "Gliese 412"
   },
   {
     "name": "WX Ursae Majoris",
@@ -2249,7 +2302,8 @@
       -23.907
     ],
     "constellation": "Ophiuchus",
-    "spectral": "K0V"
+    "spectral": "K0V",
+    "wiki": "70 Ophiuchi"
   },
   {
     "name": "70 Ophiuchi B",
@@ -2264,7 +2318,8 @@
     "type": "Star",
     "phi": 178.49,
     "constellation": "Ophiuchus",
-    "spectral": "K5Ve"
+    "spectral": "K5Ve",
+    "wiki": "70 Ophiuchi"
   },
   {
     "name": "EV Lacertae",
@@ -2327,7 +2382,8 @@
       -8.3224
     ],
     "constellation": "Cancer",
-    "spectral": "M5.5V"
+    "spectral": "M5.5V",
+    "wiki": "EI Cancri"
   },
   {
     "name": "GJ 1116 B",
@@ -2342,7 +2398,8 @@
     "type": "Star",
     "phi": 318.62,
     "constellation": "Cancer",
-    "spectral": "M7V"
+    "spectral": "M7V",
+    "wiki": "EI Cancri"
   },
   {
     "name": "Gliese 445",
@@ -2527,7 +2584,8 @@
       -16.719
     ],
     "constellation": "Ursa Major",
-    "spectral": "M0V"
+    "spectral": "M0V",
+    "wiki": "ADS 7251"
   },
   {
     "name": "Gliese 213",
@@ -2590,7 +2648,8 @@
       -40.028
     ],
     "constellation": "Libra",
-    "spectral": "K4V"
+    "spectral": "K4V",
+    "wiki": "Gliese 570"
   },
   {
     "name": "Gliese 570 B",
@@ -2605,7 +2664,8 @@
     "type": "Star",
     "phi": 221.87,
     "constellation": "Libra",
-    "spectral": "K5V"
+    "spectral": "K5V",
+    "wiki": "Gliese 570"
   },
   {
     "name": "Wolf 1055",
@@ -2664,7 +2724,8 @@
       -14.081
     ],
     "constellation": "Puppis",
-    "spectral": "M4V"
+    "spectral": "M4V",
+    "wiki": null
   },
   {
     "name": "Gliese 588",
@@ -2759,7 +2820,8 @@
     ],
     "constellation": "Cassiopeia",
     "spectral": "G0V",
-    "aka": "Achird"
+    "aka": "Achird",
+    "wiki": "Eta Cassiopeiae"
   },
   {
     "name": "Eta Cassiopeiae B",
@@ -2774,7 +2836,8 @@
     "type": "Star",
     "phi": 49.75,
     "constellation": "Cassiopeia",
-    "spectral": "K7V"
+    "spectral": "K7V",
+    "wiki": "Eta Cassiopeiae"
   },
   {
     "name": "YZ Canis Minoris",
@@ -2816,7 +2879,8 @@
       -43.452
     ],
     "constellation": "Hercules",
-    "spectral": "M3V"
+    "spectral": "M3V",
+    "wiki": "HD 155876"
   },
   {
     "name": "Gliese 908",
@@ -3295,7 +3359,8 @@
     ],
     "constellation": "Libra",
     "spectral": "G0IV",
-    "aka": "HD 140283"
+    "aka": "HD 140283",
+    "wiki": "HD 140283"
   },
   {
     "name": "Kepler-186",
@@ -3477,7 +3542,8 @@
       -7.2057
     ],
     "constellation": "Gemini",
-    "spectral": "K0III"
+    "spectral": "K0III",
+    "wiki": "Pollux (star)"
   },
   {
     "name": "Denebola",
@@ -3599,7 +3665,8 @@
     ],
     "constellation": "Gemini",
     "spectral": "A2Vm",
-    "aka": "Castor"
+    "aka": "Castor",
+    "wiki": "Castor (star)"
   },
   {
     "name": "Castor B",
@@ -3799,7 +3866,8 @@
       -2.5524
     ],
     "constellation": "Ursa Major",
-    "spectral": "A1V"
+    "spectral": "A1V",
+    "wiki": "Merak (star)"
   },
   {
     "name": "Megrez",
@@ -3862,7 +3930,8 @@
       -2.9506
     ],
     "constellation": "Ursa Major",
-    "spectral": "A5V"
+    "spectral": "A5V",
+    "wiki": "Alcor (star)"
   },
   {
     "name": "Alioth",
@@ -4198,7 +4267,8 @@
       -12.971
     ],
     "constellation": "Pegasus",
-    "spectral": "B9.5III"
+    "spectral": "B9.5III",
+    "wiki": "Alpha Pegasi"
   },
   {
     "name": "Elnath",
@@ -4303,7 +4373,8 @@
       -18.935
     ],
     "constellation": "Pavo",
-    "spectral": "B2IV"
+    "spectral": "B2IV",
+    "wiki": "Alpha Pavonis"
   },
   {
     "name": "Alphard",
@@ -4465,7 +4536,8 @@
     "type": "Star",
     "phi": 246.16,
     "constellation": "Virgo",
-    "spectral": "B2V"
+    "spectral": "B2V",
+    "wiki": "Spica"
   },
   {
     "name": "Bellatrix",
@@ -4507,7 +4579,8 @@
       -22.436
     ],
     "constellation": "Crux",
-    "spectral": "B0.5III"
+    "spectral": "B0.5III",
+    "wiki": "Mimosa (star)"
   },
   {
     "name": "Mira",
@@ -4677,7 +4750,8 @@
       -9.359
     ],
     "constellation": "Triangulum Australe",
-    "spectral": "K2IIb-IIIa"
+    "spectral": "K2IIb-IIIa",
+    "wiki": "Alpha Trianguli Australis"
   },
   {
     "name": "Tarazed",
@@ -4741,7 +4815,8 @@
     ],
     "constellation": "Cygnus",
     "spectral": "K3II",
-    "aka": "Albireo"
+    "aka": "Albireo",
+    "wiki": "Albireo"
   },
   {
     "name": "Albireo B",
@@ -4756,7 +4831,8 @@
     "type": "Star",
     "phi": 148.75,
     "constellation": "Cygnus",
-    "spectral": "B8V"
+    "spectral": "B8V",
+    "wiki": "Albireo"
   },
   {
     "name": "Polaris",
@@ -4800,7 +4876,8 @@
     ],
     "constellation": "Taurus",
     "spectral": "B7III",
-    "group": "Pleiades"
+    "group": "Pleiades",
+    "wiki": "Alcyone (star)"
   },
   {
     "name": "Atlas",
@@ -4822,7 +4899,8 @@
     ],
     "constellation": "Taurus",
     "spectral": "B8III",
-    "group": "Pleiades"
+    "group": "Pleiades",
+    "wiki": "Atlas (star)"
   },
   {
     "name": "Electra",
@@ -4844,7 +4922,8 @@
     ],
     "constellation": "Taurus",
     "spectral": "B6III",
-    "group": "Pleiades"
+    "group": "Pleiades",
+    "wiki": "Electra (star)"
   },
   {
     "name": "Maia",
@@ -4866,7 +4945,8 @@
     ],
     "constellation": "Taurus",
     "spectral": "B8III",
-    "group": "Pleiades"
+    "group": "Pleiades",
+    "wiki": "Maia (star)"
   },
   {
     "name": "Merope",
@@ -4888,7 +4968,8 @@
     ],
     "constellation": "Taurus",
     "spectral": "B6IV",
-    "group": "Pleiades"
+    "group": "Pleiades",
+    "wiki": "Merope (star)"
   },
   {
     "name": "Taygeta",
@@ -4932,7 +5013,8 @@
     ],
     "constellation": "Taurus",
     "spectral": "B7p",
-    "group": "Pleiades"
+    "group": "Pleiades",
+    "wiki": "Pleione (star)"
   },
   {
     "name": "Mirzam",
@@ -5145,7 +5227,8 @@
     ],
     "constellation": "Puppis",
     "spectral": "O4If",
-    "aka": "Zeta Puppis"
+    "aka": "Zeta Puppis",
+    "wiki": "Zeta Puppis"
   },
   {
     "name": "Mintaka",
@@ -5229,7 +5312,8 @@
       -9.3841
     ],
     "constellation": "Cygnus",
-    "spectral": "F8Ib"
+    "spectral": "F8Ib",
+    "wiki": "Gamma Cygni"
   },
   {
     "name": "Alnilam",
@@ -5520,6 +5604,7 @@
   },
   {
     "name": "BL Lacertae*",
+    "wiki": "BL Lacertae",
     "center": "Center",
     "radius": 115e9,
     "distance": 900e6,
@@ -5722,6 +5807,7 @@
   },
   {
     "name": "M87",
+    "wiki": "Messier 87",
     "center": "M87*",
     "radius": 1.248e21,
     "distance": 0,
@@ -5735,6 +5821,7 @@
   },
   {
     "name": "Andromeda",
+    "wiki": "Andromeda Galaxy",
     "center": "Center",
     "radius": 9.46073e20,
     "distance": 2.3651825e22,
@@ -5749,6 +5836,7 @@
   },
   {
     "name": "God",
+    "wiki": null,
     "center": "Center",
     "radius": 1,
     "distance": 1e12,

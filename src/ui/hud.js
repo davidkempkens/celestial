@@ -8,7 +8,7 @@ import { REGIONS, fittedRadius, holdsSun, ladder, ladderDistance, levelAt, minor
 import { findBodies } from '../search.js';
 import { LabelLayout } from '../render/labels.js';
 import { insetsAround } from '../camera.js';
-import { distanceFromSun, lifeText, stats, subtitle, typeLabel } from '../describe.js';
+import { distanceFromSun, lifeText, stats, subtitle, typeLabel, wikiLink } from '../describe.js';
 import { WINDS, DEFAULT_WIND } from '../evolution.js';
 import { phaseName } from '../stellar.js';
 import { drawHrd } from '../render/hrd.js';
@@ -178,6 +178,7 @@ export class Hud {
             focusName: $('focus-name'),
             focusView: $('focus-view'),
             focusSymbol: $('focus-symbol'),
+            focusWiki: $('focus-wiki'),
             focusTime: $('focus-time'),
             focusTimeLabel: $('focus-time-label'),
             focusSub: $('focus-sub'),
@@ -1121,6 +1122,12 @@ export class Hud {
         const sub = subtitle(body);
         e.focusSub.textContent = sub;
         e.focusSub.hidden = !sub;
+        const link = wikiLink(body);
+        e.focusWiki.hidden = !link;
+        if (link) {
+            e.focusWiki.href = link;
+            e.focusWiki.setAttribute('aria-label', `${body.name} on Wikipedia`);
+        }
         e.focusAbout.textContent = body.about ?? '';
         e.focusAbout.hidden = !body.about;
         this.#openAbout(false);

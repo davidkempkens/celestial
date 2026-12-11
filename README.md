@@ -69,6 +69,7 @@ click its name in its card, for its whole orbit around the Sun (a moon's around 
 to us), and once more to go back. Next to the name, the card suggests a speed for what you see: up close
 an orbit of its quickest moon, in its context one of its years. Click it to run time at that speed, and
 again for real time.
+Under the name, a quiet link leads to the body's article on Wikipedia.
 
 #### Asteroids, comets and spacecraft
 
@@ -127,6 +128,7 @@ The stars are written into `data/bodies.json` from `tools/stars.csv`, which is t
 
 ```sh
 npm run stars                     # after changing tools/stars.csv
+npm run wiki                      # checks the Wikipedia links of all bodies
 ```
 
 ## Data

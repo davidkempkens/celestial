@@ -7,7 +7,8 @@
     "start": "node index.js",
     "test": "node --test test/unit/*.test.js",
     "test:e2e": "playwright test",
-    "stars": "node tools/stars.mjs"
+    "stars": "node tools/stars.mjs",
+    "wiki": "node tools/wiki.mjs"
   },
   "repository": {
     "type": "git",

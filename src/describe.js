@@ -75,6 +75,12 @@ export function subtitle(body) {
     return parts.filter(Boolean).join(' · ');
 }
 
+// The address of the body's article on the English Wikipedia (`wiki`, its title), or null if it has none
+export function wikiLink(body) {
+    if (!body.wiki) return null;
+    return `https://en.wikipedia.org/wiki/${encodeURIComponent(body.wiki.replaceAll(' ', '_')).replaceAll('%2F', '/')}`;
+}
+
 // Why a body isn't there at this time
 function whyHidden(body) {
     if (body.type === 'Probe') return 'not launched yet';
