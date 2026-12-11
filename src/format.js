@@ -1,29 +1,40 @@
-// Formatting of numbers and physical quantities for labels and the HUD
+// Formatting of numbers and physical quantities for labels and the HUD, in the language chosen (i18n.js)
 import { AU, LY } from './constants.js';
+import { language, locale, t } from './i18n.js';
 
-const compact = new Intl.NumberFormat('en-US', {
-    notation: 'compact',
-    compactDisplay: 'long',
-    maximumSignificantDigits: 3
-});
+// Intl formats, made once per locale
+const formats = new Map();
+function format(name, make) {
+    const key = `${locale()} ${name}`;
+    if (!formats.has(key)) formats.set(key, make(locale()));
+    return formats.get(key);
+}
+const compact = () => format('compact', l => new Intl.NumberFormat(l, { notation: 'compact', compactDisplay: 'long', maximumSignificantDigits: 3 }));
+const short = () => format('short', l => new Intl.NumberFormat(l, { notation: 'compact', maximumSignificantDigits: 3 }));
+const plain = () => format('plain', l => new Intl.NumberFormat(l, { maximumSignificantDigits: 3 }));
 
-const short = new Intl.NumberFormat('en-US', { notation: 'compact', maximumSignificantDigits: 3 });
-const plain = new Intl.NumberFormat('en-US', { maximumSignificantDigits: 3 });
-
-// 1234567 -> "1.23 million"
+// 1234567 -> "1.23 million"; in German, below a million as digits: 143000 -> "143.000"
 export function formatNumber(n) {
-    return compact.format(n);
+    return language() === 'de' && Math.abs(n) < 1e6 ? plain().format(n) : compact().format(n);
 }
 
 // 1234567 -> "1.23M"
 export function formatShort(n) {
-    return short.format(n);
+    return short().format(n);
 }
+
+// A number as it is written in the language chosen: 1.5 -> "1.5", "1,5"
+export function formatPlain(n) {
+    return plain().format(n);
+}
+
+// Units of length as they are written: light-years are "Lj" and AU "AE" in German
+export const unit = name => t(name);
 
 // A length in meters, in the most readable of m, km, AU and light-years
 export function formatLength(m, number = formatNumber) {
-    if (m >= .1 * LY) return `${number(m / LY)} ly`;
-    if (m >= .01 * AU) return `${number(m / AU)} AU`;
+    if (m >= .1 * LY) return `${number(m / LY)} ${unit('ly')}`;
+    if (m >= .01 * AU) return `${number(m / AU)} ${unit('AU')}`;
     if (m >= 1e3) return `${number(m / 1e3)} km`;
     return `${number(m)} m`;
 }
@@ -43,21 +54,25 @@ export function superscript(n) {
 
 // Scientific notation with superscript digits: 1.9e27 -> "1.90 × 10²⁷"
 export function formatSci(n, unit = '') {
-    const [mantissa, exponent] = n.toExponential(2).split('e');
+    let [mantissa, exponent] = n.toExponential(2).split('e');
+    if (language() === 'de') mantissa = mantissa.replace('.', ',');
     const power = superscript(Number(exponent));
     return `${mantissa} × 10${power}${unit ? ' ' + unit : ''}`;
 }
 
 // A value in solar units (or any value near 1): 3 digits, scientific when far from 1. 0.00169 -> "1.69 × 10⁻³"
 export function formatSolar(x) {
-    return x !== 0 && (x >= 1e5 || x < 1e-2) ? formatSci(x) : plain.format(x);
+    return x !== 0 && (x >= 1e5 || x < 1e-2) ? formatSci(x) : plain().format(x);
 }
 
-// Millions of years as a readable time: 4570 -> "4.57 billion years"
-export function formatAge(myr) {
+// Millions of years as a readable time: 4570 -> "4.57 billion years". `dative` for German after "in" or
+// "vor": "in 3 Tagen", "vor 4,57 Milliarden Jahren"
+export function formatAge(myr, { dative = false } = {}) {
     const years = myr * 1e6;
-    if (years < 1) return `${formatNumber(years * 365.25)} days`;
-    return years >= 1 && years < 1.005 ? '1 year' : `${formatNumber(years)} years`;
+    // German has its own words for the dative plural
+    const key = text => (dative && language() === 'de' ? `${text} (dative)` : text);
+    if (years < 1) return t(key('{0} days'), formatNumber(years * 365.25));
+    return years >= 1 && years < 1.005 ? t('1 year') : t(key('{0} years'), formatNumber(years));
 }
 
 // A temperature in kelvin as degrees Celsius
@@ -71,19 +86,20 @@ const DAY = 24 * HOUR;
 const MONTH = 30 * DAY;
 const YEAR = 365.25 * DAY;
 
-const dateFormat = options => new Intl.DateTimeFormat('en-GB', options);
-const DATE = dateFormat({ day: 'numeric', month: 'short', year: 'numeric' });
-const MONTH_ONLY = dateFormat({ month: 'short', year: 'numeric' });
-const YEAR_ONLY = dateFormat({ year: 'numeric' });
-const TIME = dateFormat({ hour: '2-digit', minute: '2-digit', second: '2-digit' });
-const TIME_SHORT = dateFormat({ hour: '2-digit', minute: '2-digit' });
-const relative = new Intl.RelativeTimeFormat('en-US', { numeric: 'auto' });
+// Dates as in Britain ("11 Dec 2026") or Germany ("11. Dez. 2026")
+const dateFormat = (name, options) => format(name, l => new Intl.DateTimeFormat(l === 'en-US' ? 'en-GB' : l, options));
+const DATE = () => dateFormat('date', { day: 'numeric', month: 'short', year: 'numeric' });
+const MONTH_ONLY = () => dateFormat('month', { month: 'short', year: 'numeric' });
+const YEAR_ONLY = () => dateFormat('year', { year: 'numeric' });
+const TIME = () => dateFormat('time', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+const TIME_SHORT = () => dateFormat('minutes', { hour: '2-digit', minute: '2-digit' });
+const relative = () => format('relative', l => new Intl.RelativeTimeFormat(l, { numeric: 'auto' }));
 
 function formatFromNow(seconds, step) {
     const days = Math.round(seconds / DAY);
-    if (step < MONTH && Math.abs(days) < 60) return relative.format(days, 'day');
-    if (step < YEAR && Math.abs(days) < 730) return relative.format(Math.trunc(seconds / MONTH), 'month');
-    return relative.format(Math.trunc(seconds / YEAR), 'year');
+    if (step < MONTH && Math.abs(days) < 60) return relative().format(days, 'day');
+    if (step < YEAR && Math.abs(days) < 730) return relative().format(Math.trunc(seconds / MONTH), 'month');
+    return relative().format(Math.trunc(seconds / YEAR), 'year');
 }
 
 /**
@@ -94,25 +110,25 @@ function formatFromNow(seconds, step) {
 export function formatDate(start, elapsed, step = 1) {
     if (step < DAY) {
         const date = Math.floor((start / 1000 + elapsed) / step) * step * 1000;
-        if (Math.abs(elapsed) < 1e4 * YEAR) return [DATE.format(date), (step < MINUTE ? TIME : TIME_SHORT).format(date)];
+        if (Math.abs(elapsed) < 1e4 * YEAR) return [DATE().format(date), (step < MINUTE ? TIME() : TIME_SHORT()).format(date)];
     }
     const seconds = Math.floor(elapsed / step) * step;
-    if (seconds >= 1e4 * YEAR) return [`${formatShort(seconds / YEAR)} years`, 'from now'];
-    if (seconds <= -1e4 * YEAR) return [`${formatShort(-seconds / YEAR)} years`, 'ago'];
-    const format = step >= YEAR ? YEAR_ONLY : step >= MONTH ? MONTH_ONLY : DATE;
-    return [format.format(start + seconds * 1000), formatFromNow(seconds, step)];
+    if (seconds >= 1e4 * YEAR) return [t('{0} years', formatShort(seconds / YEAR)), t('from now')];
+    if (seconds <= -1e4 * YEAR) return [t('{0} years', formatShort(-seconds / YEAR)), t('ago')];
+    const dates = step >= YEAR ? YEAR_ONLY() : step >= MONTH ? MONTH_ONLY() : DATE();
+    return [dates.format(start + seconds * 1000), formatFromNow(seconds, step)];
 }
 
 // Simulated seconds per real second, as a speed: 15300 -> "4.25 hours / s"
 export function formatRate(seconds) {
-    if (seconds <= 1.0005) return 'Real time';
-    if (seconds < MINUTE) return `${plain.format(seconds)}× real time`;
-    const [count, unit] = seconds < HOUR ? [seconds / MINUTE, 'minute']
+    if (seconds <= 1.0005) return t('Real time');
+    if (seconds < MINUTE) return t('{0}× real time', plain().format(seconds));
+    const [count, name] = seconds < HOUR ? [seconds / MINUTE, 'minute']
         : seconds < DAY ? [seconds / HOUR, 'hour']
         : seconds < YEAR ? [seconds / DAY, 'day']
         : [seconds / YEAR, 'year'];
-    const number = unit === 'year' ? formatNumber(count) : plain.format(count);
-    return `${number} ${unit}${number === '1' ? '' : 's'} / s`;
+    const number = name === 'year' ? formatNumber(count) : plain().format(count);
+    return `${number} ${t(number === '1' ? name : `${name}s`)} / s`;
 }
 
 const SCALE_UNITS = [
@@ -135,7 +151,7 @@ export function scaleBar(scale, maxWidth) {
     const { unit, meters: unitMeters } = SCALE_UNITS.find(u => meters >= u.from);
     const length = roundDown125(meters / unitMeters);
     return {
-        label: `${formatNumber(length)} ${unit}`,
+        label: `${formatNumber(length)} ${t(unit)}`,
         width: length * unitMeters * scale
     };
 }

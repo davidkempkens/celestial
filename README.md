@@ -71,6 +71,13 @@ an orbit of its quickest moon, in its context one of its years. Click it to run 
 again for real time.
 Under the name, a small W after what the body is opens its article on Wikipedia.
 
+#### In English or German
+
+The settings switch everything between English and German: the panels, the cards and their texts, the
+names of bodies and constellations ("Großer Bär"), numbers and dates as each language writes them, and
+the Wikipedia links, which open the German article where there is one. The first visit follows the
+browser's language.
+
 #### Asteroids, comets and spacecraft
 
 Beside the planets and dwarf planets there are asteroids (Vesta, Pallas, Psyche, Bennu, Apophis...),
@@ -128,7 +135,7 @@ The stars are written into `data/bodies.json` from `tools/stars.csv`, which is t
 
 ```sh
 npm run stars                     # after changing tools/stars.csv
-npm run wiki                      # checks the Wikipedia links of all bodies
+npm run wiki                      # checks the English and German Wikipedia links of all bodies
 ```
 
 ## Data

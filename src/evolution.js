@@ -6,6 +6,7 @@
 // No DOM here: the unit tests run this in Node.
 import { createModel, colorOf, temperature, isRemnant, isWhiteDwarf, phaseName, MAX_MASS, SOLAR_Z } from './stellar.js';
 import { AU, SOLAR_MASS, SOLAR_RADIUS } from './constants.js';
+import { t } from './i18n.js';
 
 export const YEAR = 365.25 * 86400;    // s
 export const MYR = 1e6 * YEAR;         // s
@@ -313,25 +314,24 @@ export function habitableZone(lum) {
 // What happened when a star changed type: { text, effect } with an effect of 'nebula', 'supernova' or
 // null; the text is null for changes not worth telling
 export function describeChange({ star, from, to }) {
-    const name = star.name === 'Sun' ? 'The Sun' : star.name;
-    if (from === -1) return { text: `${name} is born`, effect: null };
+    if (from === -1) return { text: t('{0:nom} is born', star), effect: null };
     if (to >= 13 && from < 13) {
-        const text = to === 15 ? `${name} exploded and left nothing behind`
-            : to === 13 ? `${name} exploded as a supernova: a neutron star is left`
-                : `${name} exploded as a supernova and left a black hole`;
+        const text = to === 15 ? t('{0:nom} exploded and left nothing behind', star)
+            : to === 13 ? t('{0:nom} exploded as a supernova: a neutron star is left', star)
+                : t('{0:nom} exploded as a supernova and left a black hole', star);
         return { text, effect: 'supernova' };
     }
-    if (to === 15) return { text: `${name} exploded and left nothing behind`, effect: 'supernova' };
-    if (isWhiteDwarf(to) && !isWhiteDwarf(from)) return { text: `${name} blew off its envelope: a white dwarf is left`, effect: 'nebula' };
+    if (to === 15) return { text: t('{0:nom} exploded and left nothing behind', star), effect: 'supernova' };
+    if (isWhiteDwarf(to) && !isWhiteDwarf(from)) return { text: t('{0:nom} blew off its envelope: a white dwarf is left', star), effect: 'nebula' };
     const changes = {
-        2: `${name} has used up the hydrogen in its core`,
-        3: `${name} is swelling into a red giant`,
-        4: `${name} now fuses helium in its core`,
-        5: `${name} swells up again: an asymptotic giant`,
-        6: `${name} pulses and blows its envelope away`,
-        7: `${name} has lost its hydrogen envelope: a Wolf-Rayet star`
+        2: '{0:nom} has used up the hydrogen in its core',
+        3: '{0:nom} is swelling into a red giant',
+        4: '{0:nom} now fuses helium in its core',
+        5: '{0:nom} swells up again: an asymptotic giant',
+        6: '{0:nom} pulses and blows its envelope away',
+        7: '{0:nom} has lost its hydrogen envelope: a Wolf-Rayet star'
     };
-    return { text: changes[to] ?? null, effect: null };
+    return { text: changes[to] ? t(changes[to], star) : null, effect: null };
 }
 
 export { phaseName };

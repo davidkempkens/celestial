@@ -1,10 +1,12 @@
-// Finding bodies by name for the search field of the HUD: by their name, other names (a star's `aka`),
+// Finding bodies by name for the search field of the HUD: by their name (English or German), other names (a star's `aka`),
 // the cluster a star is in, or the constellation it is seen in.
+import { t } from './i18n.js';
+
 const MAX_RESULTS = 40;
 
 // Lower case, without accents and punctuation: "Barnard's Star" is found as "barnards star"
 export function simplify(text = '') {
-    return text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9*+ ]+/g, '').replace(/\s+/g, ' ').trim();
+    return text.replaceAll('ß', 'ss').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9*+ ]+/g, '').replace(/\s+/g, ' ').trim();
 }
 
 // How well `text` matches `query` (both simplified): 0 the same, 1 it starts so, 2 a word starts so,
@@ -21,9 +23,11 @@ function closeness(text, query) {
 // then the stars of a cluster or constellation that starts so, then names that only have it inside a word
 // ("ori" finds Orion's stars before Ursae Majoris)
 function rank(body, q) {
-    const name = closeness(simplify(body.name), q);
-    const aka = closeness(simplify(body.aka), q);
-    const sky = Math.min(closeness(simplify(body.group), q), closeness(simplify(body.constellation), q));
+    // Its English and its German name
+    const name = Math.min(closeness(simplify(body.name), q), closeness(simplify(body.de?.name), q));
+    const aka = Math.min(closeness(simplify(body.aka), q), closeness(simplify(body.de?.aka), q));
+    // A cluster or constellation by its English or German name: "Großer Bär" finds Ursa Major's stars
+    const sky = Math.min(...[body.group, body.constellation].filter(Boolean).flatMap(name => [name, t(name)]).map(name => closeness(simplify(name), q)), Infinity);
     if (name < 3) return name;
     if (aka < 3) return 4 + aka;
     if (sky < 3) return 8 + sky;

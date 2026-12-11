@@ -6,7 +6,8 @@ import { LabelLayout } from './labels.js';
 import { labelColor } from './color.js';
 import { Textures } from './textures.js';
 import { detailLines, reachLines } from '../describe.js';
-import { formatLength } from '../format.js';
+import { formatLength, unit } from '../format.js';
+import { locale, nameOf, t } from '../i18n.js';
 import { habitableZone } from '../evolution.js';
 import { AU, HOVER_DISTANCE, LY, TAU, deg } from '../constants.js';
 
@@ -506,7 +507,7 @@ export class Renderer {
             if (y - otherR > this.camera.height) break;
             this.fillCircle(sx, y, Math.max(otherR, .5), other.color);
             // On the left, clear of the hovered body's details on the right
-            this.label(other.name, sx - Math.max(otherR, 2) - 8, y, other.color, { rank: Infinity, align: 'right' });
+            this.label(nameOf(other), sx - Math.max(otherR, 2) - 8, y, other.color, { rank: Infinity, align: 'right' });
             y += otherR;
         }
     }
@@ -530,14 +531,14 @@ export class Renderer {
             // Too fast to follow by eye: its name stays in one place on its orbit, with how often it goes round
             const anchor = body.labelAnchor?.(this);
             if (anchor) {
-                if (camera.isOnScreen(anchor.x, anchor.y, 0)) this.label([body.name, anchor.rate], anchor.x + 8, anchor.y, color, { rank: order });
+                if (camera.isOnScreen(anchor.x, anchor.y, 0)) this.label([nameOf(body), anchor.rate], anchor.x + 8, anchor.y, color, { rank: order });
                 continue;
             }
             if (!this.isSeparated(body, LABEL_GAP)) continue;
             const r = Math.max(body.extent * scale, marker(body));
             const sx = this.sx(body.x);
             const sy = this.sy(body.y);
-            if (camera.isOnScreen(sx, sy, r)) this.label(body.name, sx + r + 8, sy, color, { rank: order });
+            if (camera.isOnScreen(sx, sy, r)) this.label(nameOf(body), sx + r + 8, sy, color, { rank: order });
         }
 
         // Probes and light leaving the Sun always show how far and how fast they go; probes quietly
@@ -556,7 +557,7 @@ export class Renderer {
 
         if (scale > OORT_FROM && scale <= BELTS_FROM) {
             const at = 3500 * AU;
-            this.label('Oort Cloud', this.sx(g.sun.x + at * Math.cos(deg(-45))), this.sy(g.sun.y + at * Math.sin(deg(-45))), 'grey');
+            this.label(t('Oort Cloud'), this.sx(g.sun.x + at * Math.cos(deg(-45))), this.sy(g.sun.y + at * Math.sin(deg(-45))), 'grey');
         }
 
         if (hovered) this.details(hovered, { rank: Infinity, backdrop: true });
@@ -596,7 +597,7 @@ export class Renderer {
         for (const r of rings) {
             const px = r * this.scale;
             this.strokeCircle(sx, sy, px, RING_COLOR, 1, .16);
-            this.label(`${(r / LY).toLocaleString('en-US')} ly`, sx + px * Math.cos(RING_ANGLE) + 6, sy + px * Math.sin(RING_ANGLE), RING_COLOR, { rank: -2 });
+            this.label(`${(r / LY).toLocaleString(locale())} ${unit('ly')}`, sx + px * Math.cos(RING_ANGLE) + 6, sy + px * Math.sin(RING_ANGLE), RING_COLOR, { rank: -2 });
         }
         ctx.setLineDash([]);
     }
@@ -623,7 +624,7 @@ export class Renderer {
         ctx.setLineDash([]);
         const at = deg(-115);
         const mid = (r1 + r2) / 2;
-        if (r2 - r1 > 14) this.label('Habitable zone', sx + mid * Math.cos(at), sy + mid * Math.sin(at), HABITABLE, { rank: -1, align: 'right' });
+        if (r2 - r1 > 14) this.label(t('Habitable zone'), sx + mid * Math.cos(at), sy + mid * Math.sin(at), HABITABLE, { rank: -1, align: 'right' });
     }
 
     // ---- Effects ----
@@ -688,7 +689,7 @@ export class Renderer {
     // A body's name and numbers, starting just outside it at the lower right; `quiet`, only its name.
     // With a backdrop it moves to the other side of the body where it would leave the screen.
     details(body, { rank, backdrop = false, quiet = false }) {
-        const lines = quiet ? [body.name] : detailLines(body);
+        const lines = quiet ? [nameOf(body)] : detailLines(body);
         const corner = Math.max(body.extent * this.scale, MARKER) / Math.SQRT2 + 6;
         const pad = backdrop ? BACKDROP : { x: 0, y: 0 };
         const cx = this.sx(body.x);

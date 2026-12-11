@@ -178,8 +178,9 @@ export class Universe {
     }
 }
 
-// Everything starts where it is at `date` (ms, like Date.now())
-export function createUniverse(data, { random = Math.random, date = Date.now() } = {}) {
+// Everything starts where it is at `date` (ms, like Date.now()). `translations.de` is data/de.json, the
+// German text of the bodies, by their names.
+export function createUniverse(data, { random = Math.random, date = Date.now(), translations = {} } = {}) {
     const days = (date - DATA_EPOCH) / 1000 / DAY;
     // The origin of the world; the Sun sits on it
     const root = new Body({ name: 'Center', type: 'Root' });
@@ -201,6 +202,9 @@ export function createUniverse(data, { random = Math.random, date = Date.now() }
         if (entry.aka && !body.aka) body.aka = entry.aka;
         // Its article on the English Wikipedia: `wiki` if the data gives one (null: none), else its name
         body.wiki = entry.wiki === undefined ? entry.name : entry.wiki;
+        // In German (data/de.json): its name and article, what it is, the text about it, its article on
+        // the German Wikipedia
+        body.de = translations.de?.[entry.name] ?? null;
         // A small body or spacecraft: listed apart, and drawn quietly unless chosen
         body.minor = entry.minor === true;
         byName.set(body.name, body);

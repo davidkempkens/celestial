@@ -12,6 +12,7 @@
     <!-- Fetch every module and the data at once, rather than one level of imports at a time.
          A unit test (test/unit/preload.test.js) checks this list against the imports. -->
     <link rel="preload" href="data/bodies.json" as="fetch" crossorigin>
+    <link rel="preload" href="data/de.json" as="fetch" crossorigin>
     <link rel="modulepreload" href="src/app.js">
     <link rel="modulepreload" href="src/bodies/Asteroid.js">
     <link rel="modulepreload" href="src/bodies/BlackHole.js">
@@ -29,6 +30,8 @@
     <link rel="modulepreload" href="src/evolution.js">
     <link rel="modulepreload" href="src/flight.js">
     <link rel="modulepreload" href="src/format.js">
+    <link rel="modulepreload" href="src/i18n.js">
+    <link rel="modulepreload" href="src/lang/de.js">
     <link rel="modulepreload" href="src/levels.js">
     <link rel="modulepreload" href="src/orbit.js">
     <link rel="modulepreload" href="src/quality.js">
@@ -154,6 +157,13 @@
     <!-- SETTINGS: opened from the gear in the top right -->
     <div class="settings glass" id="settings" popover aria-labelledby="settings-title">
         <h2 id="settings-title">Settings</h2>
+        <div class="setting">
+            <span class="setting-head"><span id="language-label">Language</span></span>
+            <div class="segmented is-pair" role="radiogroup" aria-labelledby="language-label">
+                <label><input type="radio" name="language" value="en" checked><span lang="en">English</span></label>
+                <label><input type="radio" name="language" value="de"><span lang="de">Deutsch</span></label>
+            </div>
+        </div>
         <label class="setting" for="flight-speed">
             <span class="setting-head">
                 <span>Camera speed</span>

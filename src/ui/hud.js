@@ -3,7 +3,8 @@ import { TIME_SPEEDS, MIN_RATE, MAX_RATE } from '../clock.js';
 import { MIN_SCALE, MAX_SCALE } from '../constants.js';
 import { FLIGHT_SPEEDS, DEFAULT_FLIGHT_SPEED } from '../flight.js';
 import { QUALITIES, DEFAULT_QUALITY } from '../quality.js';
-import { formatDate, formatLength, formatShort, formatSolar, scaleBar } from '../format.js';
+import { formatDate, formatLength, formatPlain, formatShort, formatSolar, scaleBar } from '../format.js';
+import { LANGUAGES, aboutText, akaText, language, nameOf, preferredLanguage, setLanguage, t } from '../i18n.js';
 import { REGIONS, fittedRadius, holdsSun, ladder, ladderDistance, levelAt, minorName, regionInView } from '../levels.js';
 import { findBodies } from '../search.js';
 import { LabelLayout } from '../render/labels.js';
@@ -35,12 +36,13 @@ const QUALITY_KEY = 'celestial.quality';
 const EVOLUTION_KEY = 'celestial.evolution';
 const WIND_KEY = 'celestial.wind';
 const SLOW_MOTION_KEY = 'celestial.slowMotion';
+const LANGUAGE_KEY = 'celestial.language';
 
 // Colors of the stages of a star's life on its life bar, by SSE type
 const PHASE_COLORS = ['#ffd86b', '#ffd86b', '#ffb35c', '#ff7a5c', '#ffa86b', '#ff5c7a', '#ff7aa8', '#c4a5ff', '#c4a5ff', '#c4a5ff',
     '#e9eef6', '#e9eef6', '#e9eef6', '#6be4ff', '#7a6a99', '#666'];
 
-const formatMultiplier = speed => `${speed}×`;
+const formatMultiplier = speed => `${formatPlain(speed)}×`;
 const sameRate = (a, b) => Math.abs(a / b - 1) < 1e-6;
 
 function storage() {
@@ -93,6 +95,10 @@ export class Hud {
     #bands = new Map();          // body -> the <details> it is listed in: a band of stars, or small bodies
     #regions = [];               // the <section> of each of REGIONS in the panels
     #drawerSide = 'left';        // which panel the drawer shows on a phone upright
+    #staticText = [];            // the text of index.html in English, to put into the language chosen:
+    #staticAttributes = [];      // { node, before, text, after } and { element, name, text }
+    #title = '';
+    #built = false;              // the HUD is built, so a new language rebuilds it
     panelsHidden = false;
 
     constructor(doc, app) {
@@ -130,6 +136,7 @@ export class Hud {
             flightSpeedValue: $('flight-speed-value'),
             qualityValue: $('quality-value'),
             qualityInputs: [...doc.querySelectorAll('input[name="quality"]')],
+            languageInputs: [...doc.querySelectorAll('input[name="language"]')],
             evolution: $('evolution'),
             evolutionOptions: $('evolution-options'),
             wind: $('wind'),
@@ -200,11 +207,16 @@ export class Hud {
         this.compact = window.matchMedia(DRAWER);
         this.phone = window.matchMedia(PHONE);
 
+        // The language first, as the rest is built in it: the one chosen before, or the browser's
+        this.#captureText();
+        const saved = storage()?.getItem(LANGUAGE_KEY);
+        this.setLanguage(LANGUAGES.includes(saved) ? saved : preferredLanguage(navigator.languages ?? [navigator.language]), { save: false });
         this.#buildLadder();
         this.#bindControls();
         this.#loadSettings();
         this.setDrawerSide('left');
         this.setPanelsHidden(this.compact.matches);
+        this.#built = true;
 
         // A button clicked with a pointer gives up focus, so a shortcut pressed next
         // (Space skips a flight) doesn't press the button again
@@ -248,6 +260,73 @@ export class Hud {
         this.el.zoomPanel.togglePopover();
     }
 
+    // ---- Language ----
+
+    /**
+     * English or German (LANGUAGES), remembered between visits. The text of index.html is put into it,
+     * and everything the HUD wrote is written anew: the panels, the focus card, the panels that are open.
+     */
+    setLanguage(lang, { save = true } = {}) {
+        setLanguage(lang);
+        for (const input of this.el.languageInputs) input.checked = input.value === language();
+        if (save) storage()?.setItem(LANGUAGE_KEY, language());
+        this.#translateStatic();
+        if (!this.#built) return;
+        this.#rebuildLadder();
+        this.#relabelRateMarks();
+        this.setFlightSpeed(this.app.camera.flightSpeed, { save: false });
+        this.#labelWind(Number(this.el.wind.value));
+        this.setPanelsHidden(this.panelsHidden);
+        this.#openAbout(this.el.focusAbout.classList.contains('is-open'));
+        // What update() writes when it changes, it writes again
+        for (const key of ['scale', 'zoomName', 'region', 'speed', 'paused', 'lowDetail', 'live', 'date', 'dateStep', 'dateMain', 'dateDetail', 'slowMotion', 'focusView', 'focusRate']) delete this.#shown[key];
+        this.#levelsFor = undefined;
+        this.#renderFocus(this.app.followed);
+        this.#refreshLists();
+        if (this.timePanelOpen) this.#renderTimeSuggestions();
+        if (this.zoomPanelOpen) this.#renderLevels({ fresh: true });
+        this.#renderFound();
+        this.update();
+    }
+
+    // The text of index.html as it is written there, in English: text and the attributes people read
+    #captureText() {
+        const walker = this.doc.createTreeWalker(this.doc.body, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            const [, before, text, after] = /^(\s*)([\s\S]*?)(\s*)$/.exec(node.nodeValue);
+            // Not the names of the languages, which are in their own
+            if (/[A-Za-z]/.test(text) && !node.parentElement.closest('body [lang]')) this.#staticText.push({ node, before, text, after });
+        }
+        for (const element of this.doc.body.querySelectorAll('[aria-label], [data-tip], [placeholder], [title]')) {
+            for (const name of ['aria-label', 'data-tip', 'placeholder', 'title']) {
+                const text = element.getAttribute(name);
+                if (text && /[A-Za-z]/.test(text)) this.#staticAttributes.push({ element, name, text });
+            }
+        }
+        this.#title = this.doc.title;
+    }
+
+    #translateStatic() {
+        for (const { node, before, text, after } of this.#staticText) node.nodeValue = before + t(text) + after;
+        for (const { element, name, text } of this.#staticAttributes) element.setAttribute(name, t(text));
+        this.doc.title = t(this.#title);
+        this.doc.documentElement.lang = language();
+    }
+
+    // The panels again, in the language chosen, with the same bands open
+    #rebuildLadder() {
+        const open = [...this.doc.querySelectorAll('.ladder details')].map(details => details.open);
+        this.#navButtons.clear();
+        this.#bands.clear();
+        this.#regions = [];
+        this.el.ladderNear.replaceChildren();
+        this.el.ladderFar.replaceChildren();
+        this.#buildLadder();
+        this.doc.querySelectorAll('.ladder details').forEach((details, i) => {
+            if (i < open.length) details.open = open[i];
+        });
+    }
+
     // ---- Settings ----
 
     // The camera speed: one of FLIGHT_SPEEDS, remembered between visits
@@ -284,9 +363,14 @@ export class Hud {
         if (!WINDS[index]) return;
         this.app.setWind(index);
         this.el.wind.value = String(index);
-        this.el.wind.setAttribute('aria-valuetext', WINDS[index].label);
-        this.el.windValue.textContent = WINDS[index].label;
+        this.#labelWind(index);
         if (save) storage()?.setItem(WIND_KEY, String(index));
+    }
+
+    #labelWind(index) {
+        const label = t(WINDS[index].label);
+        this.el.wind.setAttribute('aria-valuetext', label);
+        this.el.windValue.textContent = label;
     }
 
     setSlowMotion(on, { save = true } = {}) {
@@ -328,7 +412,7 @@ export class Hud {
         const button = this.el.togglePanels;
         button.classList.toggle('is-active', !hidden);
         button.setAttribute('aria-pressed', String(!hidden));
-        button.setAttribute('aria-label', hidden ? 'Show panels' : 'Hide panels');
+        button.setAttribute('aria-label', hidden ? t('Show panels') : t('Hide panels'));
         // A body followed while they were closed is in view in its list
         if (opening && this.app.followed) this.#reveal(this.app.followed);
     }
@@ -380,11 +464,12 @@ export class Hud {
             const size = formatLength(reach, formatShort);
             const head = el('div', 'region-head');
             // How far it reaches from the Sun, which zooms out to it
-            const zoom = this.#zoomButton(`Zoom out to the ${region.name.toLowerCase()}, ${size} from the Sun`,
-                { label: region.name, radius: reach * (Number.isFinite(region.to) ? 1 : 1.05) }, 'region-zoom');
+            const name = t(region.name);
+            const zoom = this.#zoomButton(t('Zoom out to the {0}, {1} from the Sun', language() === 'de' ? name : name.toLowerCase(), size),
+                { label: name, radius: reach * (Number.isFinite(region.to) ? 1 : 1.05) }, 'region-zoom');
             zoom.prepend(el('span', '', size));
-            zoom.title = `Out to ${size} from the Sun: zoom out to see all of it`;
-            head.append(el('span', 'region-node'), el('h3', 'region-name', region.name), zoom);
+            zoom.title = t('Out to {0} from the Sun: zoom out to see all of it', size);
+            head.append(el('span', 'region-node'), el('h3', 'region-name', name), zoom);
             section.append(head);
             if (rows.length) {
                 const list = el('div', 'nav-list');
@@ -403,10 +488,14 @@ export class Hud {
                 details.open = firstBand;
                 firstBand = false;
                 const summary = el('summary');
-                summary.append(el('span', 'band-name', band.label), el('span', 'count', String(stars.length)));
+                const bandName = t(band.label);
+                summary.append(el('span', 'band-name', bandName), el('span', 'count', String(stars.length)));
                 const list = el('div', 'nav-list');
                 details.append(summary, list);
-                const zoom = this.#zoomButton(`Zoom out to the stars ${/^Within/.test(band.label) ? band.label.replace(/^Within/, 'within') : `${band.label} away`}`, { label: `Stars ${band.label.toLowerCase()}`, radius: band.to });
+                // "the stars within 10 ly", "the stars 10–20 ly away"; "den Sternen bis 10 Lj"
+                const lower = bandName.charAt(0).toLowerCase() + bandName.slice(1);
+                const which = language() === 'de' ? lower : /^Within/.test(band.label) ? lower : `${band.label} away`;
+                const zoom = this.#zoomButton(t('Zoom out to the stars {0}', which), { label: t('Stars {0}', lower), radius: band.to });
                 zoom.addEventListener('click', () => { details.open = true; });
                 box.append(details, zoom);
                 section.append(box);
@@ -447,7 +536,7 @@ export class Hud {
         button.type = 'button';
         button.setAttribute('aria-label', label);
         // A title rather than a tooltip, which the scrolling panel would cut off
-        button.title = 'Zoom out to see all of it';
+        button.title = t('Zoom out to see all of it');
         button.innerHTML = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" stroke-dasharray="2 3"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><path d="M12 3.5v-2M12 22.5v-2M3.5 12h-2M22.5 12h-2"/></svg>';
         button.addEventListener('click', () => {
             this.#goTo({ label: name, radius, x: sun.x, y: sun.y, color: '#8cc8ff' });
@@ -469,9 +558,10 @@ export class Hud {
     #navButton(body, meta) {
         const button = el('button', 'nav-item');
         button.type = 'button';
-        button.title = body.aka ? `${body.name} (${body.aka})` : body.name;
+        const name = nameOf(body);
+        button.title = body.aka ? `${name} (${akaText(body)})` : name;
         button.style.setProperty('--c', body.color);
-        button.append(el('span', `dot is-${kindOf(body)}`), el('span', 'nav-name', body.name));
+        button.append(el('span', `dot is-${kindOf(body)}`), el('span', 'nav-name', name));
         if (meta) button.append(el('span', 'nav-meta', meta));
         button.addEventListener('click', () => {
             this.app.follow(body, { zoom: true });
@@ -497,7 +587,7 @@ export class Hud {
         const { sun } = this.app.universe.groups;
         const far = ['Star', 'Black Hole', 'Galaxy', 'God'];
         const found = findBodies(this.app.universe, query);
-        e.foundNote.textContent = found.length === 0 ? `Nothing is called “${query}”` : found.length === 1 ? '1 found' : `${found.length} found`;
+        e.foundNote.textContent = found.length === 0 ? t('Nothing is called “{0}”', query) : found.length === 1 ? t('1 found') : t('{0} found', found.length);
         e.foundList.replaceChildren(...found.map(body => {
             const meta = far.includes(body.type) && body !== sun ? distanceFromSun(body, sun) || typeLabel(body) : typeLabel(body);
             const button = this.#navButton(body, meta);
@@ -625,9 +715,10 @@ export class Hud {
         });
         e.flightSpeed.addEventListener('input', () => this.setFlightSpeed(FLIGHT_SPEEDS[Number(e.flightSpeed.value)]));
         for (const input of e.qualityInputs) input.addEventListener('change', () => this.setQuality(input.value));
+        for (const input of e.languageInputs) input.addEventListener('change', () => this.setLanguage(input.value));
         e.evolution.addEventListener('change', () => this.setEvolution(e.evolution.checked));
         // Every life is worked out again for other winds: only once the slider is let go
-        e.wind.addEventListener('input', () => { e.windValue.textContent = WINDS[Number(e.wind.value)].label; });
+        e.wind.addEventListener('input', () => { e.windValue.textContent = t(WINDS[Number(e.wind.value)].label); });
         e.wind.addEventListener('change', () => this.setWind(Number(e.wind.value)));
         e.slowMotion.addEventListener('change', () => this.setSlowMotion(e.slowMotion.checked));
 
@@ -724,14 +815,22 @@ export class Hud {
             const at = Math.log10(speed.seconds) / top;
             const tick = el('span', 'mark-tick');
             tick.style.setProperty('--at', at);
-            const label = el('button', 'mark', speed.short);
+            const label = el('button', 'mark', t(speed.short));
             label.type = 'button';
             label.tabIndex = -1;   // the slider is what the keyboard moves
-            label.title = speed.label;
+            label.title = t(speed.label);
             label.addEventListener('click', () => this.app.clock.setRate(speed.seconds));
             this.el.rateMarks.append(tick, label);
             this.#rateMarks.push({ at, rank: RATE_RANKS[i] ?? 4, seconds: speed.seconds, label, tick });
         }
+    }
+
+    #relabelRateMarks() {
+        this.#rateMarks.forEach((mark, i) => {
+            mark.label.textContent = t(TIME_SPEEDS[i].short);
+            mark.label.title = t(TIME_SPEEDS[i].label);
+        });
+        if (this.timePanelOpen) this.#layoutRateMarks();
     }
 
     #layoutRateMarks() {
@@ -755,8 +854,7 @@ export class Hud {
         const { app, el: e } = this;
         const focus = app.followed;
         const list = app.timeSuggestions();
-        e.timeSuggestionsTitle.textContent = !focus ? 'For the Solar System'
-            : focus === app.universe.groups.sun ? 'For the Sun' : `For ${focus.name}`;
+        e.timeSuggestionsTitle.textContent = !focus ? t('For the Solar System') : t('For {0:acc}', focus);
         e.timeSuggestionsTitle.hidden = list.length === 0;
         e.timeSuggestions.replaceChildren(...list.map(item => {
             const button = el('button', 'suggestion');
@@ -792,10 +890,10 @@ export class Hud {
         const body = app.followed;
         if (!body) return;   // the card fades out with its last content
         const context = app.inContext ? null : app.contextOf(body);
-        const tip = app.inContext ? 'Zoom back in' : context ? `Zoom out: ${context.label}` : `Zoom in on ${body.name}`;
+        const tip = app.inContext ? t('Zoom back in') : context ? t('Zoom out: {0}', context.label) : t('Zoom in on {0:acc}', body);
         e.focusCard.classList.toggle('in-context', app.inContext);
         e.focusView.dataset.tip = tip;
-        e.focusView.setAttribute('aria-label', `${body.name}: ${tip}`);
+        e.focusView.setAttribute('aria-label', `${nameOf(body)}: ${tip}`);
         const item = app.focusSuggestion();
         e.focusTime.hidden = !item;
         if (item) {
@@ -813,7 +911,7 @@ export class Hud {
         const on = !app.clock.paused && sameRate(Number(e.focusTime.dataset.rate), app.clock.seconds);
         e.focusTime.classList.toggle('is-active', on);
         e.focusTime.setAttribute('aria-pressed', String(on));
-        e.focusTime.dataset.tip = on ? 'Back to real time' : e.focusTime.dataset.detail;
+        e.focusTime.dataset.tip = on ? t('Back to real time') : e.focusTime.dataset.detail;
     }
 
     // ---- Scale levels ----
@@ -859,7 +957,7 @@ export class Hud {
                 return { button, size };
             });
             this.#here = el('div', 'level-here');
-            this.#here.append(el('span', 'level-name', 'Here'), el('span', 'level-size'));
+            this.#here.append(el('span', 'level-name', t('Here')), el('span', 'level-size'));
             const rows = this.#levelRows.map(row => row.button);
             rows.splice(hereIndex < 0 ? rows.length : hereIndex, 0, this.#here);
             e.zoomLevels.replaceChildren(...rows);
@@ -919,7 +1017,7 @@ export class Hud {
     #openAbout(open) {
         const { focusAbout: about, focusMore: more } = this.el;
         about.classList.toggle('is-open', open);
-        more.textContent = open ? 'Less' : 'More';
+        more.textContent = open ? t('Less') : t('More');
         more.setAttribute('aria-expanded', String(open));
         this.#fitAbout();
     }
@@ -960,7 +1058,7 @@ export class Hud {
         const zoomName = this.#zoomName();
         if (this.#changed('zoomName', zoomName)) {
             e.zoomValue.textContent = zoomName;
-            e.zoomValue.setAttribute('aria-label', `Scale levels: ${zoomName}`);
+            e.zoomValue.setAttribute('aria-label', t('Scale levels: {0}', zoomName));
             e.zoomPanelValue.textContent = zoomName;
             e.zoomSlider.setAttribute('aria-valuetext', zoomName);
         }
@@ -979,8 +1077,8 @@ export class Hud {
         }
 
         if (this.#changed('speed', clock.seconds)) {
-            const { label } = clock.speed;
-            e.speed.textContent = app.slowMotion ? 'Slow motion' : label;
+            const label = t(clock.speed.label);
+            e.speed.textContent = app.slowMotion ? t('Slow motion') : label;
             e.timePanelValue.textContent = label;
             const value = Math.log10(clock.seconds);
             for (const slider of [e.speedSlider, e.rateSlider]) {
@@ -995,14 +1093,14 @@ export class Hud {
 
         if (this.#changed('paused', clock.paused)) {
             e.time.classList.toggle('is-paused', clock.paused);
-            e.playPause.dataset.tip = clock.paused ? 'Resume (S)' : 'Pause (S)';
-            e.playPause.setAttribute('aria-label', clock.paused ? 'Resume time' : 'Pause time');
+            e.playPause.dataset.tip = clock.paused ? t('Resume (S)') : t('Pause (S)');
+            e.playPause.setAttribute('aria-label', clock.paused ? t('Resume time') : t('Pause time'));
         }
 
         // Low detail also drops the blur behind the HUD, which is redrawn with every frame of the canvas
         if (this.#changed('lowDetail', app.lowDetail)) {
             this.doc.body.classList.toggle('low-detail', app.lowDetail);
-            e.qualityValue.textContent = app.lowDetail ? 'Low' : 'High';
+            e.qualityValue.textContent = app.lowDetail ? t('Low') : t('High');
         }
 
         if (this.#changed('orbits', app.showOrbits)) {
@@ -1021,7 +1119,7 @@ export class Hud {
         }
         if (this.#changed('slowMotion', app.slowMotion)) {
             e.time.classList.toggle('is-slow', app.slowMotion);
-            e.speed.textContent = app.slowMotion ? 'Slow motion' : clock.speed.label;
+            e.speed.textContent = app.slowMotion ? t('Slow motion') : t(clock.speed.label);
         }
         this.#updateToast();
 
@@ -1035,7 +1133,7 @@ export class Hud {
 
         if (this.#changed('live', clock.live)) {
             e.goLive.classList.toggle('is-live', clock.live);
-            e.goLive.textContent = clock.live ? 'Live' : 'Now';
+            e.goLive.textContent = clock.live ? t('Live') : t('Now');
             e.goLive.disabled = clock.live;
         }
 
@@ -1081,7 +1179,7 @@ export class Hud {
             app.news = [];
             // Less important news doesn't push away what is still shown
             if (now < this.#toastUntil && news[0].rank < this.#toastRank) return;
-            e.toast.textContent = news.length === 1 ? news[0].text : `${news[0].text}, and ${news.length - 1} more`;
+            e.toast.textContent = news.length === 1 ? news[0].text : t('{0}, and {1} more', news[0].text, news.length - 1);
             e.toast.classList.add('is-shown');
             this.#toastUntil = now + TOAST_SECONDS * 1000;
             this.#toastRank = news[0].rank;
@@ -1108,16 +1206,16 @@ export class Hud {
         e.followChip.classList.toggle('is-following', body !== null);
         e.focusCard.classList.toggle('is-open', body !== null);
         if (body === null) {
-            e.followChip.querySelector('.chip-label').textContent = 'Solar System';
+            e.followChip.querySelector('.chip-label').textContent = t('Solar System');
             this.#lifeTrack = null;
             return;   // the card fades out with its last content
         }
 
         e.followChip.style.setProperty('--c', body.color);
-        e.followChip.querySelector('.chip-label').textContent = body.name;
+        e.followChip.querySelector('.chip-label').textContent = nameOf(body);
 
         e.focusCard.style.setProperty('--c', body.color);
-        e.focusName.textContent = body.name;
+        e.focusName.textContent = nameOf(body);
         e.focusSymbol.textContent = body.symbol;
         const sub = subtitle(body);
         e.focusSub.textContent = sub;
@@ -1125,11 +1223,16 @@ export class Hud {
         const link = wikiLink(body);
         e.focusWiki.hidden = !link;
         if (link) {
+            // In German, the English article where there is no German one
+            const english = language() !== 'en' && link.startsWith('https://en.');
             e.focusWiki.href = link;
-            e.focusWiki.setAttribute('aria-label', `${body.name} on Wikipedia`);
+            e.focusWiki.hreflang = english ? 'en' : language();
+            e.focusWiki.dataset.tip = english ? t('Wikipedia (English)') : 'Wikipedia';
+            e.focusWiki.setAttribute('aria-label', english ? t('{0} on the English Wikipedia', nameOf(body)) : t('{0} on Wikipedia', nameOf(body)));
         }
-        e.focusAbout.textContent = body.about ?? '';
-        e.focusAbout.hidden = !body.about;
+        const about = aboutText(body);
+        e.focusAbout.textContent = about ?? '';
+        e.focusAbout.hidden = !about;
         this.#openAbout(false);
 
         this.#renderStats(stats(body));
@@ -1144,7 +1247,7 @@ export class Hud {
             orbiters = this.app.universe.orbitersOf(parent);
         }
         e.orbitersList.replaceChildren(...orbiters.map(orbiter => this.#orbiterChip(orbiter, orbiter === body)));
-        e.orbitersTitle.textContent = `Orbiting ${parent.name}`;
+        e.orbitersTitle.textContent = t('Orbiting {0:acc}', parent);
         e.orbitersCount.textContent = orbiters.length;
         e.orbiters.hidden = orbiters.length === 0;
     }
@@ -1210,18 +1313,18 @@ export class Hud {
                 const part = el('span');
                 part.style.width = `${(segment.to - segment.from) * 100}%`;
                 part.style.setProperty('--c', PHASE_COLORS[segment.kw]);
-                part.title = phaseName(segment.kw);
+                part.title = t(phaseName(segment.kw));
                 return part;
             }));
-            const names = [...new Set(line.segments.map(segment => phaseName(segment.kw)))];
+            const names = [...new Set(line.segments.map(segment => t(phaseName(segment.kw))))];
             e.lifeLegend.replaceChildren(...names.map(name => {
-                const kw = line.segments.find(segment => phaseName(segment.kw) === name).kw;
+                const kw = line.segments.find(segment => t(phaseName(segment.kw)) === name).kw;
                 const item = el('span', '', name);
                 item.style.setProperty('--c', PHASE_COLORS[kw]);
                 return item;
             }));
             const note = life.beyondModel
-                ? `Heavier than the model goes (100 M☉): it lives the life of a 100 M☉ star, ${formatSolar(life.scale)} times as heavy.`
+                ? t('Heavier than the model goes (100 M☉): it lives the life of a 100 M☉ star, {0} times as heavy.', formatSolar(life.scale))
                 : '';
             set(e.lifeNote, note);
             e.lifeNote.hidden = !note;
@@ -1248,7 +1351,7 @@ export class Hud {
         const chip = el('button', active ? 'moon-chip is-active' : 'moon-chip');
         chip.type = 'button';
         chip.style.setProperty('--c', body.color);
-        chip.append(el('span', 'dot'), el('span', '', body.name));
+        chip.append(el('span', 'dot'), el('span', '', nameOf(body)));
         chip.addEventListener('click', () => this.app.follow(body));
         return chip;
     }

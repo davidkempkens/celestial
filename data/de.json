@@ -1,0 +1,1014 @@
+{
+    "Sun": {
+        "name": "Sonne",
+        "article": "die",
+        "wiki": "Sonne"
+    },
+    "Mercury": {
+        "name": "Merkur",
+        "article": "der",
+        "wiki": "Merkur (Planet)"
+    },
+    "Venus": {
+        "article": "die",
+        "wiki": "Venus (Planet)"
+    },
+    "Earth": {
+        "name": "Erde",
+        "article": "die",
+        "wiki": "Erde"
+    },
+    "Mars": {
+        "article": "der",
+        "wiki": "Mars (Planet)"
+    },
+    "Jupiter": {
+        "article": "der",
+        "wiki": "Jupiter (Planet)"
+    },
+    "Saturn": {
+        "article": "der",
+        "wiki": "Saturn (Planet)"
+    },
+    "Uranus": {
+        "article": "der",
+        "wiki": "Uranus (Planet)"
+    },
+    "Neptune": {
+        "name": "Neptun",
+        "article": "der",
+        "wiki": "Neptun (Planet)"
+    },
+    "Ceres": {
+        "wiki": "(1) Ceres"
+    },
+    "Pluto": {
+        "article": "der",
+        "wiki": "Pluto"
+    },
+    "Haumea": {
+        "wiki": "(136108) Haumea"
+    },
+    "Makemake": {
+        "wiki": "(136472) Makemake"
+    },
+    "Eris": {
+        "wiki": "(136199) Eris"
+    },
+    "Eros": {
+        "kind": "Erdnaher Asteroid",
+        "about": "Ein erdnussförmiger Asteroid, 34 km lang, der die Marsbahn kreuzt. NEAR Shoemaker umkreiste ihn ein Jahr lang und setzte im Februar 2001 auf ihm auf, als erste Raumsonde, die auf einem Asteroiden landete.",
+        "wiki": "(433) Eros"
+    },
+    "Moon": {
+        "name": "Mond",
+        "article": "der",
+        "wiki": "Mond"
+    },
+    "Phobos": {
+        "wiki": "Phobos (Mond)"
+    },
+    "Deimos": {
+        "wiki": "Deimos (Mond)"
+    },
+    "Io": {
+        "wiki": "Io (Mond)"
+    },
+    "Europa": {
+        "wiki": "Europa (Mond)"
+    },
+    "Ganymede": {
+        "name": "Ganymed",
+        "wiki": "Ganymed (Mond)"
+    },
+    "Callisto": {
+        "name": "Kallisto",
+        "wiki": "Kallisto (Mond)"
+    },
+    "Amalthea": {
+        "about": "Eines der rötesten Dinge im Sonnensystem, ein unförmiger Mond, 250 km lang, gleich außerhalb von Jupiters Hauptring. Staub, der von ihm abgeschlagen wird, bildet einen der schwachen äußeren Ringe.",
+        "wiki": "Amalthea (Mond)"
+    },
+    "Mimas": {
+        "wiki": "Mimas (Mond)"
+    },
+    "Enceladus": {
+        "wiki": "Enceladus (Mond)"
+    },
+    "Tethys": {
+        "wiki": "Tethys (Mond)"
+    },
+    "Dione": {
+        "wiki": "Dione (Mond)"
+    },
+    "Rhea": {
+        "wiki": "Rhea (Mond)"
+    },
+    "Titan": {
+        "wiki": "Titan (Mond)"
+    },
+    "Hyperion": {
+        "wiki": "Hyperion (Mond)"
+    },
+    "Iapetus": {
+        "wiki": "Iapetus (Mond)"
+    },
+    "Miranda": {
+        "wiki": "Miranda (Mond)"
+    },
+    "Ariel": {
+        "wiki": "Ariel (Mond)"
+    },
+    "Umbriel": {
+        "wiki": "Umbriel"
+    },
+    "Titania": {
+        "wiki": "Titania (Mond)"
+    },
+    "Oberon": {
+        "wiki": "Oberon (Mond)"
+    },
+    "Triton": {
+        "wiki": "Triton (Mond)"
+    },
+    "Proteus": {
+        "about": "Neptuns zweitgrößter Mond, etwa 420 km groß, ungefähr so groß, wie ein Mond sein kann, ohne dass seine Schwerkraft ihn rund zieht. Er ist so dunkel, dass er erst 1989 entdeckt wurde, von Voyager 2.",
+        "wiki": "Proteus (Mond)"
+    },
+    "Charon": {
+        "wiki": "Charon (Mond)"
+    },
+    "Nix": {
+        "about": "Ein kleiner Mond des Pluto, etwa 50 km lang, 2005 entdeckt. Er taumelt ohne jeden Rhythmus, weil Pluto und Charon einander mitten in seiner Bahn umkreisen.",
+        "wiki": "Nix (Mond)"
+    },
+    "Hydra": {
+        "about": "Plutos äußerster Mond, etwa 50 km lang und mit Wassereis bedeckt. Er dreht sich alle zehn Stunden einmal.",
+        "wiki": "Hydra (Mond)"
+    },
+    "Dysnomia": {
+        "wiki": "Dysnomia (Mond)"
+    },
+    "Halley": {
+        "kind": "Komet",
+        "about": "Der bekannteste Komet, alle 75 bis 76 Jahre wieder da, und er läuft andersherum um die Sonne als die Planeten. Bei seinem letzten Besuch, 1986, flog Giotto an seinem Kern vorbei; 2061 kehrt er zurück. Die Sternschnuppen der Orioniden und Eta-Aquariiden sind sein Staub.",
+        "wiki": "Halleyscher Komet"
+    },
+    "Vesta": {
+        "kind": "Asteroid",
+        "about": "Der hellste Asteroid, manchmal gerade noch ohne Teleskop zu sehen, und nach Ceres der zweitschwerste. Die Sonde Dawn umkreiste ihn 2011 und 2012 und fand einen Krater von 500 km Durchmesser, Rheasilvia, mit einem etwa 20 km hohen Berg in der Mitte.",
+        "wiki": "(4) Vesta"
+    },
+    "Pallas": {
+        "kind": "Asteroid",
+        "about": "Der drittgrößte Asteroid, 1802 als zweiter überhaupt entdeckt. Seine Bahn ist um 35° gegen die der Planeten geneigt, so steil, dass noch keine Raumsonde dort war.",
+        "wiki": "(2) Pallas"
+    },
+    "Hygiea": {
+        "kind": "Asteroid",
+        "about": "Der viertgrößte Asteroid, so nahezu rund, dass er als Zwergplanet gelten könnte. Er ist dunkel wie Ruß.",
+        "wiki": "(10) Hygiea"
+    },
+    "Psyche": {
+        "kind": "Metallasteroid",
+        "about": "Ein Asteroid, der der nackte Eisen-Nickel-Kern eines kleinen Planeten sein könnte, der vor langer Zeit zerbrach. Die NASA-Sonde Psyche, 2023 gestartet, soll ihn 2029 erreichen.",
+        "wiki": "(16) Psyche"
+    },
+    "Bennu": {
+        "kind": "Erdnaher Asteroid",
+        "about": "Ein lockerer Geröllhaufen, 490 m groß, den nur seine eigene schwache Schwerkraft zusammenhält. OSIRIS-REx brachte 2023 121 g davon zur Erde, mit Aminosäuren und anderen Bausteinen des Lebens darin.",
+        "wiki": "(101955) Bennu"
+    },
+    "Apophis": {
+        "kind": "Erdnaher Asteroid",
+        "about": "Ein Asteroid von etwa 340 m, der am 13. April 2029 nur 32.000 km über dem Boden an der Erde vorbeifliegt, näher als die Wettersatelliten und hell genug, um ihn ohne Teleskop zu sehen. Mindestens hundert Jahre lang wird er die Erde nicht treffen.",
+        "wiki": "(99942) Apophis"
+    },
+    "67P": {
+        "kind": "Komet",
+        "about": "Der Komet 67P/Tschurjumow-Gerassimenko, ein entenförmiger Kern, 4 km lang, der alle 6,4 Jahre um die Sonne läuft. ESAs Rosetta umkreiste ihn zwei Jahre lang, und ihr Lander Philae landete im November 2014 als erster auf einem Kometen.",
+        "wiki": "Tschurjumow-Gerassimenko"
+    },
+    "Encke": {
+        "kind": "Komet",
+        "about": "Der Komet, der am häufigsten wiederkommt: alle 3,3 Jahre, von innerhalb der Merkurbahn bis hinter den Asteroidengürtel. Sein Staub bringt jeden Herbst die Sternschnuppen der Tauriden.",
+        "wiki": "Enckescher Komet"
+    },
+    "Hale–Bopp": {
+        "kind": "Komet",
+        "about": "Der Große Komet von 1997, anderthalb Jahre lang ohne Teleskop zu sehen, länger als jeder andere. Sein Kern ist etwa 60 km groß; er ist auf dem Weg nach draußen und kommt in etwa 2.400 Jahren wieder.",
+        "wiki": "C/1995 O1 (Hale-Bopp)"
+    },
+    "Orcus": {
+        "kind": "Zwergplaneten-Kandidat",
+        "about": "Eine Welt von etwa 910 km, die im Takt mit Neptun um die Sonne läuft, wie Pluto, zweimal auf Neptuns drei Umläufe, aber immer auf der anderen Seite: ein Anti-Pluto. Sein Mond Vanth ist ungewöhnlich groß.",
+        "wiki": "(90482) Orcus"
+    },
+    "Quaoar": {
+        "kind": "Zwergplaneten-Kandidat",
+        "about": "Eine Welt von etwa 1.100 km im Kuipergürtel, mit einem Mond, Weywot, und einem Ring viel weiter draußen, als Ringe sich nach bisheriger Ansicht halten können.",
+        "wiki": "(50000) Quaoar"
+    },
+    "Arrokoth": {
+        "kind": "Kuipergürtel-Objekt",
+        "about": "Zwei Hälften, zusammen 36 km lang, die sich im jungen Sonnensystem sanft berührten und aneinander hängen blieben. New Horizons flog am 1. Januar 2019 an ihm vorbei, 6,6 Milliarden km von der Erde entfernt, der fernste Vorbeiflug aller Zeiten.",
+        "wiki": "(486958) Arrokoth"
+    },
+    "Gonggong": {
+        "kind": "Zwergplaneten-Kandidat",
+        "about": "Eine der größten Welten jenseits von Neptun, etwa 1.230 km groß und sehr rot, mit einem Mond, Xiangliu. Sie ist nach einem chinesischen Wassergott benannt.",
+        "wiki": "(225088) Gonggong"
+    },
+    "Sedna": {
+        "kind": "Zwergplaneten-Kandidat",
+        "about": "Einer der fernsten bekannten Körper des Sonnensystems, rot und etwa 1.000 km groß. Er kommt der Sonne nie näher als 76 AE, reicht bis etwa 1.000 AE hinaus und braucht für einen Umlauf rund 11.000 Jahre; am nächsten ist er 2076.",
+        "wiki": "(90377) Sedna"
+    },
+    "Parker Solar Probe": {
+        "kind": "Raumsonde",
+        "about": "Das schnellste Ding, das je gebaut wurde: Am nächsten Punkt, 6,2 Millionen km über der Sonnenoberfläche, fliegt sie mit 192 km/s mitten durch die äußere Atmosphäre der Sonne. Sie umrundet die Sonne alle 88 Tage.",
+        "wiki": "Parker Solar Probe"
+    },
+    "Voyager 1": {
+        "about": "1977 gestartet, flog sie an Jupiter und Saturn vorbei und ist heute das fernste Ding, das Menschen gebaut haben, seit 2012 im interstellaren Raum. Sie sendet noch immer Daten; ihr Signal braucht fast einen Tag bis zur Erde.",
+        "wiki": "Voyager 1"
+    },
+    "Voyager 2": {
+        "about": "Die einzige Sonde, die Uranus (1986) und Neptun (1989) besucht hat, nach Jupiter und Saturn. Sie verließ 2018 die Heliosphäre und sendet noch immer Daten.",
+        "wiki": "Voyager 2"
+    },
+    "Pioneer 10": {
+        "about": "Die erste Sonde, die den Asteroidengürtel durchquerte und an Jupiter vorbeiflog, 1973. Ihr letztes Signal kam 2003. Sie trägt eine Plakette für alle, die sie einmal finden, während sie in Richtung Aldebaran treibt.",
+        "wiki": "Pioneer 10"
+    },
+    "Pioneer 11": {
+        "about": "Die erste Sonde, die an Saturn vorbeiflog, 1979, nach Jupiter. Der Kontakt endete 1995; sie fliegt in Richtung des Sternbilds Adler.",
+        "wiki": "Pioneer 11"
+    },
+    "New Horizons": {
+        "about": "Sie flog im Juli 2015 an Pluto vorbei und 2019 an Arrokoth und durchquert jetzt den Kuipergürtel. Sie verließ die Erde schneller als jede Sonde vor ihr.",
+        "wiki": "New Horizons"
+    },
+    "C": {
+        "about": "Licht, das jetzt die Sonne verlässt, gezeichnet als die Kugel, die es erreicht hat: Es braucht 8 Minuten bis zur Erde, 4 Stunden bis zum Neptun und 4,2 Jahre bis zum nächsten Stern.",
+        "wiki": "Lichtgeschwindigkeit"
+    },
+    "ISS": {
+        "article": "die",
+        "kind": "Raumstation",
+        "about": "Das größte Bauwerk der Menschen im All, etwa 109 m breit, seit November 2000 ständig bewohnt. Sie umkreist die Erde alle 92 Minuten, in etwa 420 km Höhe.",
+        "wiki": "Internationale Raumstation"
+    },
+    "Tiangong": {
+        "kind": "Raumstation",
+        "about": "Chinas Raumstation, seit 2022 fertig, in etwa 390 km Höhe, meist mit drei Raumfahrern an Bord.",
+        "wiki": "Chinesische Raumstation"
+    },
+    "Hubble": {
+        "kind": "Weltraumteleskop",
+        "about": "Seit 1990 im All, etwa 520 km hoch, über dem Flimmern der Luft. Astronauten haben es fünfmal repariert und verbessert; seine Deep Fields zeigten Tausende Galaxien in einem winzigen Fleck Himmel.",
+        "wiki": "Hubble-Weltraumteleskop"
+    },
+    "GPS": {
+        "kind": "Navigationssatellit",
+        "about": "Einer von etwa 30 GPS-Satelliten, 20.200 km hoch, jeder umkreist die Erde zweimal am Tag. Ein Empfänger bestimmt, wo er ist, aus der Laufzeit ihrer Signale und muss dabei die Relativität beachten: Ihre Uhren gehen 38 Mikrosekunden am Tag vor.",
+        "wiki": "Global Positioning System"
+    },
+    "GOES-16": {
+        "kind": "Wettersatellit",
+        "about": "Ein Wettersatellit auf der geostationären Bahn, 35.786 km hoch, wo ein Umlauf einen Tag dauert, sodass er über demselben Fleck der Erde bleibt. Bis 2025 beobachtete er als GOES-East Nord- und Südamerika.",
+        "wiki": "GOES-16"
+    },
+    "JWST": {
+        "kind": "Weltraumteleskop",
+        "about": "Das James-Webb-Weltraumteleskop, das größte im All, mit einem Spiegel von 6,5 m Durchmesser. Es sieht das Infrarotlicht der ersten Galaxien, 1,5 Millionen km draußen am Punkt L2, wo es mit Sonne und Erde in einer Linie bleibt, hinter einem Sonnenschild so groß wie ein Tennisplatz.",
+        "wiki": "James-Webb-Weltraumteleskop"
+    },
+    "MRO": {
+        "kind": "Mars-Orbiter",
+        "about": "Der Mars Reconnaissance Orbiter, seit 2006 in etwa 300 km Höhe. Seine Kamera HiRISE erkennt auf dem Mars Dinge so klein wie ein Tisch, und er leitet zur Erde weiter, was die Rover senden.",
+        "wiki": "Mars Reconnaissance Orbiter"
+    },
+    "Alpha Centauri A": {
+        "wiki": "Alpha Centauri"
+    },
+    "Alpha Centauri B": {
+        "wiki": "Alpha Centauri"
+    },
+    "Proxima Centauri": {
+        "wiki": "Proxima Centauri"
+    },
+    "Barnard's Star": {
+        "name": "Barnards Pfeilstern",
+        "wiki": "Barnards Pfeilstern"
+    },
+    "Wolf 359": {
+        "wiki": "Wolf 359"
+    },
+    "Lalande 21185": {
+        "wiki": "Lalande 21185"
+    },
+    "Sirius A": {
+        "aka": "Sirius, Hundsstern",
+        "wiki": "Sirius"
+    },
+    "Sirius B": {
+        "wiki": "Sirius"
+    },
+    "BL Ceti": {
+        "wiki": "Luyten 726-8"
+    },
+    "UV Ceti": {
+        "wiki": "Luyten 726-8"
+    },
+    "Ross 154": {
+        "wiki": "Ross 154"
+    },
+    "Ross 248": {
+        "wiki": "Ross 248"
+    },
+    "Epsilon Eridani": {
+        "wiki": "Epsilon Eridani"
+    },
+    "Lacaille 9352": {
+        "wiki": "Lacaille 9352"
+    },
+    "Ross 128": {
+        "wiki": "Ross 128"
+    },
+    "EZ Aquarii A": {
+        "wiki": "EZ Aquarii"
+    },
+    "EZ Aquarii B": {
+        "wiki": "EZ Aquarii"
+    },
+    "EZ Aquarii C": {
+        "wiki": "EZ Aquarii"
+    },
+    "61 Cygni A": {
+        "wiki": "61 Cygni"
+    },
+    "61 Cygni B": {
+        "wiki": "61 Cygni"
+    },
+    "Procyon A": {
+        "name": "Prokyon A",
+        "wiki": "Prokyon"
+    },
+    "Procyon B": {
+        "name": "Prokyon B",
+        "wiki": "Prokyon"
+    },
+    "Struve 2398 A": {
+        "wiki": "Gliese 725"
+    },
+    "Struve 2398 B": {
+        "wiki": "Gliese 725"
+    },
+    "Groombridge 34 A": {
+        "wiki": "Groombridge 34"
+    },
+    "Groombridge 34 B": {
+        "wiki": "Groombridge 34"
+    },
+    "DX Cancri": {
+        "wiki": "DX Cancri"
+    },
+    "Epsilon Indi": {
+        "wiki": "Epsilon Indi"
+    },
+    "Tau Ceti": {
+        "wiki": "Tau Ceti"
+    },
+    "GJ 1061": {
+        "wiki": "GJ 1061"
+    },
+    "YZ Ceti": {
+        "wiki": "YZ Ceti"
+    },
+    "Luyten's Star": {
+        "name": "Luytens Stern",
+        "wiki": "Luytens Stern"
+    },
+    "Teegarden's Star": {
+        "name": "Teegardens Stern",
+        "wiki": "Teegardens Stern"
+    },
+    "Kapteyn's Star": {
+        "name": "Kapteyns Stern",
+        "wiki": "Kapteyns Stern"
+    },
+    "Lacaille 8760": {
+        "wiki": "Lacaille 8760"
+    },
+    "Kruger 60 A": {
+        "wiki": "Kruger 60"
+    },
+    "Kruger 60 B": {
+        "wiki": "Kruger 60"
+    },
+    "Ross 614 A": {
+        "wiki": "Ross 614"
+    },
+    "Ross 614 B": {
+        "wiki": "Ross 614"
+    },
+    "Wolf 1061": {
+        "wiki": "Wolf 1061"
+    },
+    "Van Maanen's Star": {
+        "name": "Van Maanens Stern",
+        "wiki": "Van Maanens Stern"
+    },
+    "Gliese 1": {
+        "wiki": "Gliese 1"
+    },
+    "TZ Arietis": {
+        "wiki": "TZ Arietis"
+    },
+    "Gliese 687": {
+        "wiki": "Gliese 687"
+    },
+    "LHS 292": {
+        "wiki": "LHS 292"
+    },
+    "Gliese 674": {
+        "wiki": "Gliese 674"
+    },
+    "Gliese 876": {
+        "wiki": "Gliese 876"
+    },
+    "LHS 288": {
+        "wiki": "LHS 288"
+    },
+    "GJ 1002": {
+        "wiki": "GJ 1002"
+    },
+    "Gliese 412 A": {
+        "wiki": "Gliese 412"
+    },
+    "WX Ursae Majoris": {
+        "wiki": "Gliese 412"
+    },
+    "Groombridge 1618": {
+        "wiki": "GJ 380"
+    },
+    "Gliese 832": {
+        "wiki": "Gliese 832"
+    },
+    "40 Eridani A": {
+        "wiki": "Keid"
+    },
+    "40 Eridani B": {
+        "wiki": "Keid"
+    },
+    "40 Eridani C": {
+        "wiki": "Keid"
+    },
+    "Gliese 682": {
+        "wiki": "Gliese 682"
+    },
+    "70 Ophiuchi A": {
+        "wiki": "70 Ophiuchi"
+    },
+    "70 Ophiuchi B": {
+        "wiki": "70 Ophiuchi"
+    },
+    "EV Lacertae": {
+        "wiki": "EV Lacertae"
+    },
+    "Altair": {
+        "wiki": "Altair"
+    },
+    "Gliese 445": {
+        "wiki": "Gliese 445"
+    },
+    "Gliese 251": {
+        "wiki": "Gliese 251"
+    },
+    "Gliese 229": {
+        "wiki": "Gliese 229"
+    },
+    "Sigma Draconis": {
+        "wiki": "Alsafi"
+    },
+    "Gliese 570 A": {
+        "wiki": "Gliese 570"
+    },
+    "Gliese 570 B": {
+        "wiki": "Gliese 570"
+    },
+    "Van Biesbroeck's Star": {
+        "name": "Van Biesbroecks Stern",
+        "wiki": "VB 10"
+    },
+    "82 Eridani": {
+        "wiki": "82 G. Eridani"
+    },
+    "Delta Pavonis": {
+        "wiki": "Delta Pavonis"
+    },
+    "Gliese 581": {
+        "wiki": "Gliese 581"
+    },
+    "Gliese 667 C": {
+        "wiki": "Gliese 667"
+    },
+    "Gliese 436": {
+        "wiki": "Gliese 436"
+    },
+    "TRAPPIST-1": {
+        "wiki": "Trappist-1"
+    },
+    "55 Cancri A": {
+        "wiki": "Copernicus (Stern)"
+    },
+    "Upsilon Andromedae": {
+        "name": "Ypsilon Andromedae",
+        "wiki": "Titawin"
+    },
+    "18 Scorpii": {
+        "wiki": "18 Scorpii"
+    },
+    "Gliese 1214": {
+        "wiki": "GJ 1214"
+    },
+    "LHS 1140": {
+        "wiki": "LHS 1140"
+    },
+    "51 Pegasi": {
+        "wiki": "Helvetios (Stern)"
+    },
+    "Tau Boötis": {
+        "wiki": "Tau Bootis"
+    },
+    "Beta Pictoris": {
+        "wiki": "Beta Pictoris"
+    },
+    "HD 189733": {
+        "wiki": "HD 189733"
+    },
+    "K2-18": {
+        "wiki": "K2-18"
+    },
+    "HR 8799": {
+        "wiki": "HR 8799"
+    },
+    "HD 209458": {
+        "wiki": "HD 209458"
+    },
+    "Methuselah": {
+        "name": "Methusalem-Stern",
+        "article": "der",
+        "wiki": "HD 140283"
+    },
+    "Kepler-186": {
+        "wiki": "Kepler-186"
+    },
+    "Kepler-22": {
+        "wiki": "Kepler-22"
+    },
+    "KELT-9": {
+        "wiki": "KELT-9b"
+    },
+    "WASP-12": {
+        "wiki": "WASP-12"
+    },
+    "Tabby's Star": {
+        "name": "Tabbys Stern",
+        "wiki": "KIC 8462852"
+    },
+    "Kepler-452": {
+        "wiki": "Kepler-452"
+    },
+    "Arcturus": {
+        "name": "Arktur",
+        "wiki": "Arktur"
+    },
+    "Vega": {
+        "name": "Wega",
+        "wiki": "Wega"
+    },
+    "Fomalhaut": {
+        "wiki": "Fomalhaut"
+    },
+    "Pollux": {
+        "wiki": "Pollux (Stern)"
+    },
+    "Denebola": {
+        "wiki": "Denebola"
+    },
+    "Capella Aa": {
+        "wiki": "Capella (Stern)"
+    },
+    "Capella Ab": {
+        "wiki": "Capella (Stern)"
+    },
+    "Alderamin": {
+        "wiki": "Alderamin"
+    },
+    "Rasalhague": {
+        "wiki": "Ras Alhague"
+    },
+    "Castor A": {
+        "wiki": "Castor (Stern)"
+    },
+    "Castor B": {
+        "wiki": "Castor (Stern)"
+    },
+    "Castor C": {
+        "wiki": "Castor (Stern)"
+    },
+    "Caph": {
+        "wiki": "Caph"
+    },
+    "Menkent": {
+        "wiki": "Menkent"
+    },
+    "Hamal": {
+        "wiki": "Hamal"
+    },
+    "Aldebaran": {
+        "wiki": "Aldebaran"
+    },
+    "Algol": {
+        "wiki": "Algol (Stern)"
+    },
+    "Alphecca": {
+        "wiki": "Gemma"
+    },
+    "Regulus": {
+        "wiki": "Regulus (Stern)"
+    },
+    "Merak": {
+        "wiki": "Merak (Stern)"
+    },
+    "Megrez": {
+        "wiki": "Megrez"
+    },
+    "Menkalinan": {
+        "wiki": "Menkalinan"
+    },
+    "Alcor": {
+        "name": "Alkor",
+        "wiki": "Alkor (Stern)"
+    },
+    "Alioth": {
+        "wiki": "Alioth (Stern)"
+    },
+    "Mizar": {
+        "wiki": "Mizar"
+    },
+    "Phecda": {
+        "wiki": "Phecda"
+    },
+    "Gacrux": {
+        "wiki": "Gacrux"
+    },
+    "Diphda": {
+        "wiki": "Deneb Kaitos"
+    },
+    "Alpheratz": {
+        "wiki": "Sirrah"
+    },
+    "Ruchbah": {
+        "wiki": "Delta Cassiopeiae"
+    },
+    "Alnair": {
+        "wiki": "Alnair"
+    },
+    "Alkaid": {
+        "wiki": "Alkaid"
+    },
+    "Alhena": {
+        "wiki": "Alhena"
+    },
+    "Vindemiatrix": {
+        "wiki": "Vindemiatrix"
+    },
+    "Miaplacidus": {
+        "wiki": "Miaplacidus"
+    },
+    "Cor Caroli": {
+        "wiki": "Cor Caroli"
+    },
+    "Dubhe": {
+        "wiki": "Dubhe"
+    },
+    "Kochab": {
+        "wiki": "Kochab"
+    },
+    "Markab": {
+        "wiki": "Markab"
+    },
+    "Elnath": {
+        "wiki": "Elnath"
+    },
+    "Achernar": {
+        "wiki": "Achernar"
+    },
+    "Kaus Australis": {
+        "wiki": "Kaus Australis"
+    },
+    "Eltanin": {
+        "wiki": "Etamin"
+    },
+    "Peacock": {
+        "wiki": "Alpha Pavonis"
+    },
+    "Alphard": {
+        "wiki": "Alphard"
+    },
+    "Scheat": {
+        "wiki": "Scheat"
+    },
+    "Mirach": {
+        "wiki": "Mirach"
+    },
+    "Nunki": {
+        "wiki": "Nunki (Stern)"
+    },
+    "Schedar": {
+        "wiki": "Schedir"
+    },
+    "Menkar": {
+        "wiki": "Menkar"
+    },
+    "Spica": {
+        "wiki": "Spica"
+    },
+    "Spica B": {
+        "wiki": "Spica"
+    },
+    "Bellatrix": {
+        "wiki": "Bellatrix"
+    },
+    "Mimosa": {
+        "wiki": "Becrux"
+    },
+    "Mira": {
+        "wiki": "Mira (Stern)"
+    },
+    "Sargas": {
+        "wiki": "Sargas"
+    },
+    "Thuban": {
+        "wiki": "Thuban"
+    },
+    "Canopus": {
+        "wiki": "Canopus"
+    },
+    "Acrux": {
+        "wiki": "Acrux"
+    },
+    "Rasalgethi": {
+        "wiki": "Ras Algethi"
+    },
+    "Beta Centauri": {
+        "wiki": "Beta Centauri"
+    },
+    "Atria": {
+        "wiki": "Atria"
+    },
+    "Tarazed": {
+        "wiki": "Tarazed"
+    },
+    "Adhara": {
+        "wiki": "Adhara"
+    },
+    "Albireo A": {
+        "wiki": "Albireo"
+    },
+    "Albireo B": {
+        "wiki": "Albireo"
+    },
+    "Polaris": {
+        "name": "Polarstern",
+        "article": "der",
+        "aka": "Nordstern",
+        "wiki": "Polarstern"
+    },
+    "Alcyone": {
+        "name": "Alkione",
+        "wiki": "Alkione (Stern)"
+    },
+    "Atlas": {
+        "wiki": "Atlas (Stern)"
+    },
+    "Electra": {
+        "name": "Elektra",
+        "wiki": "Elektra (Stern)"
+    },
+    "Maia": {
+        "wiki": "Maia (Stern)"
+    },
+    "Merope": {
+        "wiki": "Merope (Stern)"
+    },
+    "Taygeta": {
+        "wiki": "Taygeta"
+    },
+    "Pleione": {
+        "wiki": "Pleione (Stern)"
+    },
+    "Mirzam": {
+        "wiki": "Murzim"
+    },
+    "Mirfak": {
+        "wiki": "Mirfak"
+    },
+    "Suhail": {
+        "wiki": "Lambda Velorum"
+    },
+    "Betelgeuse": {
+        "name": "Beteigeuze",
+        "wiki": "Beteigeuze"
+    },
+    "Antares": {
+        "wiki": "Antares"
+    },
+    "Shaula": {
+        "wiki": "Lambda Scorpii"
+    },
+    "Saiph": {
+        "wiki": "Saiph"
+    },
+    "Enif": {
+        "wiki": "Enif"
+    },
+    "Rigel": {
+        "wiki": "Rigel"
+    },
+    "Naos": {
+        "wiki": "Naos (Stern)"
+    },
+    "Mintaka": {
+        "wiki": "Mintaka"
+    },
+    "Alnitak": {
+        "wiki": "Alnitak"
+    },
+    "Wezen": {
+        "wiki": "Delta Canis Majoris"
+    },
+    "Sadr": {
+        "wiki": "Sadr (Stern)"
+    },
+    "Alnilam": {
+        "wiki": "Alnilam"
+    },
+    "Deneb": {
+        "wiki": "Deneb"
+    },
+    "Gamma Cassiopeiae": {
+        "wiki": "Gamma Cassiopeiae"
+    },
+    "Mu Cephei": {
+        "name": "My Cephei",
+        "aka": "Herschels Granatstern",
+        "wiki": "Granatstern"
+    },
+    "Rho Cassiopeiae": {
+        "wiki": "Rho Cassiopeiae"
+    },
+    "VY Canis Majoris": {
+        "wiki": "VY Canis Majoris"
+    },
+    "VV Cephei A": {
+        "wiki": "VV Cephei"
+    },
+    "P Cygni": {
+        "wiki": "P Cygni"
+    },
+    "UY Scuti": {
+        "wiki": "UY Scuti"
+    },
+    "Eta Carinae": {
+        "wiki": "Eta Carinae"
+    },
+    "Stephenson 2-18": {
+        "wiki": "Stephenson 2-18"
+    },
+    "Pistol Star": {
+        "name": "Pistolenstern",
+        "article": "der",
+        "wiki": "Pistolenstern"
+    },
+    "R136a1": {
+        "wiki": "R136a1"
+    },
+    "Gliese 710": {
+        "wiki": "Gliese 710"
+    },
+    "Proxima Centauri b": {
+        "wiki": "Proxima Centauri b"
+    },
+    "Proxima Centauri c": {
+        "wiki": "Proxima Centauri c"
+    },
+    "Sagittarius A*": {
+        "wiki": "Sagittarius A*"
+    },
+    "BL Lacertae*": {
+        "wiki": "BL Lacertae"
+    },
+    "Cygnus A": {
+        "wiki": "Cygnus A"
+    },
+    "M87*": {
+        "wiki": "Messier 87"
+    },
+    "TON 618": {
+        "wiki": "TON 618"
+    },
+    "Heliosphere": {
+        "name": "Heliosphäre",
+        "article": "die",
+        "kind": "Blase des Sonnenwinds",
+        "about": "Der Sonnenwind, ein Strom geladener Teilchen von der Sonne, bläst eine Blase in das dünne Gas zwischen den Sternen. Etwa 90 AE draußen wird er langsamer als der Schall (der Terminationsschock); an der Heliopause, etwa 120 AE draußen, trifft er auf den Wind zwischen den Sternen und kommt zum Stehen. Voyager 1 durchquerte die Heliopause 2012, Voyager 2 im Jahr 2018.",
+        "wiki": "Heliosphäre"
+    },
+    "Hill Sphere": {
+        "name": "Hill-Sphäre",
+        "article": "die",
+        "kind": "Reichweite der Schwerkraft der Sonne",
+        "about": "In ihr ist die Schwerkraft der Sonne stärker als der Zug der übrigen Milchstraße, sodass ein Körper dort die Sonne umkreisen kann; weiter draußen ziehen ihn die Gezeiten der Galaxis und vorbeiziehende Sterne fort. Ihr Rand, etwa 2 Lichtjahre draußen, ist dort, wo die Oortsche Wolke aus eisigen Kometen ausdünnt: der äußere Rand des Sonnensystems.",
+        "wiki": "Hill-Sphäre"
+    },
+    "Local Interstellar Cloud": {
+        "name": "Lokale Interstellare Wolke",
+        "article": "die",
+        "kind": "Gaswolke zwischen den Sternen",
+        "about": "Ein Gasschleier von etwa 30 Lichtjahren, durch den die Sonne gerade zieht, nahe an seinem Rand. Mit rund 7.000 K ist er heiß, aber mit etwa einem Atom in 3 Kubikzentimetern weit dünner als das beste Vakuum, das auf der Erde erzeugt wird. Er treibt in der Lokalen Blase, einem Hohlraum aus noch dünnerem Gas, den Supernovae in den letzten 14 Millionen Jahren ausgeblasen haben.",
+        "wiki": "Lokale Interstellare Wolke"
+    },
+    "Orion Arm": {
+        "name": "Orionarm",
+        "article": "der",
+        "kind": "Spiralarm der Milchstraße",
+        "about": "Auch Lokaler Arm genannt: ein kleiner Spiralarm, etwa 10.000 Lichtjahre lang und 3.500 breit, zwischen dem größeren Sagittarius- und dem Perseus-Arm. Die Sonne liegt nahe seinem inneren Rand, etwa auf halber Länge. Fast jeder Stern, den man ohne Teleskop sehen kann, gehört zu ihm, ebenso der Orionnebel.",
+        "wiki": "Orionarm"
+    },
+    "Milky Way": {
+        "name": "Milchstraße",
+        "article": "die",
+        "kind": "Balkenspiralgalaxie",
+        "about": "Unsere Galaxie: 100 bis 400 Milliarden Sterne, von innen als Lichtband quer über den Nachthimmel zu sehen. Ihre helle Scheibe misst etwa 100.000 Lichtjahre, ihre schwächsten Sterne reichen etwa doppelt so weit. Die Sonne ist rund 26.000 Lichtjahre vom Zentrum entfernt, wo das Schwarze Loch Sagittarius A* sitzt, und umrundet es etwa alle 230 Millionen Jahre einmal.",
+        "wiki": "Milchstraße"
+    },
+    "Local Group": {
+        "name": "Lokale Gruppe",
+        "article": "die",
+        "kind": "Galaxiengruppe",
+        "about": "Die Heimat der Milchstraße: mehr als 80 Galaxien, die meisten davon kleine Zwerggalaxien, von ihrer Schwerkraft zusammengehalten. Andromeda und die Milchstraße sind die beiden größten, dann folgt die Dreiecksgalaxie. Andromeda kommt mit etwa 110 km/s auf uns zu, und die beiden könnten in den nächsten 10 Milliarden Jahren verschmelzen.",
+        "wiki": "Lokale Gruppe"
+    },
+    "Virgo Supercluster": {
+        "name": "Virgo-Superhaufen",
+        "article": "der",
+        "kind": "Superhaufen von Galaxien",
+        "about": "Auch Lokaler Superhaufen genannt: mindestens 100 Gruppen und Haufen von Galaxien, die Lokale Gruppe darunter, um den Virgo-Haufen und seine Riesengalaxie M87, etwa 54 Millionen Lichtjahre entfernt. Seit 2014 gilt er als ein Teil des viel größeren Laniakea-Superhaufens.",
+        "wiki": "Virgo-Superhaufen"
+    },
+    "Laniakea Supercluster": {
+        "name": "Laniakea-Superhaufen",
+        "article": "der",
+        "kind": "Superhaufen von Galaxien",
+        "about": "Unser Heimat-Superhaufen, 2014 danach kartiert, wie sich Galaxien bewegen, nicht wo sie stehen: Rund 100.000 Galaxien in ihm strömen auf ein gemeinsames Zentrum zu, den Großen Attraktor. Sein Name ist Hawaiisch für „unermesslicher Himmel“. Er hat etwa 100 Billiarden Mal die Masse der Sonne.",
+        "wiki": "Laniakea"
+    },
+    "Pisces-Cetus Supercluster Complex": {
+        "name": "Pisces-Cetus-Superhaufen-Komplex",
+        "article": "der",
+        "kind": "Filament aus Galaxien",
+        "about": "Eine der größten bekannten Strukturen: ein Filament aus etwa 60 Galaxienhaufen, rund eine Milliarde Lichtjahre lang, Laniakea darunter. R. Brent Tully fand es 1987. Zwischen solchen Filamenten liegen Voids, fast leere Räume, Hunderte Millionen Lichtjahre weit."
+    },
+    "Observable Universe": {
+        "name": "Beobachtbares Universum",
+        "article": "das",
+        "forms": {
+            "nom": "das beobachtbare Universum",
+            "acc": "das beobachtbare Universum",
+            "dat": "dem beobachtbaren Universum",
+            "gen": "des beobachtbaren Universums"
+        },
+        "kind": "Alles, was sich sehen lässt",
+        "about": "So weit, wie Licht in den 13,8 Milliarden Jahren seit dem Urknall zu uns gekommen sein kann. Der Raum hat sich gedehnt, während es unterwegs war, deshalb sind die Orte, an denen es aufbrach, heute etwa 46,5 Milliarden Lichtjahre entfernt. Es enthält Hunderte Milliarden Galaxien; das Universum geht darüber hinaus weiter, aber sein Licht hat uns noch nicht erreicht.",
+        "wiki": "Beobachtbares Universum"
+    },
+    "M87": {
+        "kind": "Elliptische Riesengalaxie",
+        "about": "Eine der massereichsten Galaxien in unserer Nähe, im Herzen des Virgo-Haufens, mit Billionen Sternen und rund 12.000 Kugelsternhaufen. Ihr Schwarzes Loch M87* wurde 2019 vom Event Horizon Telescope als erstes überhaupt abgebildet und schießt einen 5.000 Lichtjahre langen Plasmastrahl aus.",
+        "wiki": "Messier 87"
+    },
+    "Andromeda": {
+        "name": "Andromedagalaxie",
+        "article": "die",
+        "kind": "Spiralgalaxie",
+        "about": "Die nächste große Galaxie, auch M31 genannt, mit etwa einer Billion Sternen. In einer dunklen Nacht ist sie ohne Teleskop zu sehen, ein schwacher Fleck im Sternbild Andromeda: Licht, das vor 2,5 Millionen Jahren aufbrach, das Fernste, was die meisten Menschen mit bloßem Auge sehen können.",
+        "wiki": "Andromedagalaxie"
+    },
+    "God": {
+        "name": "Gott"
+    }
+}

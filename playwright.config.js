@@ -11,6 +11,8 @@ export default defineConfig({
     reporter: 'list',
     use: {
         baseURL: `http://localhost:${PORT}`,
+        // The tests read English; the app speaks the browser's language
+        locale: 'en-US',
         trace: 'retain-on-failure'
     },
     projects: [

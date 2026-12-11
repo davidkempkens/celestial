@@ -3,6 +3,14 @@ import { App } from './app.js';
 import { createUniverse } from './universe.js';
 import { Hud } from './ui/hud.js';
 import { Input } from './ui/input.js';
+import { t } from './i18n.js';
+
+// A JSON file of the data
+async function load(path) {
+    const response = await fetch(path);
+    if (!response.ok) throw new Error(`Could not load ${path} (${response.status})`);
+    return response.json();
+}
 
 function loadImage(src) {
     const image = new Image();
@@ -17,14 +25,13 @@ async function main() {
         loadImage(src).then(image => { images[key] = image; }, error => console.warn(`Could not load ${src}`, error));
     }
 
-    const response = await fetch('data/bodies.json');
-    if (!response.ok) throw new Error(`Could not load data/bodies.json (${response.status})`);
-    const data = await response.json();
+    // The bodies, and their German text
+    const [data, de] = await Promise.all([load('data/bodies.json'), load('data/de.json')]);
 
     const canvas = document.getElementById('canvas');
     const app = new App({
         canvas,
-        universe: createUniverse(data),
+        universe: createUniverse(data, { translations: { de } }),
         images,
         still: window.matchMedia('(prefers-reduced-motion: reduce)').matches
     });
@@ -40,6 +47,6 @@ async function main() {
 main().catch(error => {
     console.error(error);
     const message = document.getElementById('load-error');
-    message.textContent = `Celestial could not start: ${error.message}`;
+    message.textContent = t('Celestial could not start: {0}', error.message);
     message.hidden = false;
 });

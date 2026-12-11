@@ -2,6 +2,7 @@ import { Body } from './Body.js';
 import { KeplerOrbit } from '../orbit.js';
 import { G, TAU, deg } from '../constants.js';
 import { formatShort } from '../format.js';
+import { t } from '../i18n.js';
 
 // Above this on-screen size an orbit is a straight line through the view, and too big to draw precisely
 const MAX_ORBIT_PX = 2e6;
@@ -116,7 +117,7 @@ export class OrbitingBody extends Body {
         return {
             x: cx + ex * cos - ey * sin,
             y: cy + ex * sin + ey * cos,
-            rate: `${turns < 1000 ? turns : formatShort(turns)} orbits a second`
+            rate: t('{0} orbits a second', turns < 1000 ? turns : formatShort(turns))
         };
     }
 

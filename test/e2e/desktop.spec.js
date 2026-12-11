@@ -886,6 +886,53 @@ test('the settings set the camera speed and remember it', async ({ app, page }) 
     await expect(settings).toBeHidden();
 });
 
+test('the language switches between English and German, and stays', async ({ app, page }) => {
+    await app.run(app => app.follow(app.universe.get('Io'), { zoom: true }));
+    await app.settle();
+    const sub = page.locator('#focus-sub');
+    const wiki = page.locator('#focus-wiki');
+    await expect(sub).toHaveText('Moon · orbits Jupiter');
+    await expect(wiki).toHaveAttribute('href', 'https://en.wikipedia.org/wiki/Io_(moon)');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+
+    await page.locator('#toggle-settings').click();
+    await page.locator('input[name="language"][value="de"]').check();
+    // What the HUD writes and what index.html says, at once
+    await expect(sub).toHaveText('Mond · umkreist den Jupiter');
+    await expect(wiki).toHaveAttribute('href', 'https://de.wikipedia.org/wiki/Io_(Mond)');
+    await expect(page.locator('#settings-title')).toHaveText('Einstellungen');
+    await expect(page.locator('#find')).toHaveAttribute('placeholder', 'Stern, Planet suchen');
+    await expect(page.locator('.region-name').first()).toHaveText('Innere Planeten');
+    await expect(page.locator('#speed')).toHaveText('Echtzeit');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'de');
+    expect(await page.title()).toBe('Celestial · Sonnensystem');
+
+    await page.reload();
+    await page.waitForFunction(() => window.celestial?.app);
+    await expect(page.locator('.region-name').first()).toHaveText('Innere Planeten');
+    await expect(page.locator('input[name="language"][value="de"]')).toBeChecked();
+
+    // Back to English
+    await page.locator('#toggle-settings').click();
+    await page.locator('input[name="language"][value="en"]').check();
+    await expect(page.locator('.region-name').first()).toHaveText('Inner planets');
+    await expect(page.locator('#settings-title')).toHaveText('Settings');
+});
+
+test('a browser that prefers German starts in German', async ({ browser }) => {
+    const context = await browser.newContext({ locale: 'de-DE', viewport: { width: 1440, height: 900 } });
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.addInitScript(() => localStorage.setItem('celestial.quality', 'high'));
+    await page.goto('/');
+    await page.waitForFunction(() => window.celestial?.app);
+    await expect(page.locator('.region-name').first()).toHaveText('Innere Planeten');
+    await expect(page.locator('#follow-chip')).toContainText('Sonnensystem');
+    expect(errors).toEqual([]);
+    await context.close();
+});
+
 test('stellar evolution: the Sun ages with the time, and its life bar moves the time', async ({ app, page }) => {
     const sub = page.locator('#focus-sub');
     await page.locator('#toggle-settings').click();

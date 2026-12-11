@@ -914,7 +914,8 @@ body.low-detail .panel {
     font-size: 12px;
 }
 
-.setting-hint + .setting {
+.setting-hint + .setting,
+.setting + .setting {
     margin-top: 18px;
     padding-top: 14px;
     border-top: 1px solid var(--border);
@@ -928,6 +929,10 @@ body.low-detail .panel {
     border: 1px solid var(--border);
     border-radius: 10px;
     background: rgba(255, 255, 255, .04);
+}
+
+.segmented.is-pair {
+    grid-template-columns: repeat(2, 1fr);
 }
 
 .segmented label {
@@ -1148,6 +1153,8 @@ body.hud-hidden #panel-right {
     font-size: 12.5px;
     font-weight: 650;
     line-height: 1.25;
+    /* A long German word breaks at its soft hyphen (see Sonnenumgebung in de.js), or else anywhere */
+    overflow-wrap: break-word;
     transition: color .3s;
 }
 

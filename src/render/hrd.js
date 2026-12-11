@@ -2,6 +2,7 @@
 // left, as astronomers draw it), with the main sequence, the life of one star and where it is now.
 import { colorOf } from '../stellar.js';
 import { superscript } from '../format.js';
+import { locale } from '../i18n.js';
 
 const T_HOT = Math.log10(60000);
 const T_COOL = Math.log10(2200);
@@ -58,7 +59,7 @@ export function drawHrd(canvas, { model, track, age, others = [] }) {
         ctx.moveTo(x, top);
         ctx.lineTo(x, bottom);
         ctx.stroke();
-        ctx.fillText(t >= 10000 ? `${t / 1000}k K` : `${t.toLocaleString('en-US')} K`, x, bottom + 4);
+        ctx.fillText(t >= 10000 ? `${t / 1000}k K` : `${t.toLocaleString(locale())} K`, x, bottom + 4);
     }
     ctx.save();
     ctx.translate(9, (top + bottom) / 2);

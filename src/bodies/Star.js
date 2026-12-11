@@ -2,6 +2,7 @@ import { Body } from './Body.js';
 import { StarLife } from '../evolution.js';
 import { SOLAR_RADIUS } from '../constants.js';
 import { formatAge } from '../format.js';
+import { t } from '../i18n.js';
 
 const REMNANT_GLOW = 7;      // px: white dwarfs and neutron stars are tiny, but bright enough to be seen
 const SUN_TEMPERATURE = 5772;   // K
@@ -103,6 +104,6 @@ export class Star extends Body {
         }
         ctx.globalAlpha = 1;
         ctx.lineCap = 'butt';
-        if (view.camera.isOnScreen(px, py, 0)) view.label(`in ${formatAge(years / 1e6)}`, px + 6, py, this.color, { rank: 1e9 });
+        if (view.camera.isOnScreen(px, py, 0)) view.label(t('in {0}', formatAge(years / 1e6, { dative: true })), px + 6, py, this.color, { rank: 1e9 });
     }
 }
