@@ -46,8 +46,8 @@ mark 1 to 50,000 light-years.
 The stars move: each one has its real motion through space, from its proper motion and radial
 velocity, and goes its way around the galaxy beside the Sun (in the epicycle approximation, with the
 Milky Way's rotation). Speed up time to watch Barnard's Star pass within 3.8 light-years in about
-10,000 years, or Gliese 710 through the Oort cloud in 1.3 million years. Hover or follow a star for its
-path ahead; its card says how fast it moves and when it comes nearest.
+10,000 years, or Gliese 710 through the Oort cloud in 1.3 million years. Hover or follow a star for the
+trail it leaves; its card says how fast it moves and when it comes nearest.
 
 The two side panels are one ladder of regions out from the Sun: the inner planets, the asteroid belt,
 the outer planets, the Kuiper belt and the Oort cloud on the left, and on from there on the right the

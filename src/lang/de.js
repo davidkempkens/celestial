@@ -138,7 +138,7 @@ export const DE = {
     'dies in {0}': 'stirbt in {0}',
     'died {0} ago': 'gestorben vor {0}',
 
-    // ---- Where stars are seen (bodies.json) ----
+    // ---- Where stars are seen (bodies.json); a soft hyphen where a long word may break in the focus card ----
     'Pleiades': 'Plejaden',
     'Andromeda': 'Andromeda',
     'Aquarius': 'Wassermann',
@@ -167,7 +167,7 @@ export const DE = {
     'Grus': 'Kranich',
     'Hercules': 'Herkules',
     'Horologium': 'Pendeluhr',
-    'Hydra': 'Wasserschlange',
+    'Hydra': 'Wasser\u00ADschlange',
     'Indus': 'Inder',
     'Lacerta': 'Eidechse',
     'Leo': 'Löwe',
@@ -177,7 +177,7 @@ export const DE = {
     'Lyra': 'Leier',
     'Microscopium': 'Mikroskop',
     'Monoceros': 'Einhorn',
-    'Ophiuchus': 'Schlangenträger',
+    'Ophiuchus': 'Schlangen\u00ADträger',
     'Orion': 'Orion',
     'Pavo': 'Pfau',
     'Pegasus': 'Pegasus',

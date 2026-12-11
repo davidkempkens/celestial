@@ -13,7 +13,7 @@ const MIN_DOT = .9;
 const MAX_DOT = 3.2;
 const BRIGHT = 100;          // L☉: dots of stars brighter than this glow a little
 const YEAR = 365.25 * 86400;
-const TRACK_PX = 90;         // the way ahead of a followed or hovered star is drawn about this long
+const TRACK_PX = 90;         // the trail of a followed or hovered star is drawn about this long
 const TRACK_STEPS = 32;
 const MAX_TRACK_YEARS = 1e8; // longer, the Milky Way would have taken the star around (drift.js)
 
@@ -73,8 +73,8 @@ export class Star extends Body {
         view.disc(this, this.dot);
     }
 
-    // Where a star near the Sun goes (drift.js), as a line that fades out ahead of it, over a round
-    // number of years that makes it long enough to see, which its end says
+    // Where a star near the Sun has come from (drift.js), as a trail that fades out behind it, as the
+    // planets' do, over a round number of years that makes it long enough to see, which its end says
     drawTrack(view) {
         const speed = this.speed;
         if (!(speed > 0)) return;
@@ -83,7 +83,7 @@ export class Star extends Body {
         const years = Math.min([5, 2, 1].map(k => k * power).find(y => y <= fits), MAX_TRACK_YEARS);
         if (!(years >= 1)) return;
         const at = k => {
-            const [x, y, z] = this.drift.at(this.driftTime + years * YEAR * k / TRACK_STEPS);
+            const [x, y, z] = this.drift.at(this.driftTime - years * YEAR * k / TRACK_STEPS);
             const d = Math.hypot(x, y, z);
             const angle = -Math.atan2(y, x);
             return [view.sx(this.parent.x + d * Math.cos(angle)), view.sy(this.parent.y + d * Math.sin(angle))];
@@ -104,6 +104,6 @@ export class Star extends Body {
         }
         ctx.globalAlpha = 1;
         ctx.lineCap = 'butt';
-        if (view.camera.isOnScreen(px, py, 0)) view.label(t('in {0}', formatAge(years / 1e6, { dative: true })), px + 6, py, this.color, { rank: 1e9 });
+        if (view.camera.isOnScreen(px, py, 0)) view.label(t('{0} ago', formatAge(years / 1e6, { dative: true })), px + 6, py, this.color, { rank: 1e9 });
     }
 }
