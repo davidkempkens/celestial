@@ -416,5 +416,7 @@ export const DE = {
     'Zoom in (+)': 'Heranzoomen (+)',
     'Close': 'Schließen',
     'Tour through the universe': 'Tour durchs Universum',
-    'Next station': 'Nächste Station'
+    'Next station': 'Nächste Station',
+    'All projects on kempkens.dev': 'Alle Projekte auf kempkens.dev',
+    'More projects:': 'Weitere Projekte:'
 };

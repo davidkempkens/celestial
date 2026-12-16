@@ -56,8 +56,8 @@ function staticTexts() {
     return [...texts].filter(text => /[A-Za-z]/.test(text));
 }
 
-// The same in any language: the name, keys, a letter
-const SAME = new Set(['Celestial', 'Wikipedia', 'Esc', 'W']);
+// The same in any language: the names, keys, a letter
+const SAME = new Set(['Celestial', 'kempkens', '.dev', 'Wikipedia', 'Esc', 'W']);
 const placeholders = text => [...text.matchAll(/\{(\d)/g)].map(m => m[1]).sort().join();
 
 test('every text the code writes has a German one, with the same placeholders', () => {
