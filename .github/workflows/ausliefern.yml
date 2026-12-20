@@ -1,0 +1,39 @@
+# Delivery: a tag vX.Y.Z on main is tested and then goes live, through the Leitstand on the server
+# (config repo, leitstand/). A push without a tag deploys nothing. Needs the CI variable DEPLOY_TOKEN
+# (a repository secret), made on the server with `node leitstand/token.js celestial`.
+
+name: Ausliefern
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Only what lies on main goes live
+        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "$GITHUB_REF_NAME liegt nicht auf main, keine Auslieferung."; exit 1; }
+      - run: git archive --format=tar.gz -o site.tgz "$GITHUB_SHA"
+      - name: To the Leitstand
+        env:
+          DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+        run: >
+          curl -sS --fail-with-body -X POST
+          -H "Authorization: Bearer $DEPLOY_TOKEN"
+          -H "Content-Type: application/gzip"
+          --data-binary @site.tgz
+          "https://leitstand.kempkens.dev/api/deploy/celestial?tag=$GITHUB_REF_NAME&sha=$GITHUB_SHA"
