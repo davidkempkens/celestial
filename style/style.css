@@ -2991,3 +2991,7 @@ kbd {
         transition-duration: .01ms !important;
     }
 }
+
+.help-home a:not(.home) {
+    color: inherit;
+}

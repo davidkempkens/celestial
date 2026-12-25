@@ -418,5 +418,6 @@ export const DE = {
     'Tour through the universe': 'Tour durchs Universum',
     'Next station': 'Nächste Station',
     'All projects on kempkens.dev': 'Alle Projekte auf kempkens.dev',
-    'More projects:': 'Weitere Projekte:'
+    'More projects:': 'Weitere Projekte:',
+    'Privacy': 'Datenschutz'
 };
