@@ -1,6 +1,6 @@
 {
   "name": "celestial",
-  "version": "1.0.0",
+  "version": "1.5.2",
   "description": "The universe to scale, on an HTML canvas",
   "main": "index.js",
   "scripts": {
