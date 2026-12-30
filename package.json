@@ -20,10 +20,6 @@
     "url": "https://github.com/davidkempkens/celestial/issues"
   },
   "homepage": "https://github.com/davidkempkens/celestial#readme",
-  "dependencies": {
-    "dotenv": "^16.4.2",
-    "express": "^4.19.2"
-  },
   "type": "module",
   "devDependencies": {
     "@playwright/test": "^1.57.0"

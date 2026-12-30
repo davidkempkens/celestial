@@ -124,8 +124,7 @@ the star in focus changes fast. The stars follow SSE, the single-star evolution 
 Requires Node 20 or newer.
 
 ```sh
-npm install
-npm start          # http://localhost:3000 (set PORT in .env to change it)
+npm start          # http://localhost:3000 (PORT=8000 npm start for another port)
 ```
 
 Press `?` in the app for the keyboard and mouse controls.
@@ -136,6 +135,7 @@ The site is plain ES modules in `src/` with no build step. The bodies are define
 
 ```sh
 npm test                          # unit tests (Node's test runner)
+npm install                       # once, for the end-to-end tests
 npx playwright install chromium   # once, for the end-to-end tests
 npm run test:e2e                  # end-to-end tests on desktop, phone and tablet sizes
 ```

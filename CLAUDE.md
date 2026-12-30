@@ -8,8 +8,8 @@ Celestial is a to-scale, zoomable simulation of the solar system and larger stru
 
 ## Commands
 
-- `npm install`, then `npx playwright install chromium` once per machine for the end-to-end tests.
-- `npm start`: serves the site on `PORT` from `.env` (see `.env.example`), default 3000. The page must be loaded over HTTP, because opening `index.html` from disk can't load ES modules or `data/bodies.json`. `index.js` serves only `index.html`, `src/`, `style/`, `data/` and `img/`; a new top-level folder the page needs has to be added there.
+- `npm install`, then `npx playwright install chromium` once per machine: only the end-to-end tests need it. Playwright is the only package; the site and its server have none.
+- `npm start`: serves the site on the port in the environment variable `PORT`, default 3000, with nothing but Node. The page must be loaded over HTTP, because opening `index.html` from disk can't load ES modules or `data/bodies.json`. `index.js` serves only `index.html`, `src/`, `style/`, `data/` and `img/`; a new top-level folder the page needs has to be added there.
 - `npm run stars`: writes the stars of `tools/stars.csv` into `data/bodies.json` (see Data below).
 - `npm run wiki`: asks Wikipedia whether every body's link (`wiki`, see Data) leads to an article of its own, not a missing or disambiguation page; `--all` lists each with Wikipedia's short description, to see it is about the right thing. Run it after adding bodies. It needs the network, so it is not part of `npm test`.
 - `npm test`: unit tests, run with Node's built-in runner. Run one file with `node --test test/unit/orbit.test.js`, or one test by name with `node --test --test-name-pattern="periodic" test/unit/*.test.js`.

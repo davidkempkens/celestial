@@ -58,7 +58,9 @@ test('distances come out right', () => {
     const moon = universe.get('Moon');
     const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
     assert.ok(Math.abs(distance(earth, sun) / AU - 1) < .02);
-    assert.ok(Math.abs(distance(moon, earth) / 1e3 - 395000) < 11000);
+    // Today's distance, so anywhere between its nearest and farthest point (km)
+    const moonAway = distance(moon, earth) / 1e3;
+    assert.ok(moonAway > 363000 && moonAway < 406500, `Moon at ${moonAway} km`);
     // The event horizon of Sagittarius A*
     const sgrA = universe.get('Sagittarius A*');
     assert.ok(Math.abs(sgrA.radius - 2 * G * 4.154e6 * SOLAR_MASS / C ** 2) < 1);
